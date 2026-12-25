@@ -14,6 +14,7 @@ import '../../../../config/theme/app_radius.dart';
 import '../../../../config/theme/app_spacing.dart';
 import '../../../../config/theme/theme_context.dart';
 import '../../../../core/constants/string_constants.dart';
+import '../../../../core/services/screen_security_service.dart';
 import '../../../../core/sync/workspace_sync_bus.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/confirmation_dialog.dart';
@@ -94,6 +95,9 @@ class _VaultViewState extends State<_VaultView>
     WidgetsBinding.instance.addObserver(this);
     _tabController = TabController(length: 2, vsync: this);
     _generatedPreviewKey = _generateEntropyKey(_generatorLength);
+    if (sl.isRegistered<ScreenSecurityService>()) {
+      unawaited(sl<ScreenSecurityService>().setSecure(true));
+    }
     _loadPersistedVaultData();
     _checkSecurity();
     if (sl.isRegistered<WorkspaceSyncBus>()) {
@@ -291,6 +295,9 @@ class _VaultViewState extends State<_VaultView>
 
   @override
   void dispose() {
+    if (sl.isRegistered<ScreenSecurityService>()) {
+      unawaited(sl<ScreenSecurityService>().setSecure(false));
+    }
     _vaultSyncSub?.cancel();
     _clipboardClearTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
@@ -327,21 +334,7 @@ class _VaultViewState extends State<_VaultView>
   }
 
   String _secretForItem(VaultPasswordEntity item) {
-    if (_customSecrets.containsKey(item.id)) {
-      return _customSecrets[item.id]!;
-    }
-    switch (item.category.toLowerCase()) {
-      case 'banking':
-        return 'HDFC#9482!Secure';
-      case 'email':
-        return 'GWorkspace@2026#Key';
-      case 'wi-fi':
-        return 'FiberNet_5G#8821';
-      case 'social':
-        return 'SocialPass!7741';
-      default:
-        return 'VaultKey#${item.id}992!';
-    }
+    return _customSecrets[item.id] ?? '';
   }
 
   Color _categoryColor(String category) {

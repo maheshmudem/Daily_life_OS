@@ -15,6 +15,7 @@ class AddTransactionUseCase {
     String type = 'expense',
     DateTime? date,
     String? note,
+    int? accountId,
   }) => _repository.addTransaction(
     title: title,
     category: category,
@@ -24,6 +25,7 @@ class AddTransactionUseCase {
     type: type,
     date: date,
     note: note,
+    accountId: accountId,
   );
 }
 

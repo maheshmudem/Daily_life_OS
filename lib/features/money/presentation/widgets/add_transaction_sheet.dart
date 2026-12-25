@@ -73,6 +73,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
   late String _selectedCategoryKey;
   late String _selectedMode;
   late DateTime _selectedDate;
+  int? _selectedAccountId;
   bool _isSubmitting = false;
   bool _isCategoryGrid = false;
   bool _aiAutoCategorized = false;
@@ -206,6 +207,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
           ? existing.mode
           : 'UPI';
       _selectedDate = existing.dateTime;
+      _selectedAccountId = existing.accountId;
     } else {
       _type = widget.initialCategory?.isIncome == true
           ? 'income'
@@ -216,6 +218,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
       _selectedCategoryKey = widget.initialCategory?.key ?? '';
       _selectedMode = 'UPI';
       _selectedDate = DateTime.now();
+      _selectedAccountId = null;
     }
   }
 
@@ -315,6 +318,8 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
         date: _selectedDate.toIso8601String(),
         type: _type,
         note: note,
+        accountId: _selectedAccountId,
+        clearAccountId: _selectedAccountId == null,
       );
       bloc.add(UpdateTransaction(updated));
       if (!mounted) return;
@@ -333,6 +338,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
         type: _type,
         date: _selectedDate,
         note: note,
+        accountId: _selectedAccountId,
       ),
     );
 
@@ -965,6 +971,67 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                             ],
                           ),
                           const SizedBox(height: 14),
+
+                          // Optional account link for automatic balance ledger sync
+                          BlocBuilder<MoneyBloc, MoneyState>(
+                            buildWhen: (prev, curr) =>
+                                prev.runtimeType != curr.runtimeType ||
+                                (prev is MoneyLoaded &&
+                                    curr is MoneyLoaded &&
+                                    prev.accounts != curr.accounts),
+                            builder: (context, moneyState) {
+                              if (moneyState is! MoneyLoaded ||
+                                  moneyState.accounts.isEmpty) {
+                                return const SizedBox.shrink();
+                              }
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 14),
+                                child: SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: Row(
+                                    children: [
+                                      AppText(
+                                        'Account',
+                                        style: text.labelSmall?.copyWith(
+                                          fontWeight: FontWeight.w600,
+                                          color: palette.caption,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      ...moneyState.accounts.map((acc) {
+                                        final selected =
+                                            _selectedAccountId == acc.id;
+                                        return Padding(
+                                          padding: const EdgeInsets.only(
+                                            right: 6,
+                                          ),
+                                          child: ChoiceChip(
+                                            selected: selected,
+                                            onSelected: (val) => setState(
+                                              () => _selectedAccountId = val
+                                                  ? acc.id
+                                                  : null,
+                                            ),
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            label: AppText(
+                                              acc.name,
+                                              style: text.labelSmall?.copyWith(
+                                                fontWeight: FontWeight.w600,
+                                                color: selected
+                                                    ? accent
+                                                    : palette.body,
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      }),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
 
                           // Optional note
                           TextFormField(

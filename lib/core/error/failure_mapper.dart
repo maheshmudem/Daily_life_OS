@@ -1,8 +1,8 @@
-import 'dart:developer' as developer;
-
 import 'package:dartz/dartz.dart';
+import 'package:dio/dio.dart';
 
 import '../constants/string_constants.dart';
+import '../monitoring/app_monitor.dart';
 import 'exceptions.dart';
 import 'failures.dart';
 
@@ -11,7 +11,10 @@ import 'failures.dart';
 /// Known exceptions keep their message; unknown errors are mapped to a generic
 /// user-safe message so raw stack traces / SQL never reach the UI.
 Failure mapExceptionToFailure(Object error) {
-  return switch (error) {
+  final unwrapped = error is DioException && error.error != null
+      ? error.error!
+      : error;
+  return switch (unwrapped) {
     CacheException(:final message) => CacheFailure(message: message),
     ValidationException(:final message, :final fieldErrors) =>
       ValidationFailure(message: message, fieldErrors: fieldErrors),
@@ -26,8 +29,8 @@ Failure mapExceptionToFailure(Object error) {
 ///
 /// This is the **single** place where repositories catch exceptions: data
 /// sources throw, repositories call [guardRepositoryCall], and use cases /
-/// BLoCs only ever see `Either<Failure, T>`. Unexpected errors are logged with
-/// their stack trace before being mapped, so nothing fails silently.
+/// BLoCs only ever see `Either<Failure, T>`. Unexpected errors are logged to
+/// [AppMonitor] before being mapped, so nothing fails silently.
 Future<Either<Failure, T>> guardRepositoryCall<T>(
   Future<T> Function() action, {
   String context = 'repository',
@@ -38,14 +41,18 @@ Future<Either<Failure, T>> guardRepositoryCall<T>(
     return Left(mapExceptionToFailure(e));
   } on ValidationException catch (e) {
     return Left(mapExceptionToFailure(e));
+  } on NetworkException catch (e) {
+    return Left(mapExceptionToFailure(e));
+  } on ServerException catch (e) {
+    return Left(mapExceptionToFailure(e));
+  } on DioException catch (e, stackTrace) {
+    if (e.error is NetworkException || e.error is ServerException) {
+      return Left(mapExceptionToFailure(e.error!));
+    }
+    AppMonitor.instance.recordError(e, stackTrace, source: context);
+    return Left(mapExceptionToFailure(e));
   } catch (error, stackTrace) {
-    developer.log(
-      'Unexpected error in $context',
-      name: 'DailyLifeOS.Data',
-      error: error,
-      stackTrace: stackTrace,
-      level: 1000,
-    );
+    AppMonitor.instance.recordError(error, stackTrace, source: context);
     return Left(mapExceptionToFailure(error));
   }
 }

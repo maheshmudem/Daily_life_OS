@@ -1,6 +1,5 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../constants/app_constants.dart';
@@ -12,23 +11,39 @@ class ApiClient {
   late final Dio _dio;
   static ApiClient? _instance;
 
-  static const String defaultBaseUrl = 'https://api.dailylifeos.com/v1';
+  static const String defaultBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'https://api.dailylifeos.com/v1',
+  );
 
   /// Validates that [url] uses encrypted `https://` transport (allowing
-  /// loopback `localhost` / `127.0.0.1` only when [allowLocalhostHttp] is true).
+  /// loopback `localhost` / `127.0.0.1` / `::1` / Android Emulator `10.0.2.2`
+  /// when [allowLocalhostHttp] is true, or an explicitly paired local server
+  /// host passed via [pairedLanHost]).
   static bool isSecureEndpoint(
     String url, {
     bool allowLocalhostHttp = !kReleaseMode,
+    String? pairedLanHost,
   }) {
     final uri = Uri.tryParse(url.trim());
     if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
       return false;
     }
     final scheme = uri.scheme.toLowerCase();
+    final host = uri.host.toLowerCase();
     if (scheme == 'https') return true;
     if (scheme == 'http' && allowLocalhostHttp) {
-      final host = uri.host.toLowerCase();
-      return host == 'localhost' || host == '127.0.0.1' || host == '::1';
+      if (host == 'localhost' ||
+          host == '127.0.0.1' ||
+          host == '::1' ||
+          host == '10.0.2.2') {
+        return true;
+      }
+      if (pairedLanHost != null &&
+          pairedLanHost.trim().isNotEmpty &&
+          host == pairedLanHost.trim().toLowerCase()) {
+        return true;
+      }
     }
     return false;
   }
@@ -37,19 +52,11 @@ class ApiClient {
     FlutterSecureStorage secureStorage, {
     VoidCallback? onUnauthorized,
     String? baseUrlOverride,
+    String? pairedLanHost,
   }) {
-    String baseUrl;
-    if (baseUrlOverride != null) {
-      baseUrl = baseUrlOverride;
-    } else {
-      try {
-        baseUrl = dotenv.env['API_BASE_URL'] ?? defaultBaseUrl;
-      } catch (_) {
-        baseUrl = defaultBaseUrl;
-      }
-    }
+    final baseUrl = baseUrlOverride ?? defaultBaseUrl;
 
-    if (!isSecureEndpoint(baseUrl)) {
+    if (!isSecureEndpoint(baseUrl, pairedLanHost: pairedLanHost)) {
       throw ArgumentError.value(
         baseUrl,
         'baseUrl',
@@ -86,12 +93,14 @@ class ApiClient {
     FlutterSecureStorage secureStorage, {
     VoidCallback? onUnauthorized,
     String? baseUrlOverride,
+    String? pairedLanHost,
   }) {
     if (baseUrlOverride != null) {
       return ApiClient._internal(
         secureStorage,
         onUnauthorized: onUnauthorized,
         baseUrlOverride: baseUrlOverride,
+        pairedLanHost: pairedLanHost,
       );
     }
     _instance ??= ApiClient._internal(

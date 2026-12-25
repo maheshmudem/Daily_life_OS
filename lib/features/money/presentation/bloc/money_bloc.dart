@@ -294,6 +294,7 @@ class MoneyBloc extends Bloc<MoneyEvent, MoneyState> {
         type: event.type,
         date: event.date,
         note: event.note,
+        accountId: event.accountId,
       ),
       checkBudgetAlerts: event.type == 'expense',
     );
@@ -496,6 +497,13 @@ class MoneyBloc extends Bloc<MoneyEvent, MoneyState> {
         moneyLockEnabled: event.moneyLockEnabled,
       ),
     );
+    if (event.currencyCode != null) {
+      CurrencyUtils.setCurrency(event.currencyCode!);
+      syncBus?.notify(const {
+        WorkspaceDomain.profile,
+        WorkspaceDomain.money,
+      }, origin: _instanceOrigin);
+    }
   }
 
   Future<void> _onResetAllMoneyData(

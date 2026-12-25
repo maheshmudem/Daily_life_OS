@@ -13,6 +13,7 @@ class TransactionEntity extends Equatable {
   final String date;
   final String type; // 'expense' / 'income'
   final String? note;
+  final int? accountId;
 
   const TransactionEntity({
     required this.id,
@@ -24,6 +25,7 @@ class TransactionEntity extends Equatable {
     required this.date,
     required this.type,
     this.note,
+    this.accountId,
   });
 
   // ignore: non_const_argument_for_const_parameter
@@ -58,6 +60,8 @@ class TransactionEntity extends Equatable {
     String? date,
     String? type,
     String? note,
+    int? accountId,
+    bool clearAccountId = false,
   }) {
     return TransactionEntity(
       id: id,
@@ -69,6 +73,7 @@ class TransactionEntity extends Equatable {
       date: date ?? this.date,
       type: type ?? this.type,
       note: note ?? this.note,
+      accountId: clearAccountId ? null : (accountId ?? this.accountId),
     );
   }
 
@@ -82,6 +87,7 @@ class TransactionEntity extends Equatable {
     date,
     type,
     note,
+    accountId,
   ];
 }
 

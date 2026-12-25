@@ -6,6 +6,8 @@ import '../core/backup/workspace_backup_service.dart';
 import '../core/database/app_database.dart';
 import '../core/monitoring/app_monitor.dart';
 import '../core/notifications/notification_service.dart';
+import '../core/security/vault_crypto_service.dart';
+import '../core/services/screen_security_service.dart';
 import '../core/sync/workspace_sync_bus.dart';
 // Command Palette
 import '../features/command_palette/data/datasources/command_palette_local_datasource.dart';
@@ -87,8 +89,14 @@ Future<void> initDependencies({
   // ── Core Services ─────────────────────────────────────────────────────────
   sl.registerLazySingleton<AppMonitor>(() => AppMonitor.instance);
   sl.registerLazySingleton<WorkspaceSyncBus>(() => WorkspaceSyncBus());
+  sl.registerLazySingleton<ScreenSecurityService>(
+    () => ScreenSecurityService(),
+  );
   sl.registerLazySingleton<FlutterSecureStorage>(
     () => secureStorage ?? const FlutterSecureStorage(),
+  );
+  sl.registerLazySingleton<VaultCryptoService>(
+    () => VaultCryptoService(storage: sl<FlutterSecureStorage>()),
   );
   sl.registerLazySingleton<NotificationService>(
     () => notificationService ?? NotificationServiceImpl(),
@@ -118,7 +126,10 @@ Future<void> initDependencies({
     () => PlannerLocalDataSourceImpl(sl<AppDatabase>()),
   );
   sl.registerLazySingleton<VaultLocalDataSource>(
-    () => VaultLocalDataSourceImpl(),
+    () => VaultLocalDataSourceImpl(
+      sl<AppDatabase>(),
+      crypto: sl<VaultCryptoService>(),
+    ),
   );
   sl.registerLazySingleton<SecurityLocalDataSource>(
     () => SecurityLocalDataSourceImpl(
@@ -444,6 +455,8 @@ Future<void> initDependencies({
       getUserProfile: sl<GetUserProfileUseCase>(),
       saveUserProfile: sl<SaveUserProfileUseCase>(),
       pickProfileAvatar: sl<PickProfileAvatarUseCase>(),
+      updateMoneySettings: sl<UpdateMoneySettingsUseCase>(),
+      syncBus: sl<WorkspaceSyncBus>(),
       initialProfile: preloadedProfile,
     )..add(const LoadProfile()),
   );

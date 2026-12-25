@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:go_router/go_router.dart';
 
 import 'config/routes/app_router.dart';
@@ -16,6 +15,7 @@ import 'core/notifications/notification_service.dart';
 import 'core/utils/currency_utils.dart';
 import 'core/widgets/app_user_error_banner.dart';
 import 'di/injection_container.dart';
+import 'features/onboarding/data/onboarding_preferences.dart';
 import 'features/profile/presentation/bloc/profile_bloc.dart';
 
 void main() async {
@@ -29,24 +29,31 @@ void main() async {
 
   Bloc.observer = const AppBlocObserver();
 
-  // Load environment variables (gracefully ignore if .env missing)
-  try {
-    await dotenv.load(fileName: '.env');
-  } catch (_) {
-    // Offline-first fallback
-  }
-
   // Initialize Clean Architecture Service Locator (GetIt)
   await AppMonitor.instance.traceAsync(
     'startup.initDependencies',
     initDependencies,
   );
 
-  // Seed default offline SQLite rows on first run
-  await AppMonitor.instance.traceAsync(
-    'startup.seedDatabase',
-    () => DatabaseSeeder.seedIfEmpty(sl<AppDatabase>()),
-  );
+  // Check whether this is a fresh install awaiting 4-step onboarding.
+  final db = sl<AppDatabase>();
+  final existingHabits = await db.select(db.habits).get();
+  final existingNotes = await db.select(db.notes).get();
+  final existingTx = await db.select(db.transactions).get();
+  final hasUserData =
+      existingHabits.isNotEmpty ||
+      existingNotes.isNotEmpty ||
+      existingTx.isNotEmpty;
+  final onboardingDone = await OnboardingPreferences.isCompleted();
+  final showOnboarding = !onboardingDone && !hasUserData;
+
+  if (!showOnboarding) {
+    // Upgraded installs and returning users keep their existing data & defaults.
+    await AppMonitor.instance.traceAsync(
+      'startup.seedDatabase',
+      () => DatabaseSeeder.seedIfEmpty(db),
+    );
+  }
 
   // Local notifications are non-critical on startup — fire-and-forget so
   // cold-start isn't blocked by OS permission channels.
@@ -59,11 +66,13 @@ void main() async {
   bootStopwatch.stop();
   AppMonitor.instance.recordStartupDuration(bootStopwatch.elapsed);
 
-  runApp(const DailyLifeOSApp());
+  runApp(DailyLifeOSApp(initialLocation: showOnboarding ? '/onboarding' : '/'));
 }
 
 class DailyLifeOSApp extends StatefulWidget {
-  const DailyLifeOSApp({super.key});
+  final String initialLocation;
+
+  const DailyLifeOSApp({super.key, this.initialLocation = '/'});
 
   @override
   State<DailyLifeOSApp> createState() => _DailyLifeOSAppState();
@@ -72,7 +81,9 @@ class DailyLifeOSApp extends StatefulWidget {
 class _DailyLifeOSAppState extends State<DailyLifeOSApp> {
   // Created once per app lifetime so theme / locale / currency rebuilds never
   // recreate the router and blow away navigation state.
-  late final GoRouter _router = createRouter();
+  late final GoRouter _router = createRouter(
+    initialLocation: widget.initialLocation,
+  );
 
   ThemeMode _resolveThemeMode(String raw) {
     switch (raw) {

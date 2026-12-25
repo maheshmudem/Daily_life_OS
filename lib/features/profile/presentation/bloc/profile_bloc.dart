@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/bloc/bloc_status.dart';
 import '../../../../core/monitoring/app_monitor.dart';
+import '../../../../core/sync/workspace_sync_bus.dart';
+import '../../../../core/utils/currency_utils.dart';
+import '../../../money/domain/usecases/manage_budgets_and_accounts_usecase.dart';
 import '../../domain/entities/user_profile_entity.dart';
 import '../../domain/usecases/profile_usecases.dart';
 import 'profile_event.dart';
@@ -13,11 +18,18 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   final GetUserProfileUseCase getUserProfile;
   final SaveUserProfileUseCase saveUserProfile;
   final PickProfileAvatarUseCase pickProfileAvatar;
+  final UpdateMoneySettingsUseCase? updateMoneySettings;
+  final WorkspaceSyncBus? syncBus;
+
+  late final String _instanceOrigin = 'profile_bloc_${identityHashCode(this)}';
+  StreamSubscription<WorkspaceSyncEvent>? _syncSub;
 
   ProfileBloc({
     required this.getUserProfile,
     required this.saveUserProfile,
     required this.pickProfileAvatar,
+    this.updateMoneySettings,
+    this.syncBus,
     UserProfileEntity? initialProfile,
   }) : super(
          initialProfile != null
@@ -41,6 +53,20 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     on<ChangeCurrencyPreference>(_onChangeCurrency);
     on<ChangeDailyFocusGoal>(_onChangeDailyFocusGoal);
     on<ResetProfilePreferences>(_onResetPreferences);
+
+    _syncSub = syncBus?.stream.listen((event) {
+      if (event.origin != _instanceOrigin &&
+          event.affectsAny(const {WorkspaceDomain.profile}) &&
+          !isClosed) {
+        add(const LoadProfile());
+      }
+    });
+  }
+
+  @override
+  Future<void> close() async {
+    await _syncSub?.cancel();
+    return super.close();
   }
 
   Future<void> _onLoadProfile(
@@ -252,10 +278,20 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     ChangeCurrencyPreference event,
     Emitter<ProfileState> emit,
   ) async {
+    CurrencyUtils.setCurrency(event.currencyCode);
     await _persistAndEmit(
       state.profile.copyWith(currencyCode: event.currencyCode),
       emit,
     );
+    try {
+      await updateMoneySettings?.call(currencyCode: event.currencyCode);
+    } catch (_) {
+      // Keep profile change persisted even if SQLite budget row isn't ready.
+    }
+    syncBus?.notify(const {
+      WorkspaceDomain.money,
+      WorkspaceDomain.profile,
+    }, origin: _instanceOrigin);
   }
 
   Future<void> _onChangeDailyFocusGoal(

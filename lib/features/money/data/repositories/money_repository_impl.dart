@@ -30,6 +30,7 @@ class MoneyRepositoryImpl implements MoneyRepository {
     String type = 'expense',
     DateTime? date,
     String? note,
+    int? accountId,
   }) => _localDataSource.addTransaction(
     title: title,
     category: category,
@@ -39,6 +40,7 @@ class MoneyRepositoryImpl implements MoneyRepository {
     type: type,
     date: date,
     note: note,
+    accountId: accountId,
   );
 
   @override

@@ -16,6 +16,7 @@ abstract class MoneyRepository {
     String type = 'expense',
     DateTime? date,
     String? note,
+    int? accountId,
   });
   Future<void> updateBudget(double monthlyBudget, double fixedBills);
   Future<List<SubscriptionEntity>> getSubscriptions();

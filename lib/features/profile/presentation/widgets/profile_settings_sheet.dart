@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:daily_life_os/core/widgets/app_text.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../config/theme/app_colors.dart';
@@ -1258,19 +1259,42 @@ class _ProfileSettingsSheetState extends State<ProfileSettingsSheet> {
 
                       // Reset Preferences Button
                       Center(
-                        child: TextButton.icon(
-                          key: const ValueKey('reset_profile_preferences_btn'),
-                          onPressed: () => context.read<ProfileBloc>().add(
-                            const ResetProfilePreferences(),
-                          ),
-                          icon: const Icon(Icons.restore_rounded, size: 16),
-                          label: const FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: AppText(
-                              StringConstants.resetDefaultsLabel,
-                              maxLines: 1,
+                        child: Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 8,
+                          children: [
+                            TextButton.icon(
+                              key: const ValueKey(
+                                'reset_profile_preferences_btn',
+                              ),
+                              onPressed: () => context.read<ProfileBloc>().add(
+                                const ResetProfilePreferences(),
+                              ),
+                              icon: const Icon(Icons.restore_rounded, size: 16),
+                              label: const FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: AppText(
+                                  StringConstants.resetDefaultsLabel,
+                                  maxLines: 1,
+                                ),
+                              ),
                             ),
-                          ),
+                            TextButton.icon(
+                              key: const ValueKey('replay_onboarding_btn'),
+                              onPressed: () {
+                                Navigator.of(context).pop();
+                                context.push('/onboarding?replay=1');
+                              },
+                              icon: const Icon(
+                                Icons.waving_hand_outlined,
+                                size: 16,
+                              ),
+                              label: const FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: AppText('Welcome setup', maxLines: 1),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],

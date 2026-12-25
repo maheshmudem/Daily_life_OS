@@ -102,6 +102,55 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _syncUuidMeta = const VerificationMeta(
+    'syncUuid',
+  );
+  @override
+  late final GeneratedColumn<String> syncUuid = GeneratedColumn<String>(
+    'sync_uuid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMsMeta = const VerificationMeta(
+    'updatedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
+    'updated_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _deletedAtMsMeta = const VerificationMeta(
+    'deletedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> deletedAtMs = GeneratedColumn<int>(
+    'deleted_at_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncDirtyMeta = const VerificationMeta(
+    'syncDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> syncDirty = GeneratedColumn<bool>(
+    'sync_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("sync_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -112,6 +161,10 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
     isDoneToday,
     lastCompletedDate,
     createdAt,
+    syncUuid,
+    updatedAtMs,
+    deletedAtMs,
+    syncDirty,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -187,6 +240,36 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('sync_uuid')) {
+      context.handle(
+        _syncUuidMeta,
+        syncUuid.isAcceptableOrUnknown(data['sync_uuid']!, _syncUuidMeta),
+      );
+    }
+    if (data.containsKey('updated_at_ms')) {
+      context.handle(
+        _updatedAtMsMeta,
+        updatedAtMs.isAcceptableOrUnknown(
+          data['updated_at_ms']!,
+          _updatedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deleted_at_ms')) {
+      context.handle(
+        _deletedAtMsMeta,
+        deletedAtMs.isAcceptableOrUnknown(
+          data['deleted_at_ms']!,
+          _deletedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sync_dirty')) {
+      context.handle(
+        _syncDirtyMeta,
+        syncDirty.isAcceptableOrUnknown(data['sync_dirty']!, _syncDirtyMeta),
+      );
+    }
     return context;
   }
 
@@ -228,6 +311,22 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
         DriftSqlType.string,
         data['${effectivePrefix}created_at'],
       )!,
+      syncUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_uuid'],
+      ),
+      updatedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_ms'],
+      )!,
+      deletedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at_ms'],
+      ),
+      syncDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}sync_dirty'],
+      )!,
     );
   }
 
@@ -246,6 +345,10 @@ class Habit extends DataClass implements Insertable<Habit> {
   final bool isDoneToday;
   final String? lastCompletedDate;
   final String createdAt;
+  final String? syncUuid;
+  final int updatedAtMs;
+  final int? deletedAtMs;
+  final bool syncDirty;
   const Habit({
     required this.id,
     required this.title,
@@ -255,6 +358,10 @@ class Habit extends DataClass implements Insertable<Habit> {
     required this.isDoneToday,
     this.lastCompletedDate,
     required this.createdAt,
+    this.syncUuid,
+    required this.updatedAtMs,
+    this.deletedAtMs,
+    required this.syncDirty,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -269,6 +376,14 @@ class Habit extends DataClass implements Insertable<Habit> {
       map['last_completed_date'] = Variable<String>(lastCompletedDate);
     }
     map['created_at'] = Variable<String>(createdAt);
+    if (!nullToAbsent || syncUuid != null) {
+      map['sync_uuid'] = Variable<String>(syncUuid);
+    }
+    map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    if (!nullToAbsent || deletedAtMs != null) {
+      map['deleted_at_ms'] = Variable<int>(deletedAtMs);
+    }
+    map['sync_dirty'] = Variable<bool>(syncDirty);
     return map;
   }
 
@@ -284,6 +399,14 @@ class Habit extends DataClass implements Insertable<Habit> {
           ? const Value.absent()
           : Value(lastCompletedDate),
       createdAt: Value(createdAt),
+      syncUuid: syncUuid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncUuid),
+      updatedAtMs: Value(updatedAtMs),
+      deletedAtMs: deletedAtMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAtMs),
+      syncDirty: Value(syncDirty),
     );
   }
 
@@ -303,6 +426,10 @@ class Habit extends DataClass implements Insertable<Habit> {
         json['lastCompletedDate'],
       ),
       createdAt: serializer.fromJson<String>(json['createdAt']),
+      syncUuid: serializer.fromJson<String?>(json['syncUuid']),
+      updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
+      deletedAtMs: serializer.fromJson<int?>(json['deletedAtMs']),
+      syncDirty: serializer.fromJson<bool>(json['syncDirty']),
     );
   }
   @override
@@ -317,6 +444,10 @@ class Habit extends DataClass implements Insertable<Habit> {
       'isDoneToday': serializer.toJson<bool>(isDoneToday),
       'lastCompletedDate': serializer.toJson<String?>(lastCompletedDate),
       'createdAt': serializer.toJson<String>(createdAt),
+      'syncUuid': serializer.toJson<String?>(syncUuid),
+      'updatedAtMs': serializer.toJson<int>(updatedAtMs),
+      'deletedAtMs': serializer.toJson<int?>(deletedAtMs),
+      'syncDirty': serializer.toJson<bool>(syncDirty),
     };
   }
 
@@ -329,6 +460,10 @@ class Habit extends DataClass implements Insertable<Habit> {
     bool? isDoneToday,
     Value<String?> lastCompletedDate = const Value.absent(),
     String? createdAt,
+    Value<String?> syncUuid = const Value.absent(),
+    int? updatedAtMs,
+    Value<int?> deletedAtMs = const Value.absent(),
+    bool? syncDirty,
   }) => Habit(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -340,6 +475,10 @@ class Habit extends DataClass implements Insertable<Habit> {
         ? lastCompletedDate.value
         : this.lastCompletedDate,
     createdAt: createdAt ?? this.createdAt,
+    syncUuid: syncUuid.present ? syncUuid.value : this.syncUuid,
+    updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+    deletedAtMs: deletedAtMs.present ? deletedAtMs.value : this.deletedAtMs,
+    syncDirty: syncDirty ?? this.syncDirty,
   );
   Habit copyWithCompanion(HabitsCompanion data) {
     return Habit(
@@ -361,6 +500,14 @@ class Habit extends DataClass implements Insertable<Habit> {
           ? data.lastCompletedDate.value
           : this.lastCompletedDate,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      syncUuid: data.syncUuid.present ? data.syncUuid.value : this.syncUuid,
+      updatedAtMs: data.updatedAtMs.present
+          ? data.updatedAtMs.value
+          : this.updatedAtMs,
+      deletedAtMs: data.deletedAtMs.present
+          ? data.deletedAtMs.value
+          : this.deletedAtMs,
+      syncDirty: data.syncDirty.present ? data.syncDirty.value : this.syncDirty,
     );
   }
 
@@ -374,7 +521,11 @@ class Habit extends DataClass implements Insertable<Habit> {
           ..write('streakDays: $streakDays, ')
           ..write('isDoneToday: $isDoneToday, ')
           ..write('lastCompletedDate: $lastCompletedDate, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('deletedAtMs: $deletedAtMs, ')
+          ..write('syncDirty: $syncDirty')
           ..write(')'))
         .toString();
   }
@@ -389,6 +540,10 @@ class Habit extends DataClass implements Insertable<Habit> {
     isDoneToday,
     lastCompletedDate,
     createdAt,
+    syncUuid,
+    updatedAtMs,
+    deletedAtMs,
+    syncDirty,
   );
   @override
   bool operator ==(Object other) =>
@@ -401,7 +556,11 @@ class Habit extends DataClass implements Insertable<Habit> {
           other.streakDays == this.streakDays &&
           other.isDoneToday == this.isDoneToday &&
           other.lastCompletedDate == this.lastCompletedDate &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.syncUuid == this.syncUuid &&
+          other.updatedAtMs == this.updatedAtMs &&
+          other.deletedAtMs == this.deletedAtMs &&
+          other.syncDirty == this.syncDirty);
 }
 
 class HabitsCompanion extends UpdateCompanion<Habit> {
@@ -413,6 +572,10 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
   final Value<bool> isDoneToday;
   final Value<String?> lastCompletedDate;
   final Value<String> createdAt;
+  final Value<String?> syncUuid;
+  final Value<int> updatedAtMs;
+  final Value<int?> deletedAtMs;
+  final Value<bool> syncDirty;
   const HabitsCompanion({
     this.id = const Value.absent(),
     this.title = const Value.absent(),
@@ -422,6 +585,10 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     this.isDoneToday = const Value.absent(),
     this.lastCompletedDate = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.deletedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
   });
   HabitsCompanion.insert({
     this.id = const Value.absent(),
@@ -432,6 +599,10 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     this.isDoneToday = const Value.absent(),
     this.lastCompletedDate = const Value.absent(),
     required String createdAt,
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.deletedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
   }) : title = Value(title),
        iconCodePoint = Value(iconCodePoint),
        colorValue = Value(colorValue),
@@ -445,6 +616,10 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     Expression<bool>? isDoneToday,
     Expression<String>? lastCompletedDate,
     Expression<String>? createdAt,
+    Expression<String>? syncUuid,
+    Expression<int>? updatedAtMs,
+    Expression<int>? deletedAtMs,
+    Expression<bool>? syncDirty,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -455,6 +630,10 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
       if (isDoneToday != null) 'is_done_today': isDoneToday,
       if (lastCompletedDate != null) 'last_completed_date': lastCompletedDate,
       if (createdAt != null) 'created_at': createdAt,
+      if (syncUuid != null) 'sync_uuid': syncUuid,
+      if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
+      if (deletedAtMs != null) 'deleted_at_ms': deletedAtMs,
+      if (syncDirty != null) 'sync_dirty': syncDirty,
     });
   }
 
@@ -467,6 +646,10 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     Value<bool>? isDoneToday,
     Value<String?>? lastCompletedDate,
     Value<String>? createdAt,
+    Value<String?>? syncUuid,
+    Value<int>? updatedAtMs,
+    Value<int?>? deletedAtMs,
+    Value<bool>? syncDirty,
   }) {
     return HabitsCompanion(
       id: id ?? this.id,
@@ -477,6 +660,10 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
       isDoneToday: isDoneToday ?? this.isDoneToday,
       lastCompletedDate: lastCompletedDate ?? this.lastCompletedDate,
       createdAt: createdAt ?? this.createdAt,
+      syncUuid: syncUuid ?? this.syncUuid,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      deletedAtMs: deletedAtMs ?? this.deletedAtMs,
+      syncDirty: syncDirty ?? this.syncDirty,
     );
   }
 
@@ -507,6 +694,18 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     if (createdAt.present) {
       map['created_at'] = Variable<String>(createdAt.value);
     }
+    if (syncUuid.present) {
+      map['sync_uuid'] = Variable<String>(syncUuid.value);
+    }
+    if (updatedAtMs.present) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
+    }
+    if (deletedAtMs.present) {
+      map['deleted_at_ms'] = Variable<int>(deletedAtMs.value);
+    }
+    if (syncDirty.present) {
+      map['sync_dirty'] = Variable<bool>(syncDirty.value);
+    }
     return map;
   }
 
@@ -520,7 +719,633 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
           ..write('streakDays: $streakDays, ')
           ..write('isDoneToday: $isDoneToday, ')
           ..write('lastCompletedDate: $lastCompletedDate, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('deletedAtMs: $deletedAtMs, ')
+          ..write('syncDirty: $syncDirty')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $HabitDetailsTable extends HabitDetails
+    with TableInfo<$HabitDetailsTable, HabitDetail> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $HabitDetailsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _habitIdMeta = const VerificationMeta(
+    'habitId',
+  );
+  @override
+  late final GeneratedColumn<int> habitId = GeneratedColumn<int>(
+    'habit_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('Morning'),
+  );
+  static const VerificationMeta _scheduleTypeMeta = const VerificationMeta(
+    'scheduleType',
+  );
+  @override
+  late final GeneratedColumn<String> scheduleType = GeneratedColumn<String>(
+    'schedule_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('daily'),
+  );
+  static const VerificationMeta _repeatDaysMeta = const VerificationMeta(
+    'repeatDays',
+  );
+  @override
+  late final GeneratedColumn<String> repeatDays = GeneratedColumn<String>(
+    'repeat_days',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('1,2,3,4,5,6,7'),
+  );
+  static const VerificationMeta _reminderEnabledMeta = const VerificationMeta(
+    'reminderEnabled',
+  );
+  @override
+  late final GeneratedColumn<bool> reminderEnabled = GeneratedColumn<bool>(
+    'reminder_enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("reminder_enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _reminderTimeMeta = const VerificationMeta(
+    'reminderTime',
+  );
+  @override
+  late final GeneratedColumn<String> reminderTime = GeneratedColumn<String>(
+    'reminder_time',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _completedDatesMeta = const VerificationMeta(
+    'completedDates',
+  );
+  @override
+  late final GeneratedColumn<String> completedDates = GeneratedColumn<String>(
+    'completed_dates',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _skippedDatesMeta = const VerificationMeta(
+    'skippedDates',
+  );
+  @override
+  late final GeneratedColumn<String> skippedDates = GeneratedColumn<String>(
+    'skipped_dates',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _bestStreakMeta = const VerificationMeta(
+    'bestStreak',
+  );
+  @override
+  late final GeneratedColumn<int> bestStreak = GeneratedColumn<int>(
+    'best_streak',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    habitId,
+    description,
+    category,
+    scheduleType,
+    repeatDays,
+    reminderEnabled,
+    reminderTime,
+    completedDates,
+    skippedDates,
+    bestStreak,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'habit_details';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<HabitDetail> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('habit_id')) {
+      context.handle(
+        _habitIdMeta,
+        habitId.isAcceptableOrUnknown(data['habit_id']!, _habitIdMeta),
+      );
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    }
+    if (data.containsKey('schedule_type')) {
+      context.handle(
+        _scheduleTypeMeta,
+        scheduleType.isAcceptableOrUnknown(
+          data['schedule_type']!,
+          _scheduleTypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('repeat_days')) {
+      context.handle(
+        _repeatDaysMeta,
+        repeatDays.isAcceptableOrUnknown(data['repeat_days']!, _repeatDaysMeta),
+      );
+    }
+    if (data.containsKey('reminder_enabled')) {
+      context.handle(
+        _reminderEnabledMeta,
+        reminderEnabled.isAcceptableOrUnknown(
+          data['reminder_enabled']!,
+          _reminderEnabledMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reminder_time')) {
+      context.handle(
+        _reminderTimeMeta,
+        reminderTime.isAcceptableOrUnknown(
+          data['reminder_time']!,
+          _reminderTimeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('completed_dates')) {
+      context.handle(
+        _completedDatesMeta,
+        completedDates.isAcceptableOrUnknown(
+          data['completed_dates']!,
+          _completedDatesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('skipped_dates')) {
+      context.handle(
+        _skippedDatesMeta,
+        skippedDates.isAcceptableOrUnknown(
+          data['skipped_dates']!,
+          _skippedDatesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('best_streak')) {
+      context.handle(
+        _bestStreakMeta,
+        bestStreak.isAcceptableOrUnknown(data['best_streak']!, _bestStreakMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {habitId};
+  @override
+  HabitDetail map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return HabitDetail(
+      habitId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}habit_id'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      )!,
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      )!,
+      scheduleType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}schedule_type'],
+      )!,
+      repeatDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}repeat_days'],
+      )!,
+      reminderEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}reminder_enabled'],
+      )!,
+      reminderTime: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reminder_time'],
+      ),
+      completedDates: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}completed_dates'],
+      )!,
+      skippedDates: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}skipped_dates'],
+      )!,
+      bestStreak: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}best_streak'],
+      )!,
+    );
+  }
+
+  @override
+  $HabitDetailsTable createAlias(String alias) {
+    return $HabitDetailsTable(attachedDatabase, alias);
+  }
+}
+
+class HabitDetail extends DataClass implements Insertable<HabitDetail> {
+  final int habitId;
+  final String description;
+  final String category;
+  final String scheduleType;
+  final String repeatDays;
+  final bool reminderEnabled;
+  final String? reminderTime;
+  final String completedDates;
+  final String skippedDates;
+  final int bestStreak;
+  const HabitDetail({
+    required this.habitId,
+    required this.description,
+    required this.category,
+    required this.scheduleType,
+    required this.repeatDays,
+    required this.reminderEnabled,
+    this.reminderTime,
+    required this.completedDates,
+    required this.skippedDates,
+    required this.bestStreak,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['habit_id'] = Variable<int>(habitId);
+    map['description'] = Variable<String>(description);
+    map['category'] = Variable<String>(category);
+    map['schedule_type'] = Variable<String>(scheduleType);
+    map['repeat_days'] = Variable<String>(repeatDays);
+    map['reminder_enabled'] = Variable<bool>(reminderEnabled);
+    if (!nullToAbsent || reminderTime != null) {
+      map['reminder_time'] = Variable<String>(reminderTime);
+    }
+    map['completed_dates'] = Variable<String>(completedDates);
+    map['skipped_dates'] = Variable<String>(skippedDates);
+    map['best_streak'] = Variable<int>(bestStreak);
+    return map;
+  }
+
+  HabitDetailsCompanion toCompanion(bool nullToAbsent) {
+    return HabitDetailsCompanion(
+      habitId: Value(habitId),
+      description: Value(description),
+      category: Value(category),
+      scheduleType: Value(scheduleType),
+      repeatDays: Value(repeatDays),
+      reminderEnabled: Value(reminderEnabled),
+      reminderTime: reminderTime == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reminderTime),
+      completedDates: Value(completedDates),
+      skippedDates: Value(skippedDates),
+      bestStreak: Value(bestStreak),
+    );
+  }
+
+  factory HabitDetail.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return HabitDetail(
+      habitId: serializer.fromJson<int>(json['habitId']),
+      description: serializer.fromJson<String>(json['description']),
+      category: serializer.fromJson<String>(json['category']),
+      scheduleType: serializer.fromJson<String>(json['scheduleType']),
+      repeatDays: serializer.fromJson<String>(json['repeatDays']),
+      reminderEnabled: serializer.fromJson<bool>(json['reminderEnabled']),
+      reminderTime: serializer.fromJson<String?>(json['reminderTime']),
+      completedDates: serializer.fromJson<String>(json['completedDates']),
+      skippedDates: serializer.fromJson<String>(json['skippedDates']),
+      bestStreak: serializer.fromJson<int>(json['bestStreak']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'habitId': serializer.toJson<int>(habitId),
+      'description': serializer.toJson<String>(description),
+      'category': serializer.toJson<String>(category),
+      'scheduleType': serializer.toJson<String>(scheduleType),
+      'repeatDays': serializer.toJson<String>(repeatDays),
+      'reminderEnabled': serializer.toJson<bool>(reminderEnabled),
+      'reminderTime': serializer.toJson<String?>(reminderTime),
+      'completedDates': serializer.toJson<String>(completedDates),
+      'skippedDates': serializer.toJson<String>(skippedDates),
+      'bestStreak': serializer.toJson<int>(bestStreak),
+    };
+  }
+
+  HabitDetail copyWith({
+    int? habitId,
+    String? description,
+    String? category,
+    String? scheduleType,
+    String? repeatDays,
+    bool? reminderEnabled,
+    Value<String?> reminderTime = const Value.absent(),
+    String? completedDates,
+    String? skippedDates,
+    int? bestStreak,
+  }) => HabitDetail(
+    habitId: habitId ?? this.habitId,
+    description: description ?? this.description,
+    category: category ?? this.category,
+    scheduleType: scheduleType ?? this.scheduleType,
+    repeatDays: repeatDays ?? this.repeatDays,
+    reminderEnabled: reminderEnabled ?? this.reminderEnabled,
+    reminderTime: reminderTime.present ? reminderTime.value : this.reminderTime,
+    completedDates: completedDates ?? this.completedDates,
+    skippedDates: skippedDates ?? this.skippedDates,
+    bestStreak: bestStreak ?? this.bestStreak,
+  );
+  HabitDetail copyWithCompanion(HabitDetailsCompanion data) {
+    return HabitDetail(
+      habitId: data.habitId.present ? data.habitId.value : this.habitId,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      category: data.category.present ? data.category.value : this.category,
+      scheduleType: data.scheduleType.present
+          ? data.scheduleType.value
+          : this.scheduleType,
+      repeatDays: data.repeatDays.present
+          ? data.repeatDays.value
+          : this.repeatDays,
+      reminderEnabled: data.reminderEnabled.present
+          ? data.reminderEnabled.value
+          : this.reminderEnabled,
+      reminderTime: data.reminderTime.present
+          ? data.reminderTime.value
+          : this.reminderTime,
+      completedDates: data.completedDates.present
+          ? data.completedDates.value
+          : this.completedDates,
+      skippedDates: data.skippedDates.present
+          ? data.skippedDates.value
+          : this.skippedDates,
+      bestStreak: data.bestStreak.present
+          ? data.bestStreak.value
+          : this.bestStreak,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HabitDetail(')
+          ..write('habitId: $habitId, ')
+          ..write('description: $description, ')
+          ..write('category: $category, ')
+          ..write('scheduleType: $scheduleType, ')
+          ..write('repeatDays: $repeatDays, ')
+          ..write('reminderEnabled: $reminderEnabled, ')
+          ..write('reminderTime: $reminderTime, ')
+          ..write('completedDates: $completedDates, ')
+          ..write('skippedDates: $skippedDates, ')
+          ..write('bestStreak: $bestStreak')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    habitId,
+    description,
+    category,
+    scheduleType,
+    repeatDays,
+    reminderEnabled,
+    reminderTime,
+    completedDates,
+    skippedDates,
+    bestStreak,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HabitDetail &&
+          other.habitId == this.habitId &&
+          other.description == this.description &&
+          other.category == this.category &&
+          other.scheduleType == this.scheduleType &&
+          other.repeatDays == this.repeatDays &&
+          other.reminderEnabled == this.reminderEnabled &&
+          other.reminderTime == this.reminderTime &&
+          other.completedDates == this.completedDates &&
+          other.skippedDates == this.skippedDates &&
+          other.bestStreak == this.bestStreak);
+}
+
+class HabitDetailsCompanion extends UpdateCompanion<HabitDetail> {
+  final Value<int> habitId;
+  final Value<String> description;
+  final Value<String> category;
+  final Value<String> scheduleType;
+  final Value<String> repeatDays;
+  final Value<bool> reminderEnabled;
+  final Value<String?> reminderTime;
+  final Value<String> completedDates;
+  final Value<String> skippedDates;
+  final Value<int> bestStreak;
+  const HabitDetailsCompanion({
+    this.habitId = const Value.absent(),
+    this.description = const Value.absent(),
+    this.category = const Value.absent(),
+    this.scheduleType = const Value.absent(),
+    this.repeatDays = const Value.absent(),
+    this.reminderEnabled = const Value.absent(),
+    this.reminderTime = const Value.absent(),
+    this.completedDates = const Value.absent(),
+    this.skippedDates = const Value.absent(),
+    this.bestStreak = const Value.absent(),
+  });
+  HabitDetailsCompanion.insert({
+    this.habitId = const Value.absent(),
+    this.description = const Value.absent(),
+    this.category = const Value.absent(),
+    this.scheduleType = const Value.absent(),
+    this.repeatDays = const Value.absent(),
+    this.reminderEnabled = const Value.absent(),
+    this.reminderTime = const Value.absent(),
+    this.completedDates = const Value.absent(),
+    this.skippedDates = const Value.absent(),
+    this.bestStreak = const Value.absent(),
+  });
+  static Insertable<HabitDetail> custom({
+    Expression<int>? habitId,
+    Expression<String>? description,
+    Expression<String>? category,
+    Expression<String>? scheduleType,
+    Expression<String>? repeatDays,
+    Expression<bool>? reminderEnabled,
+    Expression<String>? reminderTime,
+    Expression<String>? completedDates,
+    Expression<String>? skippedDates,
+    Expression<int>? bestStreak,
+  }) {
+    return RawValuesInsertable({
+      if (habitId != null) 'habit_id': habitId,
+      if (description != null) 'description': description,
+      if (category != null) 'category': category,
+      if (scheduleType != null) 'schedule_type': scheduleType,
+      if (repeatDays != null) 'repeat_days': repeatDays,
+      if (reminderEnabled != null) 'reminder_enabled': reminderEnabled,
+      if (reminderTime != null) 'reminder_time': reminderTime,
+      if (completedDates != null) 'completed_dates': completedDates,
+      if (skippedDates != null) 'skipped_dates': skippedDates,
+      if (bestStreak != null) 'best_streak': bestStreak,
+    });
+  }
+
+  HabitDetailsCompanion copyWith({
+    Value<int>? habitId,
+    Value<String>? description,
+    Value<String>? category,
+    Value<String>? scheduleType,
+    Value<String>? repeatDays,
+    Value<bool>? reminderEnabled,
+    Value<String?>? reminderTime,
+    Value<String>? completedDates,
+    Value<String>? skippedDates,
+    Value<int>? bestStreak,
+  }) {
+    return HabitDetailsCompanion(
+      habitId: habitId ?? this.habitId,
+      description: description ?? this.description,
+      category: category ?? this.category,
+      scheduleType: scheduleType ?? this.scheduleType,
+      repeatDays: repeatDays ?? this.repeatDays,
+      reminderEnabled: reminderEnabled ?? this.reminderEnabled,
+      reminderTime: reminderTime ?? this.reminderTime,
+      completedDates: completedDates ?? this.completedDates,
+      skippedDates: skippedDates ?? this.skippedDates,
+      bestStreak: bestStreak ?? this.bestStreak,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (habitId.present) {
+      map['habit_id'] = Variable<int>(habitId.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (scheduleType.present) {
+      map['schedule_type'] = Variable<String>(scheduleType.value);
+    }
+    if (repeatDays.present) {
+      map['repeat_days'] = Variable<String>(repeatDays.value);
+    }
+    if (reminderEnabled.present) {
+      map['reminder_enabled'] = Variable<bool>(reminderEnabled.value);
+    }
+    if (reminderTime.present) {
+      map['reminder_time'] = Variable<String>(reminderTime.value);
+    }
+    if (completedDates.present) {
+      map['completed_dates'] = Variable<String>(completedDates.value);
+    }
+    if (skippedDates.present) {
+      map['skipped_dates'] = Variable<String>(skippedDates.value);
+    }
+    if (bestStreak.present) {
+      map['best_streak'] = Variable<int>(bestStreak.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HabitDetailsCompanion(')
+          ..write('habitId: $habitId, ')
+          ..write('description: $description, ')
+          ..write('category: $category, ')
+          ..write('scheduleType: $scheduleType, ')
+          ..write('repeatDays: $repeatDays, ')
+          ..write('reminderEnabled: $reminderEnabled, ')
+          ..write('reminderTime: $reminderTime, ')
+          ..write('completedDates: $completedDates, ')
+          ..write('skippedDates: $skippedDates, ')
+          ..write('bestStreak: $bestStreak')
           ..write(')'))
         .toString();
   }
@@ -627,6 +1452,55 @@ class $TimelineItemsTable extends TimelineItems
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _syncUuidMeta = const VerificationMeta(
+    'syncUuid',
+  );
+  @override
+  late final GeneratedColumn<String> syncUuid = GeneratedColumn<String>(
+    'sync_uuid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMsMeta = const VerificationMeta(
+    'updatedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
+    'updated_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _deletedAtMsMeta = const VerificationMeta(
+    'deletedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> deletedAtMs = GeneratedColumn<int>(
+    'deleted_at_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncDirtyMeta = const VerificationMeta(
+    'syncDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> syncDirty = GeneratedColumn<bool>(
+    'sync_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("sync_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -638,6 +1512,10 @@ class $TimelineItemsTable extends TimelineItems
     isDone,
     action,
     date,
+    syncUuid,
+    updatedAtMs,
+    deletedAtMs,
+    syncDirty,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -719,6 +1597,36 @@ class $TimelineItemsTable extends TimelineItems
     } else if (isInserting) {
       context.missing(_dateMeta);
     }
+    if (data.containsKey('sync_uuid')) {
+      context.handle(
+        _syncUuidMeta,
+        syncUuid.isAcceptableOrUnknown(data['sync_uuid']!, _syncUuidMeta),
+      );
+    }
+    if (data.containsKey('updated_at_ms')) {
+      context.handle(
+        _updatedAtMsMeta,
+        updatedAtMs.isAcceptableOrUnknown(
+          data['updated_at_ms']!,
+          _updatedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deleted_at_ms')) {
+      context.handle(
+        _deletedAtMsMeta,
+        deletedAtMs.isAcceptableOrUnknown(
+          data['deleted_at_ms']!,
+          _deletedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sync_dirty')) {
+      context.handle(
+        _syncDirtyMeta,
+        syncDirty.isAcceptableOrUnknown(data['sync_dirty']!, _syncDirtyMeta),
+      );
+    }
     return context;
   }
 
@@ -764,6 +1672,22 @@ class $TimelineItemsTable extends TimelineItems
         DriftSqlType.string,
         data['${effectivePrefix}date'],
       )!,
+      syncUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_uuid'],
+      ),
+      updatedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_ms'],
+      )!,
+      deletedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at_ms'],
+      ),
+      syncDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}sync_dirty'],
+      )!,
     );
   }
 
@@ -783,6 +1707,10 @@ class TimelineItem extends DataClass implements Insertable<TimelineItem> {
   final bool isDone;
   final String action;
   final String date;
+  final String? syncUuid;
+  final int updatedAtMs;
+  final int? deletedAtMs;
+  final bool syncDirty;
   const TimelineItem({
     required this.id,
     required this.time,
@@ -793,6 +1721,10 @@ class TimelineItem extends DataClass implements Insertable<TimelineItem> {
     required this.isDone,
     required this.action,
     required this.date,
+    this.syncUuid,
+    required this.updatedAtMs,
+    this.deletedAtMs,
+    required this.syncDirty,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -806,6 +1738,14 @@ class TimelineItem extends DataClass implements Insertable<TimelineItem> {
     map['is_done'] = Variable<bool>(isDone);
     map['action'] = Variable<String>(action);
     map['date'] = Variable<String>(date);
+    if (!nullToAbsent || syncUuid != null) {
+      map['sync_uuid'] = Variable<String>(syncUuid);
+    }
+    map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    if (!nullToAbsent || deletedAtMs != null) {
+      map['deleted_at_ms'] = Variable<int>(deletedAtMs);
+    }
+    map['sync_dirty'] = Variable<bool>(syncDirty);
     return map;
   }
 
@@ -820,6 +1760,14 @@ class TimelineItem extends DataClass implements Insertable<TimelineItem> {
       isDone: Value(isDone),
       action: Value(action),
       date: Value(date),
+      syncUuid: syncUuid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncUuid),
+      updatedAtMs: Value(updatedAtMs),
+      deletedAtMs: deletedAtMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAtMs),
+      syncDirty: Value(syncDirty),
     );
   }
 
@@ -838,6 +1786,10 @@ class TimelineItem extends DataClass implements Insertable<TimelineItem> {
       isDone: serializer.fromJson<bool>(json['isDone']),
       action: serializer.fromJson<String>(json['action']),
       date: serializer.fromJson<String>(json['date']),
+      syncUuid: serializer.fromJson<String?>(json['syncUuid']),
+      updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
+      deletedAtMs: serializer.fromJson<int?>(json['deletedAtMs']),
+      syncDirty: serializer.fromJson<bool>(json['syncDirty']),
     );
   }
   @override
@@ -853,6 +1805,10 @@ class TimelineItem extends DataClass implements Insertable<TimelineItem> {
       'isDone': serializer.toJson<bool>(isDone),
       'action': serializer.toJson<String>(action),
       'date': serializer.toJson<String>(date),
+      'syncUuid': serializer.toJson<String?>(syncUuid),
+      'updatedAtMs': serializer.toJson<int>(updatedAtMs),
+      'deletedAtMs': serializer.toJson<int?>(deletedAtMs),
+      'syncDirty': serializer.toJson<bool>(syncDirty),
     };
   }
 
@@ -866,6 +1822,10 @@ class TimelineItem extends DataClass implements Insertable<TimelineItem> {
     bool? isDone,
     String? action,
     String? date,
+    Value<String?> syncUuid = const Value.absent(),
+    int? updatedAtMs,
+    Value<int?> deletedAtMs = const Value.absent(),
+    bool? syncDirty,
   }) => TimelineItem(
     id: id ?? this.id,
     time: time ?? this.time,
@@ -876,6 +1836,10 @@ class TimelineItem extends DataClass implements Insertable<TimelineItem> {
     isDone: isDone ?? this.isDone,
     action: action ?? this.action,
     date: date ?? this.date,
+    syncUuid: syncUuid.present ? syncUuid.value : this.syncUuid,
+    updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+    deletedAtMs: deletedAtMs.present ? deletedAtMs.value : this.deletedAtMs,
+    syncDirty: syncDirty ?? this.syncDirty,
   );
   TimelineItem copyWithCompanion(TimelineItemsCompanion data) {
     return TimelineItem(
@@ -892,6 +1856,14 @@ class TimelineItem extends DataClass implements Insertable<TimelineItem> {
       isDone: data.isDone.present ? data.isDone.value : this.isDone,
       action: data.action.present ? data.action.value : this.action,
       date: data.date.present ? data.date.value : this.date,
+      syncUuid: data.syncUuid.present ? data.syncUuid.value : this.syncUuid,
+      updatedAtMs: data.updatedAtMs.present
+          ? data.updatedAtMs.value
+          : this.updatedAtMs,
+      deletedAtMs: data.deletedAtMs.present
+          ? data.deletedAtMs.value
+          : this.deletedAtMs,
+      syncDirty: data.syncDirty.present ? data.syncDirty.value : this.syncDirty,
     );
   }
 
@@ -906,7 +1878,11 @@ class TimelineItem extends DataClass implements Insertable<TimelineItem> {
           ..write('iconCodePoint: $iconCodePoint, ')
           ..write('isDone: $isDone, ')
           ..write('action: $action, ')
-          ..write('date: $date')
+          ..write('date: $date, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('deletedAtMs: $deletedAtMs, ')
+          ..write('syncDirty: $syncDirty')
           ..write(')'))
         .toString();
   }
@@ -922,6 +1898,10 @@ class TimelineItem extends DataClass implements Insertable<TimelineItem> {
     isDone,
     action,
     date,
+    syncUuid,
+    updatedAtMs,
+    deletedAtMs,
+    syncDirty,
   );
   @override
   bool operator ==(Object other) =>
@@ -935,7 +1915,11 @@ class TimelineItem extends DataClass implements Insertable<TimelineItem> {
           other.iconCodePoint == this.iconCodePoint &&
           other.isDone == this.isDone &&
           other.action == this.action &&
-          other.date == this.date);
+          other.date == this.date &&
+          other.syncUuid == this.syncUuid &&
+          other.updatedAtMs == this.updatedAtMs &&
+          other.deletedAtMs == this.deletedAtMs &&
+          other.syncDirty == this.syncDirty);
 }
 
 class TimelineItemsCompanion extends UpdateCompanion<TimelineItem> {
@@ -948,6 +1932,10 @@ class TimelineItemsCompanion extends UpdateCompanion<TimelineItem> {
   final Value<bool> isDone;
   final Value<String> action;
   final Value<String> date;
+  final Value<String?> syncUuid;
+  final Value<int> updatedAtMs;
+  final Value<int?> deletedAtMs;
+  final Value<bool> syncDirty;
   const TimelineItemsCompanion({
     this.id = const Value.absent(),
     this.time = const Value.absent(),
@@ -958,6 +1946,10 @@ class TimelineItemsCompanion extends UpdateCompanion<TimelineItem> {
     this.isDone = const Value.absent(),
     this.action = const Value.absent(),
     this.date = const Value.absent(),
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.deletedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
   });
   TimelineItemsCompanion.insert({
     this.id = const Value.absent(),
@@ -969,6 +1961,10 @@ class TimelineItemsCompanion extends UpdateCompanion<TimelineItem> {
     this.isDone = const Value.absent(),
     required String action,
     required String date,
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.deletedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
   }) : time = Value(time),
        title = Value(title),
        category = Value(category),
@@ -986,6 +1982,10 @@ class TimelineItemsCompanion extends UpdateCompanion<TimelineItem> {
     Expression<bool>? isDone,
     Expression<String>? action,
     Expression<String>? date,
+    Expression<String>? syncUuid,
+    Expression<int>? updatedAtMs,
+    Expression<int>? deletedAtMs,
+    Expression<bool>? syncDirty,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -997,6 +1997,10 @@ class TimelineItemsCompanion extends UpdateCompanion<TimelineItem> {
       if (isDone != null) 'is_done': isDone,
       if (action != null) 'action': action,
       if (date != null) 'date': date,
+      if (syncUuid != null) 'sync_uuid': syncUuid,
+      if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
+      if (deletedAtMs != null) 'deleted_at_ms': deletedAtMs,
+      if (syncDirty != null) 'sync_dirty': syncDirty,
     });
   }
 
@@ -1010,6 +2014,10 @@ class TimelineItemsCompanion extends UpdateCompanion<TimelineItem> {
     Value<bool>? isDone,
     Value<String>? action,
     Value<String>? date,
+    Value<String?>? syncUuid,
+    Value<int>? updatedAtMs,
+    Value<int?>? deletedAtMs,
+    Value<bool>? syncDirty,
   }) {
     return TimelineItemsCompanion(
       id: id ?? this.id,
@@ -1021,6 +2029,10 @@ class TimelineItemsCompanion extends UpdateCompanion<TimelineItem> {
       isDone: isDone ?? this.isDone,
       action: action ?? this.action,
       date: date ?? this.date,
+      syncUuid: syncUuid ?? this.syncUuid,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      deletedAtMs: deletedAtMs ?? this.deletedAtMs,
+      syncDirty: syncDirty ?? this.syncDirty,
     );
   }
 
@@ -1054,6 +2066,18 @@ class TimelineItemsCompanion extends UpdateCompanion<TimelineItem> {
     if (date.present) {
       map['date'] = Variable<String>(date.value);
     }
+    if (syncUuid.present) {
+      map['sync_uuid'] = Variable<String>(syncUuid.value);
+    }
+    if (updatedAtMs.present) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
+    }
+    if (deletedAtMs.present) {
+      map['deleted_at_ms'] = Variable<int>(deletedAtMs.value);
+    }
+    if (syncDirty.present) {
+      map['sync_dirty'] = Variable<bool>(syncDirty.value);
+    }
     return map;
   }
 
@@ -1068,7 +2092,11 @@ class TimelineItemsCompanion extends UpdateCompanion<TimelineItem> {
           ..write('iconCodePoint: $iconCodePoint, ')
           ..write('isDone: $isDone, ')
           ..write('action: $action, ')
-          ..write('date: $date')
+          ..write('date: $date, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('deletedAtMs: $deletedAtMs, ')
+          ..write('syncDirty: $syncDirty')
           ..write(')'))
         .toString();
   }
@@ -1170,6 +2198,77 @@ class $TransactionsTable extends Transactions
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<int> accountId = GeneratedColumn<int>(
+    'account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _receiptAttachmentUuidMeta =
+      const VerificationMeta('receiptAttachmentUuid');
+  @override
+  late final GeneratedColumn<String> receiptAttachmentUuid =
+      GeneratedColumn<String>(
+        'receipt_attachment_uuid',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _syncUuidMeta = const VerificationMeta(
+    'syncUuid',
+  );
+  @override
+  late final GeneratedColumn<String> syncUuid = GeneratedColumn<String>(
+    'sync_uuid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMsMeta = const VerificationMeta(
+    'updatedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
+    'updated_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _deletedAtMsMeta = const VerificationMeta(
+    'deletedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> deletedAtMs = GeneratedColumn<int>(
+    'deleted_at_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncDirtyMeta = const VerificationMeta(
+    'syncDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> syncDirty = GeneratedColumn<bool>(
+    'sync_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("sync_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1181,6 +2280,12 @@ class $TransactionsTable extends Transactions
     date,
     type,
     note,
+    accountId,
+    receiptAttachmentUuid,
+    syncUuid,
+    updatedAtMs,
+    deletedAtMs,
+    syncDirty,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1260,6 +2365,51 @@ class $TransactionsTable extends Transactions
         note.isAcceptableOrUnknown(data['note']!, _noteMeta),
       );
     }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    }
+    if (data.containsKey('receipt_attachment_uuid')) {
+      context.handle(
+        _receiptAttachmentUuidMeta,
+        receiptAttachmentUuid.isAcceptableOrUnknown(
+          data['receipt_attachment_uuid']!,
+          _receiptAttachmentUuidMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sync_uuid')) {
+      context.handle(
+        _syncUuidMeta,
+        syncUuid.isAcceptableOrUnknown(data['sync_uuid']!, _syncUuidMeta),
+      );
+    }
+    if (data.containsKey('updated_at_ms')) {
+      context.handle(
+        _updatedAtMsMeta,
+        updatedAtMs.isAcceptableOrUnknown(
+          data['updated_at_ms']!,
+          _updatedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deleted_at_ms')) {
+      context.handle(
+        _deletedAtMsMeta,
+        deletedAtMs.isAcceptableOrUnknown(
+          data['deleted_at_ms']!,
+          _deletedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sync_dirty')) {
+      context.handle(
+        _syncDirtyMeta,
+        syncDirty.isAcceptableOrUnknown(data['sync_dirty']!, _syncDirtyMeta),
+      );
+    }
     return context;
   }
 
@@ -1305,6 +2455,30 @@ class $TransactionsTable extends Transactions
         DriftSqlType.string,
         data['${effectivePrefix}note'],
       ),
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}account_id'],
+      ),
+      receiptAttachmentUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}receipt_attachment_uuid'],
+      ),
+      syncUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_uuid'],
+      ),
+      updatedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_ms'],
+      )!,
+      deletedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at_ms'],
+      ),
+      syncDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}sync_dirty'],
+      )!,
     );
   }
 
@@ -1324,6 +2498,12 @@ class Transaction extends DataClass implements Insertable<Transaction> {
   final String date;
   final String type;
   final String? note;
+  final int? accountId;
+  final String? receiptAttachmentUuid;
+  final String? syncUuid;
+  final int updatedAtMs;
+  final int? deletedAtMs;
+  final bool syncDirty;
   const Transaction({
     required this.id,
     required this.title,
@@ -1334,6 +2514,12 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     required this.date,
     required this.type,
     this.note,
+    this.accountId,
+    this.receiptAttachmentUuid,
+    this.syncUuid,
+    required this.updatedAtMs,
+    this.deletedAtMs,
+    required this.syncDirty,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1349,6 +2535,20 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     if (!nullToAbsent || note != null) {
       map['note'] = Variable<String>(note);
     }
+    if (!nullToAbsent || accountId != null) {
+      map['account_id'] = Variable<int>(accountId);
+    }
+    if (!nullToAbsent || receiptAttachmentUuid != null) {
+      map['receipt_attachment_uuid'] = Variable<String>(receiptAttachmentUuid);
+    }
+    if (!nullToAbsent || syncUuid != null) {
+      map['sync_uuid'] = Variable<String>(syncUuid);
+    }
+    map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    if (!nullToAbsent || deletedAtMs != null) {
+      map['deleted_at_ms'] = Variable<int>(deletedAtMs);
+    }
+    map['sync_dirty'] = Variable<bool>(syncDirty);
     return map;
   }
 
@@ -1363,6 +2563,20 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       date: Value(date),
       type: Value(type),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      accountId: accountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountId),
+      receiptAttachmentUuid: receiptAttachmentUuid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(receiptAttachmentUuid),
+      syncUuid: syncUuid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncUuid),
+      updatedAtMs: Value(updatedAtMs),
+      deletedAtMs: deletedAtMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAtMs),
+      syncDirty: Value(syncDirty),
     );
   }
 
@@ -1381,6 +2595,14 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       date: serializer.fromJson<String>(json['date']),
       type: serializer.fromJson<String>(json['type']),
       note: serializer.fromJson<String?>(json['note']),
+      accountId: serializer.fromJson<int?>(json['accountId']),
+      receiptAttachmentUuid: serializer.fromJson<String?>(
+        json['receiptAttachmentUuid'],
+      ),
+      syncUuid: serializer.fromJson<String?>(json['syncUuid']),
+      updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
+      deletedAtMs: serializer.fromJson<int?>(json['deletedAtMs']),
+      syncDirty: serializer.fromJson<bool>(json['syncDirty']),
     );
   }
   @override
@@ -1396,6 +2618,14 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       'date': serializer.toJson<String>(date),
       'type': serializer.toJson<String>(type),
       'note': serializer.toJson<String?>(note),
+      'accountId': serializer.toJson<int?>(accountId),
+      'receiptAttachmentUuid': serializer.toJson<String?>(
+        receiptAttachmentUuid,
+      ),
+      'syncUuid': serializer.toJson<String?>(syncUuid),
+      'updatedAtMs': serializer.toJson<int>(updatedAtMs),
+      'deletedAtMs': serializer.toJson<int?>(deletedAtMs),
+      'syncDirty': serializer.toJson<bool>(syncDirty),
     };
   }
 
@@ -1409,6 +2639,12 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     String? date,
     String? type,
     Value<String?> note = const Value.absent(),
+    Value<int?> accountId = const Value.absent(),
+    Value<String?> receiptAttachmentUuid = const Value.absent(),
+    Value<String?> syncUuid = const Value.absent(),
+    int? updatedAtMs,
+    Value<int?> deletedAtMs = const Value.absent(),
+    bool? syncDirty,
   }) => Transaction(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -1419,6 +2655,14 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     date: date ?? this.date,
     type: type ?? this.type,
     note: note.present ? note.value : this.note,
+    accountId: accountId.present ? accountId.value : this.accountId,
+    receiptAttachmentUuid: receiptAttachmentUuid.present
+        ? receiptAttachmentUuid.value
+        : this.receiptAttachmentUuid,
+    syncUuid: syncUuid.present ? syncUuid.value : this.syncUuid,
+    updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+    deletedAtMs: deletedAtMs.present ? deletedAtMs.value : this.deletedAtMs,
+    syncDirty: syncDirty ?? this.syncDirty,
   );
   Transaction copyWithCompanion(TransactionsCompanion data) {
     return Transaction(
@@ -1433,6 +2677,18 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       date: data.date.present ? data.date.value : this.date,
       type: data.type.present ? data.type.value : this.type,
       note: data.note.present ? data.note.value : this.note,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      receiptAttachmentUuid: data.receiptAttachmentUuid.present
+          ? data.receiptAttachmentUuid.value
+          : this.receiptAttachmentUuid,
+      syncUuid: data.syncUuid.present ? data.syncUuid.value : this.syncUuid,
+      updatedAtMs: data.updatedAtMs.present
+          ? data.updatedAtMs.value
+          : this.updatedAtMs,
+      deletedAtMs: data.deletedAtMs.present
+          ? data.deletedAtMs.value
+          : this.deletedAtMs,
+      syncDirty: data.syncDirty.present ? data.syncDirty.value : this.syncDirty,
     );
   }
 
@@ -1447,7 +2703,13 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           ..write('iconCodePoint: $iconCodePoint, ')
           ..write('date: $date, ')
           ..write('type: $type, ')
-          ..write('note: $note')
+          ..write('note: $note, ')
+          ..write('accountId: $accountId, ')
+          ..write('receiptAttachmentUuid: $receiptAttachmentUuid, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('deletedAtMs: $deletedAtMs, ')
+          ..write('syncDirty: $syncDirty')
           ..write(')'))
         .toString();
   }
@@ -1463,6 +2725,12 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     date,
     type,
     note,
+    accountId,
+    receiptAttachmentUuid,
+    syncUuid,
+    updatedAtMs,
+    deletedAtMs,
+    syncDirty,
   );
   @override
   bool operator ==(Object other) =>
@@ -1476,7 +2744,13 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           other.iconCodePoint == this.iconCodePoint &&
           other.date == this.date &&
           other.type == this.type &&
-          other.note == this.note);
+          other.note == this.note &&
+          other.accountId == this.accountId &&
+          other.receiptAttachmentUuid == this.receiptAttachmentUuid &&
+          other.syncUuid == this.syncUuid &&
+          other.updatedAtMs == this.updatedAtMs &&
+          other.deletedAtMs == this.deletedAtMs &&
+          other.syncDirty == this.syncDirty);
 }
 
 class TransactionsCompanion extends UpdateCompanion<Transaction> {
@@ -1489,6 +2763,12 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
   final Value<String> date;
   final Value<String> type;
   final Value<String?> note;
+  final Value<int?> accountId;
+  final Value<String?> receiptAttachmentUuid;
+  final Value<String?> syncUuid;
+  final Value<int> updatedAtMs;
+  final Value<int?> deletedAtMs;
+  final Value<bool> syncDirty;
   const TransactionsCompanion({
     this.id = const Value.absent(),
     this.title = const Value.absent(),
@@ -1499,6 +2779,12 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     this.date = const Value.absent(),
     this.type = const Value.absent(),
     this.note = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.receiptAttachmentUuid = const Value.absent(),
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.deletedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
   });
   TransactionsCompanion.insert({
     this.id = const Value.absent(),
@@ -1510,6 +2796,12 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     required String date,
     this.type = const Value.absent(),
     this.note = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.receiptAttachmentUuid = const Value.absent(),
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.deletedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
   }) : title = Value(title),
        category = Value(category),
        amount = Value(amount),
@@ -1526,6 +2818,12 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     Expression<String>? date,
     Expression<String>? type,
     Expression<String>? note,
+    Expression<int>? accountId,
+    Expression<String>? receiptAttachmentUuid,
+    Expression<String>? syncUuid,
+    Expression<int>? updatedAtMs,
+    Expression<int>? deletedAtMs,
+    Expression<bool>? syncDirty,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1537,6 +2835,13 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       if (date != null) 'date': date,
       if (type != null) 'type': type,
       if (note != null) 'note': note,
+      if (accountId != null) 'account_id': accountId,
+      if (receiptAttachmentUuid != null)
+        'receipt_attachment_uuid': receiptAttachmentUuid,
+      if (syncUuid != null) 'sync_uuid': syncUuid,
+      if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
+      if (deletedAtMs != null) 'deleted_at_ms': deletedAtMs,
+      if (syncDirty != null) 'sync_dirty': syncDirty,
     });
   }
 
@@ -1550,6 +2855,12 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     Value<String>? date,
     Value<String>? type,
     Value<String?>? note,
+    Value<int?>? accountId,
+    Value<String?>? receiptAttachmentUuid,
+    Value<String?>? syncUuid,
+    Value<int>? updatedAtMs,
+    Value<int?>? deletedAtMs,
+    Value<bool>? syncDirty,
   }) {
     return TransactionsCompanion(
       id: id ?? this.id,
@@ -1561,6 +2872,13 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       date: date ?? this.date,
       type: type ?? this.type,
       note: note ?? this.note,
+      accountId: accountId ?? this.accountId,
+      receiptAttachmentUuid:
+          receiptAttachmentUuid ?? this.receiptAttachmentUuid,
+      syncUuid: syncUuid ?? this.syncUuid,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      deletedAtMs: deletedAtMs ?? this.deletedAtMs,
+      syncDirty: syncDirty ?? this.syncDirty,
     );
   }
 
@@ -1594,6 +2912,26 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
+    if (accountId.present) {
+      map['account_id'] = Variable<int>(accountId.value);
+    }
+    if (receiptAttachmentUuid.present) {
+      map['receipt_attachment_uuid'] = Variable<String>(
+        receiptAttachmentUuid.value,
+      );
+    }
+    if (syncUuid.present) {
+      map['sync_uuid'] = Variable<String>(syncUuid.value);
+    }
+    if (updatedAtMs.present) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
+    }
+    if (deletedAtMs.present) {
+      map['deleted_at_ms'] = Variable<int>(deletedAtMs.value);
+    }
+    if (syncDirty.present) {
+      map['sync_dirty'] = Variable<bool>(syncDirty.value);
+    }
     return map;
   }
 
@@ -1608,7 +2946,13 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
           ..write('iconCodePoint: $iconCodePoint, ')
           ..write('date: $date, ')
           ..write('type: $type, ')
-          ..write('note: $note')
+          ..write('note: $note, ')
+          ..write('accountId: $accountId, ')
+          ..write('receiptAttachmentUuid: $receiptAttachmentUuid, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('deletedAtMs: $deletedAtMs, ')
+          ..write('syncDirty: $syncDirty')
           ..write(')'))
         .toString();
   }
@@ -1695,6 +3039,18 @@ class $BudgetSettingsTable extends BudgetSettings
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _updatedAtMsMeta = const VerificationMeta(
+    'updatedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
+    'updated_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1703,6 +3059,7 @@ class $BudgetSettingsTable extends BudgetSettings
     currencyCode,
     budgetAlertsEnabled,
     moneyLockEnabled,
+    updatedAtMs,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1761,6 +3118,15 @@ class $BudgetSettingsTable extends BudgetSettings
         ),
       );
     }
+    if (data.containsKey('updated_at_ms')) {
+      context.handle(
+        _updatedAtMsMeta,
+        updatedAtMs.isAcceptableOrUnknown(
+          data['updated_at_ms']!,
+          _updatedAtMsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1794,6 +3160,10 @@ class $BudgetSettingsTable extends BudgetSettings
         DriftSqlType.bool,
         data['${effectivePrefix}money_lock_enabled'],
       )!,
+      updatedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_ms'],
+      )!,
     );
   }
 
@@ -1810,6 +3180,7 @@ class BudgetSetting extends DataClass implements Insertable<BudgetSetting> {
   final String currencyCode;
   final bool budgetAlertsEnabled;
   final bool moneyLockEnabled;
+  final int updatedAtMs;
   const BudgetSetting({
     required this.id,
     required this.monthlyBudget,
@@ -1817,6 +3188,7 @@ class BudgetSetting extends DataClass implements Insertable<BudgetSetting> {
     required this.currencyCode,
     required this.budgetAlertsEnabled,
     required this.moneyLockEnabled,
+    required this.updatedAtMs,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1827,6 +3199,7 @@ class BudgetSetting extends DataClass implements Insertable<BudgetSetting> {
     map['currency_code'] = Variable<String>(currencyCode);
     map['budget_alerts_enabled'] = Variable<bool>(budgetAlertsEnabled);
     map['money_lock_enabled'] = Variable<bool>(moneyLockEnabled);
+    map['updated_at_ms'] = Variable<int>(updatedAtMs);
     return map;
   }
 
@@ -1838,6 +3211,7 @@ class BudgetSetting extends DataClass implements Insertable<BudgetSetting> {
       currencyCode: Value(currencyCode),
       budgetAlertsEnabled: Value(budgetAlertsEnabled),
       moneyLockEnabled: Value(moneyLockEnabled),
+      updatedAtMs: Value(updatedAtMs),
     );
   }
 
@@ -1855,6 +3229,7 @@ class BudgetSetting extends DataClass implements Insertable<BudgetSetting> {
         json['budgetAlertsEnabled'],
       ),
       moneyLockEnabled: serializer.fromJson<bool>(json['moneyLockEnabled']),
+      updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
     );
   }
   @override
@@ -1867,6 +3242,7 @@ class BudgetSetting extends DataClass implements Insertable<BudgetSetting> {
       'currencyCode': serializer.toJson<String>(currencyCode),
       'budgetAlertsEnabled': serializer.toJson<bool>(budgetAlertsEnabled),
       'moneyLockEnabled': serializer.toJson<bool>(moneyLockEnabled),
+      'updatedAtMs': serializer.toJson<int>(updatedAtMs),
     };
   }
 
@@ -1877,6 +3253,7 @@ class BudgetSetting extends DataClass implements Insertable<BudgetSetting> {
     String? currencyCode,
     bool? budgetAlertsEnabled,
     bool? moneyLockEnabled,
+    int? updatedAtMs,
   }) => BudgetSetting(
     id: id ?? this.id,
     monthlyBudget: monthlyBudget ?? this.monthlyBudget,
@@ -1884,6 +3261,7 @@ class BudgetSetting extends DataClass implements Insertable<BudgetSetting> {
     currencyCode: currencyCode ?? this.currencyCode,
     budgetAlertsEnabled: budgetAlertsEnabled ?? this.budgetAlertsEnabled,
     moneyLockEnabled: moneyLockEnabled ?? this.moneyLockEnabled,
+    updatedAtMs: updatedAtMs ?? this.updatedAtMs,
   );
   BudgetSetting copyWithCompanion(BudgetSettingsCompanion data) {
     return BudgetSetting(
@@ -1903,6 +3281,9 @@ class BudgetSetting extends DataClass implements Insertable<BudgetSetting> {
       moneyLockEnabled: data.moneyLockEnabled.present
           ? data.moneyLockEnabled.value
           : this.moneyLockEnabled,
+      updatedAtMs: data.updatedAtMs.present
+          ? data.updatedAtMs.value
+          : this.updatedAtMs,
     );
   }
 
@@ -1914,7 +3295,8 @@ class BudgetSetting extends DataClass implements Insertable<BudgetSetting> {
           ..write('fixedBills: $fixedBills, ')
           ..write('currencyCode: $currencyCode, ')
           ..write('budgetAlertsEnabled: $budgetAlertsEnabled, ')
-          ..write('moneyLockEnabled: $moneyLockEnabled')
+          ..write('moneyLockEnabled: $moneyLockEnabled, ')
+          ..write('updatedAtMs: $updatedAtMs')
           ..write(')'))
         .toString();
   }
@@ -1927,6 +3309,7 @@ class BudgetSetting extends DataClass implements Insertable<BudgetSetting> {
     currencyCode,
     budgetAlertsEnabled,
     moneyLockEnabled,
+    updatedAtMs,
   );
   @override
   bool operator ==(Object other) =>
@@ -1937,7 +3320,8 @@ class BudgetSetting extends DataClass implements Insertable<BudgetSetting> {
           other.fixedBills == this.fixedBills &&
           other.currencyCode == this.currencyCode &&
           other.budgetAlertsEnabled == this.budgetAlertsEnabled &&
-          other.moneyLockEnabled == this.moneyLockEnabled);
+          other.moneyLockEnabled == this.moneyLockEnabled &&
+          other.updatedAtMs == this.updatedAtMs);
 }
 
 class BudgetSettingsCompanion extends UpdateCompanion<BudgetSetting> {
@@ -1947,6 +3331,7 @@ class BudgetSettingsCompanion extends UpdateCompanion<BudgetSetting> {
   final Value<String> currencyCode;
   final Value<bool> budgetAlertsEnabled;
   final Value<bool> moneyLockEnabled;
+  final Value<int> updatedAtMs;
   const BudgetSettingsCompanion({
     this.id = const Value.absent(),
     this.monthlyBudget = const Value.absent(),
@@ -1954,6 +3339,7 @@ class BudgetSettingsCompanion extends UpdateCompanion<BudgetSetting> {
     this.currencyCode = const Value.absent(),
     this.budgetAlertsEnabled = const Value.absent(),
     this.moneyLockEnabled = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
   });
   BudgetSettingsCompanion.insert({
     this.id = const Value.absent(),
@@ -1962,6 +3348,7 @@ class BudgetSettingsCompanion extends UpdateCompanion<BudgetSetting> {
     this.currencyCode = const Value.absent(),
     this.budgetAlertsEnabled = const Value.absent(),
     this.moneyLockEnabled = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
   });
   static Insertable<BudgetSetting> custom({
     Expression<int>? id,
@@ -1970,6 +3357,7 @@ class BudgetSettingsCompanion extends UpdateCompanion<BudgetSetting> {
     Expression<String>? currencyCode,
     Expression<bool>? budgetAlertsEnabled,
     Expression<bool>? moneyLockEnabled,
+    Expression<int>? updatedAtMs,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1979,6 +3367,7 @@ class BudgetSettingsCompanion extends UpdateCompanion<BudgetSetting> {
       if (budgetAlertsEnabled != null)
         'budget_alerts_enabled': budgetAlertsEnabled,
       if (moneyLockEnabled != null) 'money_lock_enabled': moneyLockEnabled,
+      if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
     });
   }
 
@@ -1989,6 +3378,7 @@ class BudgetSettingsCompanion extends UpdateCompanion<BudgetSetting> {
     Value<String>? currencyCode,
     Value<bool>? budgetAlertsEnabled,
     Value<bool>? moneyLockEnabled,
+    Value<int>? updatedAtMs,
   }) {
     return BudgetSettingsCompanion(
       id: id ?? this.id,
@@ -1997,6 +3387,7 @@ class BudgetSettingsCompanion extends UpdateCompanion<BudgetSetting> {
       currencyCode: currencyCode ?? this.currencyCode,
       budgetAlertsEnabled: budgetAlertsEnabled ?? this.budgetAlertsEnabled,
       moneyLockEnabled: moneyLockEnabled ?? this.moneyLockEnabled,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
     );
   }
 
@@ -2021,6 +3412,9 @@ class BudgetSettingsCompanion extends UpdateCompanion<BudgetSetting> {
     if (moneyLockEnabled.present) {
       map['money_lock_enabled'] = Variable<bool>(moneyLockEnabled.value);
     }
+    if (updatedAtMs.present) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
+    }
     return map;
   }
 
@@ -2032,7 +3426,8 @@ class BudgetSettingsCompanion extends UpdateCompanion<BudgetSetting> {
           ..write('fixedBills: $fixedBills, ')
           ..write('currencyCode: $currencyCode, ')
           ..write('budgetAlertsEnabled: $budgetAlertsEnabled, ')
-          ..write('moneyLockEnabled: $moneyLockEnabled')
+          ..write('moneyLockEnabled: $moneyLockEnabled, ')
+          ..write('updatedAtMs: $updatedAtMs')
           ..write(')'))
         .toString();
   }
@@ -2112,6 +3507,55 @@ class $SubscriptionsTable extends Subscriptions
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _syncUuidMeta = const VerificationMeta(
+    'syncUuid',
+  );
+  @override
+  late final GeneratedColumn<String> syncUuid = GeneratedColumn<String>(
+    'sync_uuid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMsMeta = const VerificationMeta(
+    'updatedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
+    'updated_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _deletedAtMsMeta = const VerificationMeta(
+    'deletedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> deletedAtMs = GeneratedColumn<int>(
+    'deleted_at_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncDirtyMeta = const VerificationMeta(
+    'syncDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> syncDirty = GeneratedColumn<bool>(
+    'sync_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("sync_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2120,6 +3564,10 @@ class $SubscriptionsTable extends Subscriptions
     renewalDate,
     autoKillEnabled,
     iconCodePoint,
+    syncUuid,
+    updatedAtMs,
+    deletedAtMs,
+    syncDirty,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2183,6 +3631,36 @@ class $SubscriptionsTable extends Subscriptions
     } else if (isInserting) {
       context.missing(_iconCodePointMeta);
     }
+    if (data.containsKey('sync_uuid')) {
+      context.handle(
+        _syncUuidMeta,
+        syncUuid.isAcceptableOrUnknown(data['sync_uuid']!, _syncUuidMeta),
+      );
+    }
+    if (data.containsKey('updated_at_ms')) {
+      context.handle(
+        _updatedAtMsMeta,
+        updatedAtMs.isAcceptableOrUnknown(
+          data['updated_at_ms']!,
+          _updatedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deleted_at_ms')) {
+      context.handle(
+        _deletedAtMsMeta,
+        deletedAtMs.isAcceptableOrUnknown(
+          data['deleted_at_ms']!,
+          _deletedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sync_dirty')) {
+      context.handle(
+        _syncDirtyMeta,
+        syncDirty.isAcceptableOrUnknown(data['sync_dirty']!, _syncDirtyMeta),
+      );
+    }
     return context;
   }
 
@@ -2216,6 +3694,22 @@ class $SubscriptionsTable extends Subscriptions
         DriftSqlType.int,
         data['${effectivePrefix}icon_code_point'],
       )!,
+      syncUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_uuid'],
+      ),
+      updatedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_ms'],
+      )!,
+      deletedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at_ms'],
+      ),
+      syncDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}sync_dirty'],
+      )!,
     );
   }
 
@@ -2232,6 +3726,10 @@ class Subscription extends DataClass implements Insertable<Subscription> {
   final String renewalDate;
   final bool autoKillEnabled;
   final int iconCodePoint;
+  final String? syncUuid;
+  final int updatedAtMs;
+  final int? deletedAtMs;
+  final bool syncDirty;
   const Subscription({
     required this.id,
     required this.name,
@@ -2239,6 +3737,10 @@ class Subscription extends DataClass implements Insertable<Subscription> {
     required this.renewalDate,
     required this.autoKillEnabled,
     required this.iconCodePoint,
+    this.syncUuid,
+    required this.updatedAtMs,
+    this.deletedAtMs,
+    required this.syncDirty,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2249,6 +3751,14 @@ class Subscription extends DataClass implements Insertable<Subscription> {
     map['renewal_date'] = Variable<String>(renewalDate);
     map['auto_kill_enabled'] = Variable<bool>(autoKillEnabled);
     map['icon_code_point'] = Variable<int>(iconCodePoint);
+    if (!nullToAbsent || syncUuid != null) {
+      map['sync_uuid'] = Variable<String>(syncUuid);
+    }
+    map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    if (!nullToAbsent || deletedAtMs != null) {
+      map['deleted_at_ms'] = Variable<int>(deletedAtMs);
+    }
+    map['sync_dirty'] = Variable<bool>(syncDirty);
     return map;
   }
 
@@ -2260,6 +3770,14 @@ class Subscription extends DataClass implements Insertable<Subscription> {
       renewalDate: Value(renewalDate),
       autoKillEnabled: Value(autoKillEnabled),
       iconCodePoint: Value(iconCodePoint),
+      syncUuid: syncUuid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncUuid),
+      updatedAtMs: Value(updatedAtMs),
+      deletedAtMs: deletedAtMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAtMs),
+      syncDirty: Value(syncDirty),
     );
   }
 
@@ -2275,6 +3793,10 @@ class Subscription extends DataClass implements Insertable<Subscription> {
       renewalDate: serializer.fromJson<String>(json['renewalDate']),
       autoKillEnabled: serializer.fromJson<bool>(json['autoKillEnabled']),
       iconCodePoint: serializer.fromJson<int>(json['iconCodePoint']),
+      syncUuid: serializer.fromJson<String?>(json['syncUuid']),
+      updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
+      deletedAtMs: serializer.fromJson<int?>(json['deletedAtMs']),
+      syncDirty: serializer.fromJson<bool>(json['syncDirty']),
     );
   }
   @override
@@ -2287,6 +3809,10 @@ class Subscription extends DataClass implements Insertable<Subscription> {
       'renewalDate': serializer.toJson<String>(renewalDate),
       'autoKillEnabled': serializer.toJson<bool>(autoKillEnabled),
       'iconCodePoint': serializer.toJson<int>(iconCodePoint),
+      'syncUuid': serializer.toJson<String?>(syncUuid),
+      'updatedAtMs': serializer.toJson<int>(updatedAtMs),
+      'deletedAtMs': serializer.toJson<int?>(deletedAtMs),
+      'syncDirty': serializer.toJson<bool>(syncDirty),
     };
   }
 
@@ -2297,6 +3823,10 @@ class Subscription extends DataClass implements Insertable<Subscription> {
     String? renewalDate,
     bool? autoKillEnabled,
     int? iconCodePoint,
+    Value<String?> syncUuid = const Value.absent(),
+    int? updatedAtMs,
+    Value<int?> deletedAtMs = const Value.absent(),
+    bool? syncDirty,
   }) => Subscription(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -2304,6 +3834,10 @@ class Subscription extends DataClass implements Insertable<Subscription> {
     renewalDate: renewalDate ?? this.renewalDate,
     autoKillEnabled: autoKillEnabled ?? this.autoKillEnabled,
     iconCodePoint: iconCodePoint ?? this.iconCodePoint,
+    syncUuid: syncUuid.present ? syncUuid.value : this.syncUuid,
+    updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+    deletedAtMs: deletedAtMs.present ? deletedAtMs.value : this.deletedAtMs,
+    syncDirty: syncDirty ?? this.syncDirty,
   );
   Subscription copyWithCompanion(SubscriptionsCompanion data) {
     return Subscription(
@@ -2319,6 +3853,14 @@ class Subscription extends DataClass implements Insertable<Subscription> {
       iconCodePoint: data.iconCodePoint.present
           ? data.iconCodePoint.value
           : this.iconCodePoint,
+      syncUuid: data.syncUuid.present ? data.syncUuid.value : this.syncUuid,
+      updatedAtMs: data.updatedAtMs.present
+          ? data.updatedAtMs.value
+          : this.updatedAtMs,
+      deletedAtMs: data.deletedAtMs.present
+          ? data.deletedAtMs.value
+          : this.deletedAtMs,
+      syncDirty: data.syncDirty.present ? data.syncDirty.value : this.syncDirty,
     );
   }
 
@@ -2330,7 +3872,11 @@ class Subscription extends DataClass implements Insertable<Subscription> {
           ..write('amount: $amount, ')
           ..write('renewalDate: $renewalDate, ')
           ..write('autoKillEnabled: $autoKillEnabled, ')
-          ..write('iconCodePoint: $iconCodePoint')
+          ..write('iconCodePoint: $iconCodePoint, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('deletedAtMs: $deletedAtMs, ')
+          ..write('syncDirty: $syncDirty')
           ..write(')'))
         .toString();
   }
@@ -2343,6 +3889,10 @@ class Subscription extends DataClass implements Insertable<Subscription> {
     renewalDate,
     autoKillEnabled,
     iconCodePoint,
+    syncUuid,
+    updatedAtMs,
+    deletedAtMs,
+    syncDirty,
   );
   @override
   bool operator ==(Object other) =>
@@ -2353,7 +3903,11 @@ class Subscription extends DataClass implements Insertable<Subscription> {
           other.amount == this.amount &&
           other.renewalDate == this.renewalDate &&
           other.autoKillEnabled == this.autoKillEnabled &&
-          other.iconCodePoint == this.iconCodePoint);
+          other.iconCodePoint == this.iconCodePoint &&
+          other.syncUuid == this.syncUuid &&
+          other.updatedAtMs == this.updatedAtMs &&
+          other.deletedAtMs == this.deletedAtMs &&
+          other.syncDirty == this.syncDirty);
 }
 
 class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
@@ -2363,6 +3917,10 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
   final Value<String> renewalDate;
   final Value<bool> autoKillEnabled;
   final Value<int> iconCodePoint;
+  final Value<String?> syncUuid;
+  final Value<int> updatedAtMs;
+  final Value<int?> deletedAtMs;
+  final Value<bool> syncDirty;
   const SubscriptionsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -2370,6 +3928,10 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
     this.renewalDate = const Value.absent(),
     this.autoKillEnabled = const Value.absent(),
     this.iconCodePoint = const Value.absent(),
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.deletedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
   });
   SubscriptionsCompanion.insert({
     this.id = const Value.absent(),
@@ -2378,6 +3940,10 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
     required String renewalDate,
     this.autoKillEnabled = const Value.absent(),
     required int iconCodePoint,
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.deletedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
   }) : name = Value(name),
        amount = Value(amount),
        renewalDate = Value(renewalDate),
@@ -2389,6 +3955,10 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
     Expression<String>? renewalDate,
     Expression<bool>? autoKillEnabled,
     Expression<int>? iconCodePoint,
+    Expression<String>? syncUuid,
+    Expression<int>? updatedAtMs,
+    Expression<int>? deletedAtMs,
+    Expression<bool>? syncDirty,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2397,6 +3967,10 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
       if (renewalDate != null) 'renewal_date': renewalDate,
       if (autoKillEnabled != null) 'auto_kill_enabled': autoKillEnabled,
       if (iconCodePoint != null) 'icon_code_point': iconCodePoint,
+      if (syncUuid != null) 'sync_uuid': syncUuid,
+      if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
+      if (deletedAtMs != null) 'deleted_at_ms': deletedAtMs,
+      if (syncDirty != null) 'sync_dirty': syncDirty,
     });
   }
 
@@ -2407,6 +3981,10 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
     Value<String>? renewalDate,
     Value<bool>? autoKillEnabled,
     Value<int>? iconCodePoint,
+    Value<String?>? syncUuid,
+    Value<int>? updatedAtMs,
+    Value<int?>? deletedAtMs,
+    Value<bool>? syncDirty,
   }) {
     return SubscriptionsCompanion(
       id: id ?? this.id,
@@ -2415,6 +3993,10 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
       renewalDate: renewalDate ?? this.renewalDate,
       autoKillEnabled: autoKillEnabled ?? this.autoKillEnabled,
       iconCodePoint: iconCodePoint ?? this.iconCodePoint,
+      syncUuid: syncUuid ?? this.syncUuid,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      deletedAtMs: deletedAtMs ?? this.deletedAtMs,
+      syncDirty: syncDirty ?? this.syncDirty,
     );
   }
 
@@ -2439,6 +4021,18 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
     if (iconCodePoint.present) {
       map['icon_code_point'] = Variable<int>(iconCodePoint.value);
     }
+    if (syncUuid.present) {
+      map['sync_uuid'] = Variable<String>(syncUuid.value);
+    }
+    if (updatedAtMs.present) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
+    }
+    if (deletedAtMs.present) {
+      map['deleted_at_ms'] = Variable<int>(deletedAtMs.value);
+    }
+    if (syncDirty.present) {
+      map['sync_dirty'] = Variable<bool>(syncDirty.value);
+    }
     return map;
   }
 
@@ -2450,7 +4044,11 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
           ..write('amount: $amount, ')
           ..write('renewalDate: $renewalDate, ')
           ..write('autoKillEnabled: $autoKillEnabled, ')
-          ..write('iconCodePoint: $iconCodePoint')
+          ..write('iconCodePoint: $iconCodePoint, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('deletedAtMs: $deletedAtMs, ')
+          ..write('syncDirty: $syncDirty')
           ..write(')'))
         .toString();
   }
@@ -2535,6 +4133,55 @@ class $IouEntriesTable extends IouEntries
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _syncUuidMeta = const VerificationMeta(
+    'syncUuid',
+  );
+  @override
+  late final GeneratedColumn<String> syncUuid = GeneratedColumn<String>(
+    'sync_uuid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMsMeta = const VerificationMeta(
+    'updatedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
+    'updated_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _deletedAtMsMeta = const VerificationMeta(
+    'deletedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> deletedAtMs = GeneratedColumn<int>(
+    'deleted_at_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncDirtyMeta = const VerificationMeta(
+    'syncDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> syncDirty = GeneratedColumn<bool>(
+    'sync_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("sync_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2544,6 +4191,10 @@ class $IouEntriesTable extends IouEntries
     note,
     date,
     isSettled,
+    syncUuid,
+    updatedAtMs,
+    deletedAtMs,
+    syncDirty,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2606,6 +4257,36 @@ class $IouEntriesTable extends IouEntries
         isSettled.isAcceptableOrUnknown(data['is_settled']!, _isSettledMeta),
       );
     }
+    if (data.containsKey('sync_uuid')) {
+      context.handle(
+        _syncUuidMeta,
+        syncUuid.isAcceptableOrUnknown(data['sync_uuid']!, _syncUuidMeta),
+      );
+    }
+    if (data.containsKey('updated_at_ms')) {
+      context.handle(
+        _updatedAtMsMeta,
+        updatedAtMs.isAcceptableOrUnknown(
+          data['updated_at_ms']!,
+          _updatedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deleted_at_ms')) {
+      context.handle(
+        _deletedAtMsMeta,
+        deletedAtMs.isAcceptableOrUnknown(
+          data['deleted_at_ms']!,
+          _deletedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sync_dirty')) {
+      context.handle(
+        _syncDirtyMeta,
+        syncDirty.isAcceptableOrUnknown(data['sync_dirty']!, _syncDirtyMeta),
+      );
+    }
     return context;
   }
 
@@ -2643,6 +4324,22 @@ class $IouEntriesTable extends IouEntries
         DriftSqlType.bool,
         data['${effectivePrefix}is_settled'],
       )!,
+      syncUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_uuid'],
+      ),
+      updatedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_ms'],
+      )!,
+      deletedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at_ms'],
+      ),
+      syncDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}sync_dirty'],
+      )!,
     );
   }
 
@@ -2660,6 +4357,10 @@ class IouEntry extends DataClass implements Insertable<IouEntry> {
   final String note;
   final String date;
   final bool isSettled;
+  final String? syncUuid;
+  final int updatedAtMs;
+  final int? deletedAtMs;
+  final bool syncDirty;
   const IouEntry({
     required this.id,
     required this.person,
@@ -2668,6 +4369,10 @@ class IouEntry extends DataClass implements Insertable<IouEntry> {
     required this.note,
     required this.date,
     required this.isSettled,
+    this.syncUuid,
+    required this.updatedAtMs,
+    this.deletedAtMs,
+    required this.syncDirty,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2679,6 +4384,14 @@ class IouEntry extends DataClass implements Insertable<IouEntry> {
     map['note'] = Variable<String>(note);
     map['date'] = Variable<String>(date);
     map['is_settled'] = Variable<bool>(isSettled);
+    if (!nullToAbsent || syncUuid != null) {
+      map['sync_uuid'] = Variable<String>(syncUuid);
+    }
+    map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    if (!nullToAbsent || deletedAtMs != null) {
+      map['deleted_at_ms'] = Variable<int>(deletedAtMs);
+    }
+    map['sync_dirty'] = Variable<bool>(syncDirty);
     return map;
   }
 
@@ -2691,6 +4404,14 @@ class IouEntry extends DataClass implements Insertable<IouEntry> {
       note: Value(note),
       date: Value(date),
       isSettled: Value(isSettled),
+      syncUuid: syncUuid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncUuid),
+      updatedAtMs: Value(updatedAtMs),
+      deletedAtMs: deletedAtMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAtMs),
+      syncDirty: Value(syncDirty),
     );
   }
 
@@ -2707,6 +4428,10 @@ class IouEntry extends DataClass implements Insertable<IouEntry> {
       note: serializer.fromJson<String>(json['note']),
       date: serializer.fromJson<String>(json['date']),
       isSettled: serializer.fromJson<bool>(json['isSettled']),
+      syncUuid: serializer.fromJson<String?>(json['syncUuid']),
+      updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
+      deletedAtMs: serializer.fromJson<int?>(json['deletedAtMs']),
+      syncDirty: serializer.fromJson<bool>(json['syncDirty']),
     );
   }
   @override
@@ -2720,6 +4445,10 @@ class IouEntry extends DataClass implements Insertable<IouEntry> {
       'note': serializer.toJson<String>(note),
       'date': serializer.toJson<String>(date),
       'isSettled': serializer.toJson<bool>(isSettled),
+      'syncUuid': serializer.toJson<String?>(syncUuid),
+      'updatedAtMs': serializer.toJson<int>(updatedAtMs),
+      'deletedAtMs': serializer.toJson<int?>(deletedAtMs),
+      'syncDirty': serializer.toJson<bool>(syncDirty),
     };
   }
 
@@ -2731,6 +4460,10 @@ class IouEntry extends DataClass implements Insertable<IouEntry> {
     String? note,
     String? date,
     bool? isSettled,
+    Value<String?> syncUuid = const Value.absent(),
+    int? updatedAtMs,
+    Value<int?> deletedAtMs = const Value.absent(),
+    bool? syncDirty,
   }) => IouEntry(
     id: id ?? this.id,
     person: person ?? this.person,
@@ -2739,6 +4472,10 @@ class IouEntry extends DataClass implements Insertable<IouEntry> {
     note: note ?? this.note,
     date: date ?? this.date,
     isSettled: isSettled ?? this.isSettled,
+    syncUuid: syncUuid.present ? syncUuid.value : this.syncUuid,
+    updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+    deletedAtMs: deletedAtMs.present ? deletedAtMs.value : this.deletedAtMs,
+    syncDirty: syncDirty ?? this.syncDirty,
   );
   IouEntry copyWithCompanion(IouEntriesCompanion data) {
     return IouEntry(
@@ -2749,6 +4486,14 @@ class IouEntry extends DataClass implements Insertable<IouEntry> {
       note: data.note.present ? data.note.value : this.note,
       date: data.date.present ? data.date.value : this.date,
       isSettled: data.isSettled.present ? data.isSettled.value : this.isSettled,
+      syncUuid: data.syncUuid.present ? data.syncUuid.value : this.syncUuid,
+      updatedAtMs: data.updatedAtMs.present
+          ? data.updatedAtMs.value
+          : this.updatedAtMs,
+      deletedAtMs: data.deletedAtMs.present
+          ? data.deletedAtMs.value
+          : this.deletedAtMs,
+      syncDirty: data.syncDirty.present ? data.syncDirty.value : this.syncDirty,
     );
   }
 
@@ -2761,14 +4506,29 @@ class IouEntry extends DataClass implements Insertable<IouEntry> {
           ..write('type: $type, ')
           ..write('note: $note, ')
           ..write('date: $date, ')
-          ..write('isSettled: $isSettled')
+          ..write('isSettled: $isSettled, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('deletedAtMs: $deletedAtMs, ')
+          ..write('syncDirty: $syncDirty')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, person, amount, type, note, date, isSettled);
+  int get hashCode => Object.hash(
+    id,
+    person,
+    amount,
+    type,
+    note,
+    date,
+    isSettled,
+    syncUuid,
+    updatedAtMs,
+    deletedAtMs,
+    syncDirty,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2779,7 +4539,11 @@ class IouEntry extends DataClass implements Insertable<IouEntry> {
           other.type == this.type &&
           other.note == this.note &&
           other.date == this.date &&
-          other.isSettled == this.isSettled);
+          other.isSettled == this.isSettled &&
+          other.syncUuid == this.syncUuid &&
+          other.updatedAtMs == this.updatedAtMs &&
+          other.deletedAtMs == this.deletedAtMs &&
+          other.syncDirty == this.syncDirty);
 }
 
 class IouEntriesCompanion extends UpdateCompanion<IouEntry> {
@@ -2790,6 +4554,10 @@ class IouEntriesCompanion extends UpdateCompanion<IouEntry> {
   final Value<String> note;
   final Value<String> date;
   final Value<bool> isSettled;
+  final Value<String?> syncUuid;
+  final Value<int> updatedAtMs;
+  final Value<int?> deletedAtMs;
+  final Value<bool> syncDirty;
   const IouEntriesCompanion({
     this.id = const Value.absent(),
     this.person = const Value.absent(),
@@ -2798,6 +4566,10 @@ class IouEntriesCompanion extends UpdateCompanion<IouEntry> {
     this.note = const Value.absent(),
     this.date = const Value.absent(),
     this.isSettled = const Value.absent(),
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.deletedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
   });
   IouEntriesCompanion.insert({
     this.id = const Value.absent(),
@@ -2807,6 +4579,10 @@ class IouEntriesCompanion extends UpdateCompanion<IouEntry> {
     required String note,
     required String date,
     this.isSettled = const Value.absent(),
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.deletedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
   }) : person = Value(person),
        amount = Value(amount),
        type = Value(type),
@@ -2820,6 +4596,10 @@ class IouEntriesCompanion extends UpdateCompanion<IouEntry> {
     Expression<String>? note,
     Expression<String>? date,
     Expression<bool>? isSettled,
+    Expression<String>? syncUuid,
+    Expression<int>? updatedAtMs,
+    Expression<int>? deletedAtMs,
+    Expression<bool>? syncDirty,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2829,6 +4609,10 @@ class IouEntriesCompanion extends UpdateCompanion<IouEntry> {
       if (note != null) 'note': note,
       if (date != null) 'date': date,
       if (isSettled != null) 'is_settled': isSettled,
+      if (syncUuid != null) 'sync_uuid': syncUuid,
+      if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
+      if (deletedAtMs != null) 'deleted_at_ms': deletedAtMs,
+      if (syncDirty != null) 'sync_dirty': syncDirty,
     });
   }
 
@@ -2840,6 +4624,10 @@ class IouEntriesCompanion extends UpdateCompanion<IouEntry> {
     Value<String>? note,
     Value<String>? date,
     Value<bool>? isSettled,
+    Value<String?>? syncUuid,
+    Value<int>? updatedAtMs,
+    Value<int?>? deletedAtMs,
+    Value<bool>? syncDirty,
   }) {
     return IouEntriesCompanion(
       id: id ?? this.id,
@@ -2849,6 +4637,10 @@ class IouEntriesCompanion extends UpdateCompanion<IouEntry> {
       note: note ?? this.note,
       date: date ?? this.date,
       isSettled: isSettled ?? this.isSettled,
+      syncUuid: syncUuid ?? this.syncUuid,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      deletedAtMs: deletedAtMs ?? this.deletedAtMs,
+      syncDirty: syncDirty ?? this.syncDirty,
     );
   }
 
@@ -2876,6 +4668,18 @@ class IouEntriesCompanion extends UpdateCompanion<IouEntry> {
     if (isSettled.present) {
       map['is_settled'] = Variable<bool>(isSettled.value);
     }
+    if (syncUuid.present) {
+      map['sync_uuid'] = Variable<String>(syncUuid.value);
+    }
+    if (updatedAtMs.present) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
+    }
+    if (deletedAtMs.present) {
+      map['deleted_at_ms'] = Variable<int>(deletedAtMs.value);
+    }
+    if (syncDirty.present) {
+      map['sync_dirty'] = Variable<bool>(syncDirty.value);
+    }
     return map;
   }
 
@@ -2888,7 +4692,11 @@ class IouEntriesCompanion extends UpdateCompanion<IouEntry> {
           ..write('type: $type, ')
           ..write('note: $note, ')
           ..write('date: $date, ')
-          ..write('isSettled: $isSettled')
+          ..write('isSettled: $isSettled, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('deletedAtMs: $deletedAtMs, ')
+          ..write('syncDirty: $syncDirty')
           ..write(')'))
         .toString();
   }
@@ -2990,6 +4798,77 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, Note> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _audioPathMeta = const VerificationMeta(
+    'audioPath',
+  );
+  @override
+  late final GeneratedColumn<String> audioPath = GeneratedColumn<String>(
+    'audio_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _linkedEntityRefMeta = const VerificationMeta(
+    'linkedEntityRef',
+  );
+  @override
+  late final GeneratedColumn<String> linkedEntityRef = GeneratedColumn<String>(
+    'linked_entity_ref',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncUuidMeta = const VerificationMeta(
+    'syncUuid',
+  );
+  @override
+  late final GeneratedColumn<String> syncUuid = GeneratedColumn<String>(
+    'sync_uuid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMsMeta = const VerificationMeta(
+    'updatedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
+    'updated_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _deletedAtMsMeta = const VerificationMeta(
+    'deletedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> deletedAtMs = GeneratedColumn<int>(
+    'deleted_at_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncDirtyMeta = const VerificationMeta(
+    'syncDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> syncDirty = GeneratedColumn<bool>(
+    'sync_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("sync_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3000,6 +4879,12 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, Note> {
     tags,
     createdAt,
     updatedAt,
+    audioPath,
+    linkedEntityRef,
+    syncUuid,
+    updatedAtMs,
+    deletedAtMs,
+    syncDirty,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3068,6 +4953,51 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, Note> {
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('audio_path')) {
+      context.handle(
+        _audioPathMeta,
+        audioPath.isAcceptableOrUnknown(data['audio_path']!, _audioPathMeta),
+      );
+    }
+    if (data.containsKey('linked_entity_ref')) {
+      context.handle(
+        _linkedEntityRefMeta,
+        linkedEntityRef.isAcceptableOrUnknown(
+          data['linked_entity_ref']!,
+          _linkedEntityRefMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sync_uuid')) {
+      context.handle(
+        _syncUuidMeta,
+        syncUuid.isAcceptableOrUnknown(data['sync_uuid']!, _syncUuidMeta),
+      );
+    }
+    if (data.containsKey('updated_at_ms')) {
+      context.handle(
+        _updatedAtMsMeta,
+        updatedAtMs.isAcceptableOrUnknown(
+          data['updated_at_ms']!,
+          _updatedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deleted_at_ms')) {
+      context.handle(
+        _deletedAtMsMeta,
+        deletedAtMs.isAcceptableOrUnknown(
+          data['deleted_at_ms']!,
+          _deletedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sync_dirty')) {
+      context.handle(
+        _syncDirtyMeta,
+        syncDirty.isAcceptableOrUnknown(data['sync_dirty']!, _syncDirtyMeta),
+      );
+    }
     return context;
   }
 
@@ -3109,6 +5039,30 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, Note> {
         DriftSqlType.string,
         data['${effectivePrefix}updated_at'],
       )!,
+      audioPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}audio_path'],
+      ),
+      linkedEntityRef: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}linked_entity_ref'],
+      ),
+      syncUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_uuid'],
+      ),
+      updatedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_ms'],
+      )!,
+      deletedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at_ms'],
+      ),
+      syncDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}sync_dirty'],
+      )!,
     );
   }
 
@@ -3127,6 +5081,12 @@ class Note extends DataClass implements Insertable<Note> {
   final String tags;
   final String createdAt;
   final String updatedAt;
+  final String? audioPath;
+  final String? linkedEntityRef;
+  final String? syncUuid;
+  final int updatedAtMs;
+  final int? deletedAtMs;
+  final bool syncDirty;
   const Note({
     required this.id,
     required this.title,
@@ -3136,6 +5096,12 @@ class Note extends DataClass implements Insertable<Note> {
     required this.tags,
     required this.createdAt,
     required this.updatedAt,
+    this.audioPath,
+    this.linkedEntityRef,
+    this.syncUuid,
+    required this.updatedAtMs,
+    this.deletedAtMs,
+    required this.syncDirty,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3148,6 +5114,20 @@ class Note extends DataClass implements Insertable<Note> {
     map['tags'] = Variable<String>(tags);
     map['created_at'] = Variable<String>(createdAt);
     map['updated_at'] = Variable<String>(updatedAt);
+    if (!nullToAbsent || audioPath != null) {
+      map['audio_path'] = Variable<String>(audioPath);
+    }
+    if (!nullToAbsent || linkedEntityRef != null) {
+      map['linked_entity_ref'] = Variable<String>(linkedEntityRef);
+    }
+    if (!nullToAbsent || syncUuid != null) {
+      map['sync_uuid'] = Variable<String>(syncUuid);
+    }
+    map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    if (!nullToAbsent || deletedAtMs != null) {
+      map['deleted_at_ms'] = Variable<int>(deletedAtMs);
+    }
+    map['sync_dirty'] = Variable<bool>(syncDirty);
     return map;
   }
 
@@ -3161,6 +5141,20 @@ class Note extends DataClass implements Insertable<Note> {
       tags: Value(tags),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
+      audioPath: audioPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(audioPath),
+      linkedEntityRef: linkedEntityRef == null && nullToAbsent
+          ? const Value.absent()
+          : Value(linkedEntityRef),
+      syncUuid: syncUuid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncUuid),
+      updatedAtMs: Value(updatedAtMs),
+      deletedAtMs: deletedAtMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAtMs),
+      syncDirty: Value(syncDirty),
     );
   }
 
@@ -3178,6 +5172,12 @@ class Note extends DataClass implements Insertable<Note> {
       tags: serializer.fromJson<String>(json['tags']),
       createdAt: serializer.fromJson<String>(json['createdAt']),
       updatedAt: serializer.fromJson<String>(json['updatedAt']),
+      audioPath: serializer.fromJson<String?>(json['audioPath']),
+      linkedEntityRef: serializer.fromJson<String?>(json['linkedEntityRef']),
+      syncUuid: serializer.fromJson<String?>(json['syncUuid']),
+      updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
+      deletedAtMs: serializer.fromJson<int?>(json['deletedAtMs']),
+      syncDirty: serializer.fromJson<bool>(json['syncDirty']),
     );
   }
   @override
@@ -3192,6 +5192,12 @@ class Note extends DataClass implements Insertable<Note> {
       'tags': serializer.toJson<String>(tags),
       'createdAt': serializer.toJson<String>(createdAt),
       'updatedAt': serializer.toJson<String>(updatedAt),
+      'audioPath': serializer.toJson<String?>(audioPath),
+      'linkedEntityRef': serializer.toJson<String?>(linkedEntityRef),
+      'syncUuid': serializer.toJson<String?>(syncUuid),
+      'updatedAtMs': serializer.toJson<int>(updatedAtMs),
+      'deletedAtMs': serializer.toJson<int?>(deletedAtMs),
+      'syncDirty': serializer.toJson<bool>(syncDirty),
     };
   }
 
@@ -3204,6 +5210,12 @@ class Note extends DataClass implements Insertable<Note> {
     String? tags,
     String? createdAt,
     String? updatedAt,
+    Value<String?> audioPath = const Value.absent(),
+    Value<String?> linkedEntityRef = const Value.absent(),
+    Value<String?> syncUuid = const Value.absent(),
+    int? updatedAtMs,
+    Value<int?> deletedAtMs = const Value.absent(),
+    bool? syncDirty,
   }) => Note(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -3213,6 +5225,14 @@ class Note extends DataClass implements Insertable<Note> {
     tags: tags ?? this.tags,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    audioPath: audioPath.present ? audioPath.value : this.audioPath,
+    linkedEntityRef: linkedEntityRef.present
+        ? linkedEntityRef.value
+        : this.linkedEntityRef,
+    syncUuid: syncUuid.present ? syncUuid.value : this.syncUuid,
+    updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+    deletedAtMs: deletedAtMs.present ? deletedAtMs.value : this.deletedAtMs,
+    syncDirty: syncDirty ?? this.syncDirty,
   );
   Note copyWithCompanion(NotesCompanion data) {
     return Note(
@@ -3226,6 +5246,18 @@ class Note extends DataClass implements Insertable<Note> {
       tags: data.tags.present ? data.tags.value : this.tags,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      audioPath: data.audioPath.present ? data.audioPath.value : this.audioPath,
+      linkedEntityRef: data.linkedEntityRef.present
+          ? data.linkedEntityRef.value
+          : this.linkedEntityRef,
+      syncUuid: data.syncUuid.present ? data.syncUuid.value : this.syncUuid,
+      updatedAtMs: data.updatedAtMs.present
+          ? data.updatedAtMs.value
+          : this.updatedAtMs,
+      deletedAtMs: data.deletedAtMs.present
+          ? data.deletedAtMs.value
+          : this.deletedAtMs,
+      syncDirty: data.syncDirty.present ? data.syncDirty.value : this.syncDirty,
     );
   }
 
@@ -3239,7 +5271,13 @@ class Note extends DataClass implements Insertable<Note> {
           ..write('isPinned: $isPinned, ')
           ..write('tags: $tags, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('audioPath: $audioPath, ')
+          ..write('linkedEntityRef: $linkedEntityRef, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('deletedAtMs: $deletedAtMs, ')
+          ..write('syncDirty: $syncDirty')
           ..write(')'))
         .toString();
   }
@@ -3254,6 +5292,12 @@ class Note extends DataClass implements Insertable<Note> {
     tags,
     createdAt,
     updatedAt,
+    audioPath,
+    linkedEntityRef,
+    syncUuid,
+    updatedAtMs,
+    deletedAtMs,
+    syncDirty,
   );
   @override
   bool operator ==(Object other) =>
@@ -3266,7 +5310,13 @@ class Note extends DataClass implements Insertable<Note> {
           other.isPinned == this.isPinned &&
           other.tags == this.tags &&
           other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.audioPath == this.audioPath &&
+          other.linkedEntityRef == this.linkedEntityRef &&
+          other.syncUuid == this.syncUuid &&
+          other.updatedAtMs == this.updatedAtMs &&
+          other.deletedAtMs == this.deletedAtMs &&
+          other.syncDirty == this.syncDirty);
 }
 
 class NotesCompanion extends UpdateCompanion<Note> {
@@ -3278,6 +5328,12 @@ class NotesCompanion extends UpdateCompanion<Note> {
   final Value<String> tags;
   final Value<String> createdAt;
   final Value<String> updatedAt;
+  final Value<String?> audioPath;
+  final Value<String?> linkedEntityRef;
+  final Value<String?> syncUuid;
+  final Value<int> updatedAtMs;
+  final Value<int?> deletedAtMs;
+  final Value<bool> syncDirty;
   const NotesCompanion({
     this.id = const Value.absent(),
     this.title = const Value.absent(),
@@ -3287,6 +5343,12 @@ class NotesCompanion extends UpdateCompanion<Note> {
     this.tags = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.audioPath = const Value.absent(),
+    this.linkedEntityRef = const Value.absent(),
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.deletedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
   });
   NotesCompanion.insert({
     this.id = const Value.absent(),
@@ -3297,6 +5359,12 @@ class NotesCompanion extends UpdateCompanion<Note> {
     this.tags = const Value.absent(),
     required String createdAt,
     required String updatedAt,
+    this.audioPath = const Value.absent(),
+    this.linkedEntityRef = const Value.absent(),
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.deletedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
   }) : title = Value(title),
        content = Value(content),
        colorValue = Value(colorValue),
@@ -3311,6 +5379,12 @@ class NotesCompanion extends UpdateCompanion<Note> {
     Expression<String>? tags,
     Expression<String>? createdAt,
     Expression<String>? updatedAt,
+    Expression<String>? audioPath,
+    Expression<String>? linkedEntityRef,
+    Expression<String>? syncUuid,
+    Expression<int>? updatedAtMs,
+    Expression<int>? deletedAtMs,
+    Expression<bool>? syncDirty,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -3321,6 +5395,12 @@ class NotesCompanion extends UpdateCompanion<Note> {
       if (tags != null) 'tags': tags,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (audioPath != null) 'audio_path': audioPath,
+      if (linkedEntityRef != null) 'linked_entity_ref': linkedEntityRef,
+      if (syncUuid != null) 'sync_uuid': syncUuid,
+      if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
+      if (deletedAtMs != null) 'deleted_at_ms': deletedAtMs,
+      if (syncDirty != null) 'sync_dirty': syncDirty,
     });
   }
 
@@ -3333,6 +5413,12 @@ class NotesCompanion extends UpdateCompanion<Note> {
     Value<String>? tags,
     Value<String>? createdAt,
     Value<String>? updatedAt,
+    Value<String?>? audioPath,
+    Value<String?>? linkedEntityRef,
+    Value<String?>? syncUuid,
+    Value<int>? updatedAtMs,
+    Value<int?>? deletedAtMs,
+    Value<bool>? syncDirty,
   }) {
     return NotesCompanion(
       id: id ?? this.id,
@@ -3343,6 +5429,12 @@ class NotesCompanion extends UpdateCompanion<Note> {
       tags: tags ?? this.tags,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      audioPath: audioPath ?? this.audioPath,
+      linkedEntityRef: linkedEntityRef ?? this.linkedEntityRef,
+      syncUuid: syncUuid ?? this.syncUuid,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      deletedAtMs: deletedAtMs ?? this.deletedAtMs,
+      syncDirty: syncDirty ?? this.syncDirty,
     );
   }
 
@@ -3373,6 +5465,24 @@ class NotesCompanion extends UpdateCompanion<Note> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<String>(updatedAt.value);
     }
+    if (audioPath.present) {
+      map['audio_path'] = Variable<String>(audioPath.value);
+    }
+    if (linkedEntityRef.present) {
+      map['linked_entity_ref'] = Variable<String>(linkedEntityRef.value);
+    }
+    if (syncUuid.present) {
+      map['sync_uuid'] = Variable<String>(syncUuid.value);
+    }
+    if (updatedAtMs.present) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
+    }
+    if (deletedAtMs.present) {
+      map['deleted_at_ms'] = Variable<int>(deletedAtMs.value);
+    }
+    if (syncDirty.present) {
+      map['sync_dirty'] = Variable<bool>(syncDirty.value);
+    }
     return map;
   }
 
@@ -3386,7 +5496,13 @@ class NotesCompanion extends UpdateCompanion<Note> {
           ..write('isPinned: $isPinned, ')
           ..write('tags: $tags, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('audioPath: $audioPath, ')
+          ..write('linkedEntityRef: $linkedEntityRef, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('deletedAtMs: $deletedAtMs, ')
+          ..write('syncDirty: $syncDirty')
           ..write(')'))
         .toString();
   }
@@ -3589,6 +5705,55 @@ class $PlannerItemsTable extends PlannerItems
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _syncUuidMeta = const VerificationMeta(
+    'syncUuid',
+  );
+  @override
+  late final GeneratedColumn<String> syncUuid = GeneratedColumn<String>(
+    'sync_uuid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMsMeta = const VerificationMeta(
+    'updatedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
+    'updated_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _deletedAtMsMeta = const VerificationMeta(
+    'deletedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> deletedAtMs = GeneratedColumn<int>(
+    'deleted_at_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncDirtyMeta = const VerificationMeta(
+    'syncDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> syncDirty = GeneratedColumn<bool>(
+    'sync_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("sync_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3608,6 +5773,10 @@ class $PlannerItemsTable extends PlannerItems
     reminderOffsetMinutes,
     checklistJson,
     completedDates,
+    syncUuid,
+    updatedAtMs,
+    deletedAtMs,
+    syncDirty,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3742,6 +5911,36 @@ class $PlannerItemsTable extends PlannerItems
         ),
       );
     }
+    if (data.containsKey('sync_uuid')) {
+      context.handle(
+        _syncUuidMeta,
+        syncUuid.isAcceptableOrUnknown(data['sync_uuid']!, _syncUuidMeta),
+      );
+    }
+    if (data.containsKey('updated_at_ms')) {
+      context.handle(
+        _updatedAtMsMeta,
+        updatedAtMs.isAcceptableOrUnknown(
+          data['updated_at_ms']!,
+          _updatedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deleted_at_ms')) {
+      context.handle(
+        _deletedAtMsMeta,
+        deletedAtMs.isAcceptableOrUnknown(
+          data['deleted_at_ms']!,
+          _deletedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sync_dirty')) {
+      context.handle(
+        _syncDirtyMeta,
+        syncDirty.isAcceptableOrUnknown(data['sync_dirty']!, _syncDirtyMeta),
+      );
+    }
     return context;
   }
 
@@ -3819,6 +6018,22 @@ class $PlannerItemsTable extends PlannerItems
         DriftSqlType.string,
         data['${effectivePrefix}completed_dates'],
       )!,
+      syncUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_uuid'],
+      ),
+      updatedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_ms'],
+      )!,
+      deletedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at_ms'],
+      ),
+      syncDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}sync_dirty'],
+      )!,
     );
   }
 
@@ -3846,6 +6061,10 @@ class PlannerItem extends DataClass implements Insertable<PlannerItem> {
   final int reminderOffsetMinutes;
   final String checklistJson;
   final String completedDates;
+  final String? syncUuid;
+  final int updatedAtMs;
+  final int? deletedAtMs;
+  final bool syncDirty;
   const PlannerItem({
     required this.id,
     required this.title,
@@ -3864,6 +6083,10 @@ class PlannerItem extends DataClass implements Insertable<PlannerItem> {
     required this.reminderOffsetMinutes,
     required this.checklistJson,
     required this.completedDates,
+    this.syncUuid,
+    required this.updatedAtMs,
+    this.deletedAtMs,
+    required this.syncDirty,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3891,6 +6114,14 @@ class PlannerItem extends DataClass implements Insertable<PlannerItem> {
     map['reminder_offset_minutes'] = Variable<int>(reminderOffsetMinutes);
     map['checklist_json'] = Variable<String>(checklistJson);
     map['completed_dates'] = Variable<String>(completedDates);
+    if (!nullToAbsent || syncUuid != null) {
+      map['sync_uuid'] = Variable<String>(syncUuid);
+    }
+    map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    if (!nullToAbsent || deletedAtMs != null) {
+      map['deleted_at_ms'] = Variable<int>(deletedAtMs);
+    }
+    map['sync_dirty'] = Variable<bool>(syncDirty);
     return map;
   }
 
@@ -3919,6 +6150,14 @@ class PlannerItem extends DataClass implements Insertable<PlannerItem> {
       reminderOffsetMinutes: Value(reminderOffsetMinutes),
       checklistJson: Value(checklistJson),
       completedDates: Value(completedDates),
+      syncUuid: syncUuid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncUuid),
+      updatedAtMs: Value(updatedAtMs),
+      deletedAtMs: deletedAtMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAtMs),
+      syncDirty: Value(syncDirty),
     );
   }
 
@@ -3947,6 +6186,10 @@ class PlannerItem extends DataClass implements Insertable<PlannerItem> {
       ),
       checklistJson: serializer.fromJson<String>(json['checklistJson']),
       completedDates: serializer.fromJson<String>(json['completedDates']),
+      syncUuid: serializer.fromJson<String?>(json['syncUuid']),
+      updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
+      deletedAtMs: serializer.fromJson<int?>(json['deletedAtMs']),
+      syncDirty: serializer.fromJson<bool>(json['syncDirty']),
     );
   }
   @override
@@ -3970,6 +6213,10 @@ class PlannerItem extends DataClass implements Insertable<PlannerItem> {
       'reminderOffsetMinutes': serializer.toJson<int>(reminderOffsetMinutes),
       'checklistJson': serializer.toJson<String>(checklistJson),
       'completedDates': serializer.toJson<String>(completedDates),
+      'syncUuid': serializer.toJson<String?>(syncUuid),
+      'updatedAtMs': serializer.toJson<int>(updatedAtMs),
+      'deletedAtMs': serializer.toJson<int?>(deletedAtMs),
+      'syncDirty': serializer.toJson<bool>(syncDirty),
     };
   }
 
@@ -3991,6 +6238,10 @@ class PlannerItem extends DataClass implements Insertable<PlannerItem> {
     int? reminderOffsetMinutes,
     String? checklistJson,
     String? completedDates,
+    Value<String?> syncUuid = const Value.absent(),
+    int? updatedAtMs,
+    Value<int?> deletedAtMs = const Value.absent(),
+    bool? syncDirty,
   }) => PlannerItem(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -4009,6 +6260,10 @@ class PlannerItem extends DataClass implements Insertable<PlannerItem> {
     reminderOffsetMinutes: reminderOffsetMinutes ?? this.reminderOffsetMinutes,
     checklistJson: checklistJson ?? this.checklistJson,
     completedDates: completedDates ?? this.completedDates,
+    syncUuid: syncUuid.present ? syncUuid.value : this.syncUuid,
+    updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+    deletedAtMs: deletedAtMs.present ? deletedAtMs.value : this.deletedAtMs,
+    syncDirty: syncDirty ?? this.syncDirty,
   );
   PlannerItem copyWithCompanion(PlannerItemsCompanion data) {
     return PlannerItem(
@@ -4043,6 +6298,14 @@ class PlannerItem extends DataClass implements Insertable<PlannerItem> {
       completedDates: data.completedDates.present
           ? data.completedDates.value
           : this.completedDates,
+      syncUuid: data.syncUuid.present ? data.syncUuid.value : this.syncUuid,
+      updatedAtMs: data.updatedAtMs.present
+          ? data.updatedAtMs.value
+          : this.updatedAtMs,
+      deletedAtMs: data.deletedAtMs.present
+          ? data.deletedAtMs.value
+          : this.deletedAtMs,
+      syncDirty: data.syncDirty.present ? data.syncDirty.value : this.syncDirty,
     );
   }
 
@@ -4065,13 +6328,17 @@ class PlannerItem extends DataClass implements Insertable<PlannerItem> {
           ..write('priority: $priority, ')
           ..write('reminderOffsetMinutes: $reminderOffsetMinutes, ')
           ..write('checklistJson: $checklistJson, ')
-          ..write('completedDates: $completedDates')
+          ..write('completedDates: $completedDates, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('deletedAtMs: $deletedAtMs, ')
+          ..write('syncDirty: $syncDirty')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     title,
     date,
@@ -4089,7 +6356,11 @@ class PlannerItem extends DataClass implements Insertable<PlannerItem> {
     reminderOffsetMinutes,
     checklistJson,
     completedDates,
-  );
+    syncUuid,
+    updatedAtMs,
+    deletedAtMs,
+    syncDirty,
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4110,7 +6381,11 @@ class PlannerItem extends DataClass implements Insertable<PlannerItem> {
           other.priority == this.priority &&
           other.reminderOffsetMinutes == this.reminderOffsetMinutes &&
           other.checklistJson == this.checklistJson &&
-          other.completedDates == this.completedDates);
+          other.completedDates == this.completedDates &&
+          other.syncUuid == this.syncUuid &&
+          other.updatedAtMs == this.updatedAtMs &&
+          other.deletedAtMs == this.deletedAtMs &&
+          other.syncDirty == this.syncDirty);
 }
 
 class PlannerItemsCompanion extends UpdateCompanion<PlannerItem> {
@@ -4131,6 +6406,10 @@ class PlannerItemsCompanion extends UpdateCompanion<PlannerItem> {
   final Value<int> reminderOffsetMinutes;
   final Value<String> checklistJson;
   final Value<String> completedDates;
+  final Value<String?> syncUuid;
+  final Value<int> updatedAtMs;
+  final Value<int?> deletedAtMs;
+  final Value<bool> syncDirty;
   const PlannerItemsCompanion({
     this.id = const Value.absent(),
     this.title = const Value.absent(),
@@ -4149,6 +6428,10 @@ class PlannerItemsCompanion extends UpdateCompanion<PlannerItem> {
     this.reminderOffsetMinutes = const Value.absent(),
     this.checklistJson = const Value.absent(),
     this.completedDates = const Value.absent(),
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.deletedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
   });
   PlannerItemsCompanion.insert({
     this.id = const Value.absent(),
@@ -4168,6 +6451,10 @@ class PlannerItemsCompanion extends UpdateCompanion<PlannerItem> {
     this.reminderOffsetMinutes = const Value.absent(),
     this.checklistJson = const Value.absent(),
     this.completedDates = const Value.absent(),
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.deletedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
   }) : title = Value(title),
        date = Value(date),
        category = Value(category),
@@ -4191,6 +6478,10 @@ class PlannerItemsCompanion extends UpdateCompanion<PlannerItem> {
     Expression<int>? reminderOffsetMinutes,
     Expression<String>? checklistJson,
     Expression<String>? completedDates,
+    Expression<String>? syncUuid,
+    Expression<int>? updatedAtMs,
+    Expression<int>? deletedAtMs,
+    Expression<bool>? syncDirty,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -4211,6 +6502,10 @@ class PlannerItemsCompanion extends UpdateCompanion<PlannerItem> {
         'reminder_offset_minutes': reminderOffsetMinutes,
       if (checklistJson != null) 'checklist_json': checklistJson,
       if (completedDates != null) 'completed_dates': completedDates,
+      if (syncUuid != null) 'sync_uuid': syncUuid,
+      if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
+      if (deletedAtMs != null) 'deleted_at_ms': deletedAtMs,
+      if (syncDirty != null) 'sync_dirty': syncDirty,
     });
   }
 
@@ -4232,6 +6527,10 @@ class PlannerItemsCompanion extends UpdateCompanion<PlannerItem> {
     Value<int>? reminderOffsetMinutes,
     Value<String>? checklistJson,
     Value<String>? completedDates,
+    Value<String?>? syncUuid,
+    Value<int>? updatedAtMs,
+    Value<int?>? deletedAtMs,
+    Value<bool>? syncDirty,
   }) {
     return PlannerItemsCompanion(
       id: id ?? this.id,
@@ -4252,6 +6551,10 @@ class PlannerItemsCompanion extends UpdateCompanion<PlannerItem> {
           reminderOffsetMinutes ?? this.reminderOffsetMinutes,
       checklistJson: checklistJson ?? this.checklistJson,
       completedDates: completedDates ?? this.completedDates,
+      syncUuid: syncUuid ?? this.syncUuid,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      deletedAtMs: deletedAtMs ?? this.deletedAtMs,
+      syncDirty: syncDirty ?? this.syncDirty,
     );
   }
 
@@ -4311,6 +6614,18 @@ class PlannerItemsCompanion extends UpdateCompanion<PlannerItem> {
     if (completedDates.present) {
       map['completed_dates'] = Variable<String>(completedDates.value);
     }
+    if (syncUuid.present) {
+      map['sync_uuid'] = Variable<String>(syncUuid.value);
+    }
+    if (updatedAtMs.present) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
+    }
+    if (deletedAtMs.present) {
+      map['deleted_at_ms'] = Variable<int>(deletedAtMs.value);
+    }
+    if (syncDirty.present) {
+      map['sync_dirty'] = Variable<bool>(syncDirty.value);
+    }
     return map;
   }
 
@@ -4333,7 +6648,11 @@ class PlannerItemsCompanion extends UpdateCompanion<PlannerItem> {
           ..write('priority: $priority, ')
           ..write('reminderOffsetMinutes: $reminderOffsetMinutes, ')
           ..write('checklistJson: $checklistJson, ')
-          ..write('completedDates: $completedDates')
+          ..write('completedDates: $completedDates, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('deletedAtMs: $deletedAtMs, ')
+          ..write('syncDirty: $syncDirty')
           ..write(')'))
         .toString();
   }
@@ -4382,8 +6701,53 @@ class $CategoryBudgetsTable extends CategoryBudgets
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _syncUuidMeta = const VerificationMeta(
+    'syncUuid',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, category, monthlyLimit];
+  late final GeneratedColumn<String> syncUuid = GeneratedColumn<String>(
+    'sync_uuid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMsMeta = const VerificationMeta(
+    'updatedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
+    'updated_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _syncDirtyMeta = const VerificationMeta(
+    'syncDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> syncDirty = GeneratedColumn<bool>(
+    'sync_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("sync_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    category,
+    monthlyLimit,
+    syncUuid,
+    updatedAtMs,
+    syncDirty,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -4416,6 +6780,27 @@ class $CategoryBudgetsTable extends CategoryBudgets
         ),
       );
     }
+    if (data.containsKey('sync_uuid')) {
+      context.handle(
+        _syncUuidMeta,
+        syncUuid.isAcceptableOrUnknown(data['sync_uuid']!, _syncUuidMeta),
+      );
+    }
+    if (data.containsKey('updated_at_ms')) {
+      context.handle(
+        _updatedAtMsMeta,
+        updatedAtMs.isAcceptableOrUnknown(
+          data['updated_at_ms']!,
+          _updatedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sync_dirty')) {
+      context.handle(
+        _syncDirtyMeta,
+        syncDirty.isAcceptableOrUnknown(data['sync_dirty']!, _syncDirtyMeta),
+      );
+    }
     return context;
   }
 
@@ -4437,6 +6822,18 @@ class $CategoryBudgetsTable extends CategoryBudgets
         DriftSqlType.double,
         data['${effectivePrefix}monthly_limit'],
       )!,
+      syncUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_uuid'],
+      ),
+      updatedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_ms'],
+      )!,
+      syncDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}sync_dirty'],
+      )!,
     );
   }
 
@@ -4450,10 +6847,16 @@ class CategoryBudget extends DataClass implements Insertable<CategoryBudget> {
   final int id;
   final String category;
   final double monthlyLimit;
+  final String? syncUuid;
+  final int updatedAtMs;
+  final bool syncDirty;
   const CategoryBudget({
     required this.id,
     required this.category,
     required this.monthlyLimit,
+    this.syncUuid,
+    required this.updatedAtMs,
+    required this.syncDirty,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4461,6 +6864,11 @@ class CategoryBudget extends DataClass implements Insertable<CategoryBudget> {
     map['id'] = Variable<int>(id);
     map['category'] = Variable<String>(category);
     map['monthly_limit'] = Variable<double>(monthlyLimit);
+    if (!nullToAbsent || syncUuid != null) {
+      map['sync_uuid'] = Variable<String>(syncUuid);
+    }
+    map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    map['sync_dirty'] = Variable<bool>(syncDirty);
     return map;
   }
 
@@ -4469,6 +6877,11 @@ class CategoryBudget extends DataClass implements Insertable<CategoryBudget> {
       id: Value(id),
       category: Value(category),
       monthlyLimit: Value(monthlyLimit),
+      syncUuid: syncUuid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncUuid),
+      updatedAtMs: Value(updatedAtMs),
+      syncDirty: Value(syncDirty),
     );
   }
 
@@ -4481,6 +6894,9 @@ class CategoryBudget extends DataClass implements Insertable<CategoryBudget> {
       id: serializer.fromJson<int>(json['id']),
       category: serializer.fromJson<String>(json['category']),
       monthlyLimit: serializer.fromJson<double>(json['monthlyLimit']),
+      syncUuid: serializer.fromJson<String?>(json['syncUuid']),
+      updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
+      syncDirty: serializer.fromJson<bool>(json['syncDirty']),
     );
   }
   @override
@@ -4490,15 +6906,27 @@ class CategoryBudget extends DataClass implements Insertable<CategoryBudget> {
       'id': serializer.toJson<int>(id),
       'category': serializer.toJson<String>(category),
       'monthlyLimit': serializer.toJson<double>(monthlyLimit),
+      'syncUuid': serializer.toJson<String?>(syncUuid),
+      'updatedAtMs': serializer.toJson<int>(updatedAtMs),
+      'syncDirty': serializer.toJson<bool>(syncDirty),
     };
   }
 
-  CategoryBudget copyWith({int? id, String? category, double? monthlyLimit}) =>
-      CategoryBudget(
-        id: id ?? this.id,
-        category: category ?? this.category,
-        monthlyLimit: monthlyLimit ?? this.monthlyLimit,
-      );
+  CategoryBudget copyWith({
+    int? id,
+    String? category,
+    double? monthlyLimit,
+    Value<String?> syncUuid = const Value.absent(),
+    int? updatedAtMs,
+    bool? syncDirty,
+  }) => CategoryBudget(
+    id: id ?? this.id,
+    category: category ?? this.category,
+    monthlyLimit: monthlyLimit ?? this.monthlyLimit,
+    syncUuid: syncUuid.present ? syncUuid.value : this.syncUuid,
+    updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+    syncDirty: syncDirty ?? this.syncDirty,
+  );
   CategoryBudget copyWithCompanion(CategoryBudgetsCompanion data) {
     return CategoryBudget(
       id: data.id.present ? data.id.value : this.id,
@@ -4506,6 +6934,11 @@ class CategoryBudget extends DataClass implements Insertable<CategoryBudget> {
       monthlyLimit: data.monthlyLimit.present
           ? data.monthlyLimit.value
           : this.monthlyLimit,
+      syncUuid: data.syncUuid.present ? data.syncUuid.value : this.syncUuid,
+      updatedAtMs: data.updatedAtMs.present
+          ? data.updatedAtMs.value
+          : this.updatedAtMs,
+      syncDirty: data.syncDirty.present ? data.syncDirty.value : this.syncDirty,
     );
   }
 
@@ -4514,45 +6947,67 @@ class CategoryBudget extends DataClass implements Insertable<CategoryBudget> {
     return (StringBuffer('CategoryBudget(')
           ..write('id: $id, ')
           ..write('category: $category, ')
-          ..write('monthlyLimit: $monthlyLimit')
+          ..write('monthlyLimit: $monthlyLimit, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('syncDirty: $syncDirty')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, category, monthlyLimit);
+  int get hashCode =>
+      Object.hash(id, category, monthlyLimit, syncUuid, updatedAtMs, syncDirty);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is CategoryBudget &&
           other.id == this.id &&
           other.category == this.category &&
-          other.monthlyLimit == this.monthlyLimit);
+          other.monthlyLimit == this.monthlyLimit &&
+          other.syncUuid == this.syncUuid &&
+          other.updatedAtMs == this.updatedAtMs &&
+          other.syncDirty == this.syncDirty);
 }
 
 class CategoryBudgetsCompanion extends UpdateCompanion<CategoryBudget> {
   final Value<int> id;
   final Value<String> category;
   final Value<double> monthlyLimit;
+  final Value<String?> syncUuid;
+  final Value<int> updatedAtMs;
+  final Value<bool> syncDirty;
   const CategoryBudgetsCompanion({
     this.id = const Value.absent(),
     this.category = const Value.absent(),
     this.monthlyLimit = const Value.absent(),
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
   });
   CategoryBudgetsCompanion.insert({
     this.id = const Value.absent(),
     required String category,
     this.monthlyLimit = const Value.absent(),
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
   }) : category = Value(category);
   static Insertable<CategoryBudget> custom({
     Expression<int>? id,
     Expression<String>? category,
     Expression<double>? monthlyLimit,
+    Expression<String>? syncUuid,
+    Expression<int>? updatedAtMs,
+    Expression<bool>? syncDirty,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (category != null) 'category': category,
       if (monthlyLimit != null) 'monthly_limit': monthlyLimit,
+      if (syncUuid != null) 'sync_uuid': syncUuid,
+      if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
+      if (syncDirty != null) 'sync_dirty': syncDirty,
     });
   }
 
@@ -4560,11 +7015,17 @@ class CategoryBudgetsCompanion extends UpdateCompanion<CategoryBudget> {
     Value<int>? id,
     Value<String>? category,
     Value<double>? monthlyLimit,
+    Value<String?>? syncUuid,
+    Value<int>? updatedAtMs,
+    Value<bool>? syncDirty,
   }) {
     return CategoryBudgetsCompanion(
       id: id ?? this.id,
       category: category ?? this.category,
       monthlyLimit: monthlyLimit ?? this.monthlyLimit,
+      syncUuid: syncUuid ?? this.syncUuid,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      syncDirty: syncDirty ?? this.syncDirty,
     );
   }
 
@@ -4580,6 +7041,15 @@ class CategoryBudgetsCompanion extends UpdateCompanion<CategoryBudget> {
     if (monthlyLimit.present) {
       map['monthly_limit'] = Variable<double>(monthlyLimit.value);
     }
+    if (syncUuid.present) {
+      map['sync_uuid'] = Variable<String>(syncUuid.value);
+    }
+    if (updatedAtMs.present) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
+    }
+    if (syncDirty.present) {
+      map['sync_dirty'] = Variable<bool>(syncDirty.value);
+    }
     return map;
   }
 
@@ -4588,7 +7058,10 @@ class CategoryBudgetsCompanion extends UpdateCompanion<CategoryBudget> {
     return (StringBuffer('CategoryBudgetsCompanion(')
           ..write('id: $id, ')
           ..write('category: $category, ')
-          ..write('monthlyLimit: $monthlyLimit')
+          ..write('monthlyLimit: $monthlyLimit, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('syncDirty: $syncDirty')
           ..write(')'))
         .toString();
   }
@@ -4665,6 +7138,55 @@ class $MoneyAccountsTable extends MoneyAccounts
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _syncUuidMeta = const VerificationMeta(
+    'syncUuid',
+  );
+  @override
+  late final GeneratedColumn<String> syncUuid = GeneratedColumn<String>(
+    'sync_uuid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMsMeta = const VerificationMeta(
+    'updatedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
+    'updated_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _deletedAtMsMeta = const VerificationMeta(
+    'deletedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> deletedAtMs = GeneratedColumn<int>(
+    'deleted_at_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncDirtyMeta = const VerificationMeta(
+    'syncDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> syncDirty = GeneratedColumn<bool>(
+    'sync_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("sync_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4673,6 +7195,10 @@ class $MoneyAccountsTable extends MoneyAccounts
     balance,
     colorValue,
     iconCodePoint,
+    syncUuid,
+    updatedAtMs,
+    deletedAtMs,
+    syncDirty,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4730,6 +7256,36 @@ class $MoneyAccountsTable extends MoneyAccounts
     } else if (isInserting) {
       context.missing(_iconCodePointMeta);
     }
+    if (data.containsKey('sync_uuid')) {
+      context.handle(
+        _syncUuidMeta,
+        syncUuid.isAcceptableOrUnknown(data['sync_uuid']!, _syncUuidMeta),
+      );
+    }
+    if (data.containsKey('updated_at_ms')) {
+      context.handle(
+        _updatedAtMsMeta,
+        updatedAtMs.isAcceptableOrUnknown(
+          data['updated_at_ms']!,
+          _updatedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deleted_at_ms')) {
+      context.handle(
+        _deletedAtMsMeta,
+        deletedAtMs.isAcceptableOrUnknown(
+          data['deleted_at_ms']!,
+          _deletedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sync_dirty')) {
+      context.handle(
+        _syncDirtyMeta,
+        syncDirty.isAcceptableOrUnknown(data['sync_dirty']!, _syncDirtyMeta),
+      );
+    }
     return context;
   }
 
@@ -4763,6 +7319,22 @@ class $MoneyAccountsTable extends MoneyAccounts
         DriftSqlType.int,
         data['${effectivePrefix}icon_code_point'],
       )!,
+      syncUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_uuid'],
+      ),
+      updatedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_ms'],
+      )!,
+      deletedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at_ms'],
+      ),
+      syncDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}sync_dirty'],
+      )!,
     );
   }
 
@@ -4779,6 +7351,10 @@ class MoneyAccount extends DataClass implements Insertable<MoneyAccount> {
   final double balance;
   final int colorValue;
   final int iconCodePoint;
+  final String? syncUuid;
+  final int updatedAtMs;
+  final int? deletedAtMs;
+  final bool syncDirty;
   const MoneyAccount({
     required this.id,
     required this.name,
@@ -4786,6 +7362,10 @@ class MoneyAccount extends DataClass implements Insertable<MoneyAccount> {
     required this.balance,
     required this.colorValue,
     required this.iconCodePoint,
+    this.syncUuid,
+    required this.updatedAtMs,
+    this.deletedAtMs,
+    required this.syncDirty,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4796,6 +7376,14 @@ class MoneyAccount extends DataClass implements Insertable<MoneyAccount> {
     map['balance'] = Variable<double>(balance);
     map['color_value'] = Variable<int>(colorValue);
     map['icon_code_point'] = Variable<int>(iconCodePoint);
+    if (!nullToAbsent || syncUuid != null) {
+      map['sync_uuid'] = Variable<String>(syncUuid);
+    }
+    map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    if (!nullToAbsent || deletedAtMs != null) {
+      map['deleted_at_ms'] = Variable<int>(deletedAtMs);
+    }
+    map['sync_dirty'] = Variable<bool>(syncDirty);
     return map;
   }
 
@@ -4807,6 +7395,14 @@ class MoneyAccount extends DataClass implements Insertable<MoneyAccount> {
       balance: Value(balance),
       colorValue: Value(colorValue),
       iconCodePoint: Value(iconCodePoint),
+      syncUuid: syncUuid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncUuid),
+      updatedAtMs: Value(updatedAtMs),
+      deletedAtMs: deletedAtMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAtMs),
+      syncDirty: Value(syncDirty),
     );
   }
 
@@ -4822,6 +7418,10 @@ class MoneyAccount extends DataClass implements Insertable<MoneyAccount> {
       balance: serializer.fromJson<double>(json['balance']),
       colorValue: serializer.fromJson<int>(json['colorValue']),
       iconCodePoint: serializer.fromJson<int>(json['iconCodePoint']),
+      syncUuid: serializer.fromJson<String?>(json['syncUuid']),
+      updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
+      deletedAtMs: serializer.fromJson<int?>(json['deletedAtMs']),
+      syncDirty: serializer.fromJson<bool>(json['syncDirty']),
     );
   }
   @override
@@ -4834,6 +7434,10 @@ class MoneyAccount extends DataClass implements Insertable<MoneyAccount> {
       'balance': serializer.toJson<double>(balance),
       'colorValue': serializer.toJson<int>(colorValue),
       'iconCodePoint': serializer.toJson<int>(iconCodePoint),
+      'syncUuid': serializer.toJson<String?>(syncUuid),
+      'updatedAtMs': serializer.toJson<int>(updatedAtMs),
+      'deletedAtMs': serializer.toJson<int?>(deletedAtMs),
+      'syncDirty': serializer.toJson<bool>(syncDirty),
     };
   }
 
@@ -4844,6 +7448,10 @@ class MoneyAccount extends DataClass implements Insertable<MoneyAccount> {
     double? balance,
     int? colorValue,
     int? iconCodePoint,
+    Value<String?> syncUuid = const Value.absent(),
+    int? updatedAtMs,
+    Value<int?> deletedAtMs = const Value.absent(),
+    bool? syncDirty,
   }) => MoneyAccount(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -4851,6 +7459,10 @@ class MoneyAccount extends DataClass implements Insertable<MoneyAccount> {
     balance: balance ?? this.balance,
     colorValue: colorValue ?? this.colorValue,
     iconCodePoint: iconCodePoint ?? this.iconCodePoint,
+    syncUuid: syncUuid.present ? syncUuid.value : this.syncUuid,
+    updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+    deletedAtMs: deletedAtMs.present ? deletedAtMs.value : this.deletedAtMs,
+    syncDirty: syncDirty ?? this.syncDirty,
   );
   MoneyAccount copyWithCompanion(MoneyAccountsCompanion data) {
     return MoneyAccount(
@@ -4864,6 +7476,14 @@ class MoneyAccount extends DataClass implements Insertable<MoneyAccount> {
       iconCodePoint: data.iconCodePoint.present
           ? data.iconCodePoint.value
           : this.iconCodePoint,
+      syncUuid: data.syncUuid.present ? data.syncUuid.value : this.syncUuid,
+      updatedAtMs: data.updatedAtMs.present
+          ? data.updatedAtMs.value
+          : this.updatedAtMs,
+      deletedAtMs: data.deletedAtMs.present
+          ? data.deletedAtMs.value
+          : this.deletedAtMs,
+      syncDirty: data.syncDirty.present ? data.syncDirty.value : this.syncDirty,
     );
   }
 
@@ -4875,14 +7495,28 @@ class MoneyAccount extends DataClass implements Insertable<MoneyAccount> {
           ..write('type: $type, ')
           ..write('balance: $balance, ')
           ..write('colorValue: $colorValue, ')
-          ..write('iconCodePoint: $iconCodePoint')
+          ..write('iconCodePoint: $iconCodePoint, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('deletedAtMs: $deletedAtMs, ')
+          ..write('syncDirty: $syncDirty')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, type, balance, colorValue, iconCodePoint);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    type,
+    balance,
+    colorValue,
+    iconCodePoint,
+    syncUuid,
+    updatedAtMs,
+    deletedAtMs,
+    syncDirty,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4892,7 +7526,11 @@ class MoneyAccount extends DataClass implements Insertable<MoneyAccount> {
           other.type == this.type &&
           other.balance == this.balance &&
           other.colorValue == this.colorValue &&
-          other.iconCodePoint == this.iconCodePoint);
+          other.iconCodePoint == this.iconCodePoint &&
+          other.syncUuid == this.syncUuid &&
+          other.updatedAtMs == this.updatedAtMs &&
+          other.deletedAtMs == this.deletedAtMs &&
+          other.syncDirty == this.syncDirty);
 }
 
 class MoneyAccountsCompanion extends UpdateCompanion<MoneyAccount> {
@@ -4902,6 +7540,10 @@ class MoneyAccountsCompanion extends UpdateCompanion<MoneyAccount> {
   final Value<double> balance;
   final Value<int> colorValue;
   final Value<int> iconCodePoint;
+  final Value<String?> syncUuid;
+  final Value<int> updatedAtMs;
+  final Value<int?> deletedAtMs;
+  final Value<bool> syncDirty;
   const MoneyAccountsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -4909,6 +7551,10 @@ class MoneyAccountsCompanion extends UpdateCompanion<MoneyAccount> {
     this.balance = const Value.absent(),
     this.colorValue = const Value.absent(),
     this.iconCodePoint = const Value.absent(),
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.deletedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
   });
   MoneyAccountsCompanion.insert({
     this.id = const Value.absent(),
@@ -4917,6 +7563,10 @@ class MoneyAccountsCompanion extends UpdateCompanion<MoneyAccount> {
     this.balance = const Value.absent(),
     required int colorValue,
     required int iconCodePoint,
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.deletedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
   }) : name = Value(name),
        type = Value(type),
        colorValue = Value(colorValue),
@@ -4928,6 +7578,10 @@ class MoneyAccountsCompanion extends UpdateCompanion<MoneyAccount> {
     Expression<double>? balance,
     Expression<int>? colorValue,
     Expression<int>? iconCodePoint,
+    Expression<String>? syncUuid,
+    Expression<int>? updatedAtMs,
+    Expression<int>? deletedAtMs,
+    Expression<bool>? syncDirty,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -4936,6 +7590,10 @@ class MoneyAccountsCompanion extends UpdateCompanion<MoneyAccount> {
       if (balance != null) 'balance': balance,
       if (colorValue != null) 'color_value': colorValue,
       if (iconCodePoint != null) 'icon_code_point': iconCodePoint,
+      if (syncUuid != null) 'sync_uuid': syncUuid,
+      if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
+      if (deletedAtMs != null) 'deleted_at_ms': deletedAtMs,
+      if (syncDirty != null) 'sync_dirty': syncDirty,
     });
   }
 
@@ -4946,6 +7604,10 @@ class MoneyAccountsCompanion extends UpdateCompanion<MoneyAccount> {
     Value<double>? balance,
     Value<int>? colorValue,
     Value<int>? iconCodePoint,
+    Value<String?>? syncUuid,
+    Value<int>? updatedAtMs,
+    Value<int?>? deletedAtMs,
+    Value<bool>? syncDirty,
   }) {
     return MoneyAccountsCompanion(
       id: id ?? this.id,
@@ -4954,6 +7616,10 @@ class MoneyAccountsCompanion extends UpdateCompanion<MoneyAccount> {
       balance: balance ?? this.balance,
       colorValue: colorValue ?? this.colorValue,
       iconCodePoint: iconCodePoint ?? this.iconCodePoint,
+      syncUuid: syncUuid ?? this.syncUuid,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      deletedAtMs: deletedAtMs ?? this.deletedAtMs,
+      syncDirty: syncDirty ?? this.syncDirty,
     );
   }
 
@@ -4978,6 +7644,18 @@ class MoneyAccountsCompanion extends UpdateCompanion<MoneyAccount> {
     if (iconCodePoint.present) {
       map['icon_code_point'] = Variable<int>(iconCodePoint.value);
     }
+    if (syncUuid.present) {
+      map['sync_uuid'] = Variable<String>(syncUuid.value);
+    }
+    if (updatedAtMs.present) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
+    }
+    if (deletedAtMs.present) {
+      map['deleted_at_ms'] = Variable<int>(deletedAtMs.value);
+    }
+    if (syncDirty.present) {
+      map['sync_dirty'] = Variable<bool>(syncDirty.value);
+    }
     return map;
   }
 
@@ -4989,7 +7667,3459 @@ class MoneyAccountsCompanion extends UpdateCompanion<MoneyAccount> {
           ..write('type: $type, ')
           ..write('balance: $balance, ')
           ..write('colorValue: $colorValue, ')
-          ..write('iconCodePoint: $iconCodePoint')
+          ..write('iconCodePoint: $iconCodePoint, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('deletedAtMs: $deletedAtMs, ')
+          ..write('syncDirty: $syncDirty')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PomodoroSessionsTable extends PomodoroSessions
+    with TableInfo<$PomodoroSessionsTable, PomodoroSession> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PomodoroSessionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _taskTitleMeta = const VerificationMeta(
+    'taskTitle',
+  );
+  @override
+  late final GeneratedColumn<String> taskTitle = GeneratedColumn<String>(
+    'task_title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('Focus'),
+  );
+  static const VerificationMeta _durationMinutesMeta = const VerificationMeta(
+    'durationMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> durationMinutes = GeneratedColumn<int>(
+    'duration_minutes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _modeMeta = const VerificationMeta('mode');
+  @override
+  late final GeneratedColumn<String> mode = GeneratedColumn<String>(
+    'mode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('focus'),
+  );
+  static const VerificationMeta _completedAtMeta = const VerificationMeta(
+    'completedAt',
+  );
+  @override
+  late final GeneratedColumn<String> completedAt = GeneratedColumn<String>(
+    'completed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _syncUuidMeta = const VerificationMeta(
+    'syncUuid',
+  );
+  @override
+  late final GeneratedColumn<String> syncUuid = GeneratedColumn<String>(
+    'sync_uuid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMsMeta = const VerificationMeta(
+    'updatedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
+    'updated_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _deletedAtMsMeta = const VerificationMeta(
+    'deletedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> deletedAtMs = GeneratedColumn<int>(
+    'deleted_at_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncDirtyMeta = const VerificationMeta(
+    'syncDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> syncDirty = GeneratedColumn<bool>(
+    'sync_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("sync_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    taskTitle,
+    durationMinutes,
+    mode,
+    completedAt,
+    syncUuid,
+    updatedAtMs,
+    deletedAtMs,
+    syncDirty,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pomodoro_sessions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PomodoroSession> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('task_title')) {
+      context.handle(
+        _taskTitleMeta,
+        taskTitle.isAcceptableOrUnknown(data['task_title']!, _taskTitleMeta),
+      );
+    }
+    if (data.containsKey('duration_minutes')) {
+      context.handle(
+        _durationMinutesMeta,
+        durationMinutes.isAcceptableOrUnknown(
+          data['duration_minutes']!,
+          _durationMinutesMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_durationMinutesMeta);
+    }
+    if (data.containsKey('mode')) {
+      context.handle(
+        _modeMeta,
+        mode.isAcceptableOrUnknown(data['mode']!, _modeMeta),
+      );
+    }
+    if (data.containsKey('completed_at')) {
+      context.handle(
+        _completedAtMeta,
+        completedAt.isAcceptableOrUnknown(
+          data['completed_at']!,
+          _completedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_completedAtMeta);
+    }
+    if (data.containsKey('sync_uuid')) {
+      context.handle(
+        _syncUuidMeta,
+        syncUuid.isAcceptableOrUnknown(data['sync_uuid']!, _syncUuidMeta),
+      );
+    }
+    if (data.containsKey('updated_at_ms')) {
+      context.handle(
+        _updatedAtMsMeta,
+        updatedAtMs.isAcceptableOrUnknown(
+          data['updated_at_ms']!,
+          _updatedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deleted_at_ms')) {
+      context.handle(
+        _deletedAtMsMeta,
+        deletedAtMs.isAcceptableOrUnknown(
+          data['deleted_at_ms']!,
+          _deletedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sync_dirty')) {
+      context.handle(
+        _syncDirtyMeta,
+        syncDirty.isAcceptableOrUnknown(data['sync_dirty']!, _syncDirtyMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PomodoroSession map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PomodoroSession(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      taskTitle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}task_title'],
+      )!,
+      durationMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_minutes'],
+      )!,
+      mode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mode'],
+      )!,
+      completedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}completed_at'],
+      )!,
+      syncUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_uuid'],
+      ),
+      updatedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_ms'],
+      )!,
+      deletedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at_ms'],
+      ),
+      syncDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}sync_dirty'],
+      )!,
+    );
+  }
+
+  @override
+  $PomodoroSessionsTable createAlias(String alias) {
+    return $PomodoroSessionsTable(attachedDatabase, alias);
+  }
+}
+
+class PomodoroSession extends DataClass implements Insertable<PomodoroSession> {
+  final int id;
+  final String taskTitle;
+  final int durationMinutes;
+  final String mode;
+  final String completedAt;
+  final String? syncUuid;
+  final int updatedAtMs;
+  final int? deletedAtMs;
+  final bool syncDirty;
+  const PomodoroSession({
+    required this.id,
+    required this.taskTitle,
+    required this.durationMinutes,
+    required this.mode,
+    required this.completedAt,
+    this.syncUuid,
+    required this.updatedAtMs,
+    this.deletedAtMs,
+    required this.syncDirty,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['task_title'] = Variable<String>(taskTitle);
+    map['duration_minutes'] = Variable<int>(durationMinutes);
+    map['mode'] = Variable<String>(mode);
+    map['completed_at'] = Variable<String>(completedAt);
+    if (!nullToAbsent || syncUuid != null) {
+      map['sync_uuid'] = Variable<String>(syncUuid);
+    }
+    map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    if (!nullToAbsent || deletedAtMs != null) {
+      map['deleted_at_ms'] = Variable<int>(deletedAtMs);
+    }
+    map['sync_dirty'] = Variable<bool>(syncDirty);
+    return map;
+  }
+
+  PomodoroSessionsCompanion toCompanion(bool nullToAbsent) {
+    return PomodoroSessionsCompanion(
+      id: Value(id),
+      taskTitle: Value(taskTitle),
+      durationMinutes: Value(durationMinutes),
+      mode: Value(mode),
+      completedAt: Value(completedAt),
+      syncUuid: syncUuid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncUuid),
+      updatedAtMs: Value(updatedAtMs),
+      deletedAtMs: deletedAtMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAtMs),
+      syncDirty: Value(syncDirty),
+    );
+  }
+
+  factory PomodoroSession.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PomodoroSession(
+      id: serializer.fromJson<int>(json['id']),
+      taskTitle: serializer.fromJson<String>(json['taskTitle']),
+      durationMinutes: serializer.fromJson<int>(json['durationMinutes']),
+      mode: serializer.fromJson<String>(json['mode']),
+      completedAt: serializer.fromJson<String>(json['completedAt']),
+      syncUuid: serializer.fromJson<String?>(json['syncUuid']),
+      updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
+      deletedAtMs: serializer.fromJson<int?>(json['deletedAtMs']),
+      syncDirty: serializer.fromJson<bool>(json['syncDirty']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'taskTitle': serializer.toJson<String>(taskTitle),
+      'durationMinutes': serializer.toJson<int>(durationMinutes),
+      'mode': serializer.toJson<String>(mode),
+      'completedAt': serializer.toJson<String>(completedAt),
+      'syncUuid': serializer.toJson<String?>(syncUuid),
+      'updatedAtMs': serializer.toJson<int>(updatedAtMs),
+      'deletedAtMs': serializer.toJson<int?>(deletedAtMs),
+      'syncDirty': serializer.toJson<bool>(syncDirty),
+    };
+  }
+
+  PomodoroSession copyWith({
+    int? id,
+    String? taskTitle,
+    int? durationMinutes,
+    String? mode,
+    String? completedAt,
+    Value<String?> syncUuid = const Value.absent(),
+    int? updatedAtMs,
+    Value<int?> deletedAtMs = const Value.absent(),
+    bool? syncDirty,
+  }) => PomodoroSession(
+    id: id ?? this.id,
+    taskTitle: taskTitle ?? this.taskTitle,
+    durationMinutes: durationMinutes ?? this.durationMinutes,
+    mode: mode ?? this.mode,
+    completedAt: completedAt ?? this.completedAt,
+    syncUuid: syncUuid.present ? syncUuid.value : this.syncUuid,
+    updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+    deletedAtMs: deletedAtMs.present ? deletedAtMs.value : this.deletedAtMs,
+    syncDirty: syncDirty ?? this.syncDirty,
+  );
+  PomodoroSession copyWithCompanion(PomodoroSessionsCompanion data) {
+    return PomodoroSession(
+      id: data.id.present ? data.id.value : this.id,
+      taskTitle: data.taskTitle.present ? data.taskTitle.value : this.taskTitle,
+      durationMinutes: data.durationMinutes.present
+          ? data.durationMinutes.value
+          : this.durationMinutes,
+      mode: data.mode.present ? data.mode.value : this.mode,
+      completedAt: data.completedAt.present
+          ? data.completedAt.value
+          : this.completedAt,
+      syncUuid: data.syncUuid.present ? data.syncUuid.value : this.syncUuid,
+      updatedAtMs: data.updatedAtMs.present
+          ? data.updatedAtMs.value
+          : this.updatedAtMs,
+      deletedAtMs: data.deletedAtMs.present
+          ? data.deletedAtMs.value
+          : this.deletedAtMs,
+      syncDirty: data.syncDirty.present ? data.syncDirty.value : this.syncDirty,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PomodoroSession(')
+          ..write('id: $id, ')
+          ..write('taskTitle: $taskTitle, ')
+          ..write('durationMinutes: $durationMinutes, ')
+          ..write('mode: $mode, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('deletedAtMs: $deletedAtMs, ')
+          ..write('syncDirty: $syncDirty')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    taskTitle,
+    durationMinutes,
+    mode,
+    completedAt,
+    syncUuid,
+    updatedAtMs,
+    deletedAtMs,
+    syncDirty,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PomodoroSession &&
+          other.id == this.id &&
+          other.taskTitle == this.taskTitle &&
+          other.durationMinutes == this.durationMinutes &&
+          other.mode == this.mode &&
+          other.completedAt == this.completedAt &&
+          other.syncUuid == this.syncUuid &&
+          other.updatedAtMs == this.updatedAtMs &&
+          other.deletedAtMs == this.deletedAtMs &&
+          other.syncDirty == this.syncDirty);
+}
+
+class PomodoroSessionsCompanion extends UpdateCompanion<PomodoroSession> {
+  final Value<int> id;
+  final Value<String> taskTitle;
+  final Value<int> durationMinutes;
+  final Value<String> mode;
+  final Value<String> completedAt;
+  final Value<String?> syncUuid;
+  final Value<int> updatedAtMs;
+  final Value<int?> deletedAtMs;
+  final Value<bool> syncDirty;
+  const PomodoroSessionsCompanion({
+    this.id = const Value.absent(),
+    this.taskTitle = const Value.absent(),
+    this.durationMinutes = const Value.absent(),
+    this.mode = const Value.absent(),
+    this.completedAt = const Value.absent(),
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.deletedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
+  });
+  PomodoroSessionsCompanion.insert({
+    this.id = const Value.absent(),
+    this.taskTitle = const Value.absent(),
+    required int durationMinutes,
+    this.mode = const Value.absent(),
+    required String completedAt,
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.deletedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
+  }) : durationMinutes = Value(durationMinutes),
+       completedAt = Value(completedAt);
+  static Insertable<PomodoroSession> custom({
+    Expression<int>? id,
+    Expression<String>? taskTitle,
+    Expression<int>? durationMinutes,
+    Expression<String>? mode,
+    Expression<String>? completedAt,
+    Expression<String>? syncUuid,
+    Expression<int>? updatedAtMs,
+    Expression<int>? deletedAtMs,
+    Expression<bool>? syncDirty,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (taskTitle != null) 'task_title': taskTitle,
+      if (durationMinutes != null) 'duration_minutes': durationMinutes,
+      if (mode != null) 'mode': mode,
+      if (completedAt != null) 'completed_at': completedAt,
+      if (syncUuid != null) 'sync_uuid': syncUuid,
+      if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
+      if (deletedAtMs != null) 'deleted_at_ms': deletedAtMs,
+      if (syncDirty != null) 'sync_dirty': syncDirty,
+    });
+  }
+
+  PomodoroSessionsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? taskTitle,
+    Value<int>? durationMinutes,
+    Value<String>? mode,
+    Value<String>? completedAt,
+    Value<String?>? syncUuid,
+    Value<int>? updatedAtMs,
+    Value<int?>? deletedAtMs,
+    Value<bool>? syncDirty,
+  }) {
+    return PomodoroSessionsCompanion(
+      id: id ?? this.id,
+      taskTitle: taskTitle ?? this.taskTitle,
+      durationMinutes: durationMinutes ?? this.durationMinutes,
+      mode: mode ?? this.mode,
+      completedAt: completedAt ?? this.completedAt,
+      syncUuid: syncUuid ?? this.syncUuid,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      deletedAtMs: deletedAtMs ?? this.deletedAtMs,
+      syncDirty: syncDirty ?? this.syncDirty,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (taskTitle.present) {
+      map['task_title'] = Variable<String>(taskTitle.value);
+    }
+    if (durationMinutes.present) {
+      map['duration_minutes'] = Variable<int>(durationMinutes.value);
+    }
+    if (mode.present) {
+      map['mode'] = Variable<String>(mode.value);
+    }
+    if (completedAt.present) {
+      map['completed_at'] = Variable<String>(completedAt.value);
+    }
+    if (syncUuid.present) {
+      map['sync_uuid'] = Variable<String>(syncUuid.value);
+    }
+    if (updatedAtMs.present) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
+    }
+    if (deletedAtMs.present) {
+      map['deleted_at_ms'] = Variable<int>(deletedAtMs.value);
+    }
+    if (syncDirty.present) {
+      map['sync_dirty'] = Variable<bool>(syncDirty.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PomodoroSessionsCompanion(')
+          ..write('id: $id, ')
+          ..write('taskTitle: $taskTitle, ')
+          ..write('durationMinutes: $durationMinutes, ')
+          ..write('mode: $mode, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('deletedAtMs: $deletedAtMs, ')
+          ..write('syncDirty: $syncDirty')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CountdownsTable extends Countdowns
+    with TableInfo<$CountdownsTable, Countdown> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CountdownsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _targetDateMeta = const VerificationMeta(
+    'targetDate',
+  );
+  @override
+  late final GeneratedColumn<String> targetDate = GeneratedColumn<String>(
+    'target_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('Milestone'),
+  );
+  static const VerificationMeta _colorValueMeta = const VerificationMeta(
+    'colorValue',
+  );
+  @override
+  late final GeneratedColumn<int> colorValue = GeneratedColumn<int>(
+    'color_value',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _iconCodePointMeta = const VerificationMeta(
+    'iconCodePoint',
+  );
+  @override
+  late final GeneratedColumn<int> iconCodePoint = GeneratedColumn<int>(
+    'icon_code_point',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _remindDaysBeforeMeta = const VerificationMeta(
+    'remindDaysBefore',
+  );
+  @override
+  late final GeneratedColumn<int> remindDaysBefore = GeneratedColumn<int>(
+    'remind_days_before',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(7),
+  );
+  static const VerificationMeta _syncUuidMeta = const VerificationMeta(
+    'syncUuid',
+  );
+  @override
+  late final GeneratedColumn<String> syncUuid = GeneratedColumn<String>(
+    'sync_uuid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMsMeta = const VerificationMeta(
+    'updatedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
+    'updated_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _deletedAtMsMeta = const VerificationMeta(
+    'deletedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> deletedAtMs = GeneratedColumn<int>(
+    'deleted_at_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncDirtyMeta = const VerificationMeta(
+    'syncDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> syncDirty = GeneratedColumn<bool>(
+    'sync_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("sync_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    title,
+    targetDate,
+    category,
+    colorValue,
+    iconCodePoint,
+    notes,
+    remindDaysBefore,
+    syncUuid,
+    updatedAtMs,
+    deletedAtMs,
+    syncDirty,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'countdowns';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Countdown> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('target_date')) {
+      context.handle(
+        _targetDateMeta,
+        targetDate.isAcceptableOrUnknown(data['target_date']!, _targetDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_targetDateMeta);
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    }
+    if (data.containsKey('color_value')) {
+      context.handle(
+        _colorValueMeta,
+        colorValue.isAcceptableOrUnknown(data['color_value']!, _colorValueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_colorValueMeta);
+    }
+    if (data.containsKey('icon_code_point')) {
+      context.handle(
+        _iconCodePointMeta,
+        iconCodePoint.isAcceptableOrUnknown(
+          data['icon_code_point']!,
+          _iconCodePointMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_iconCodePointMeta);
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('remind_days_before')) {
+      context.handle(
+        _remindDaysBeforeMeta,
+        remindDaysBefore.isAcceptableOrUnknown(
+          data['remind_days_before']!,
+          _remindDaysBeforeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sync_uuid')) {
+      context.handle(
+        _syncUuidMeta,
+        syncUuid.isAcceptableOrUnknown(data['sync_uuid']!, _syncUuidMeta),
+      );
+    }
+    if (data.containsKey('updated_at_ms')) {
+      context.handle(
+        _updatedAtMsMeta,
+        updatedAtMs.isAcceptableOrUnknown(
+          data['updated_at_ms']!,
+          _updatedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deleted_at_ms')) {
+      context.handle(
+        _deletedAtMsMeta,
+        deletedAtMs.isAcceptableOrUnknown(
+          data['deleted_at_ms']!,
+          _deletedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sync_dirty')) {
+      context.handle(
+        _syncDirtyMeta,
+        syncDirty.isAcceptableOrUnknown(data['sync_dirty']!, _syncDirtyMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Countdown map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Countdown(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      targetDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target_date'],
+      )!,
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      )!,
+      colorValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}color_value'],
+      )!,
+      iconCodePoint: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}icon_code_point'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+      remindDaysBefore: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}remind_days_before'],
+      )!,
+      syncUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_uuid'],
+      ),
+      updatedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_ms'],
+      )!,
+      deletedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at_ms'],
+      ),
+      syncDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}sync_dirty'],
+      )!,
+    );
+  }
+
+  @override
+  $CountdownsTable createAlias(String alias) {
+    return $CountdownsTable(attachedDatabase, alias);
+  }
+}
+
+class Countdown extends DataClass implements Insertable<Countdown> {
+  final int id;
+  final String title;
+  final String targetDate;
+  final String category;
+  final int colorValue;
+  final int iconCodePoint;
+  final String notes;
+  final int remindDaysBefore;
+  final String? syncUuid;
+  final int updatedAtMs;
+  final int? deletedAtMs;
+  final bool syncDirty;
+  const Countdown({
+    required this.id,
+    required this.title,
+    required this.targetDate,
+    required this.category,
+    required this.colorValue,
+    required this.iconCodePoint,
+    required this.notes,
+    required this.remindDaysBefore,
+    this.syncUuid,
+    required this.updatedAtMs,
+    this.deletedAtMs,
+    required this.syncDirty,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['title'] = Variable<String>(title);
+    map['target_date'] = Variable<String>(targetDate);
+    map['category'] = Variable<String>(category);
+    map['color_value'] = Variable<int>(colorValue);
+    map['icon_code_point'] = Variable<int>(iconCodePoint);
+    map['notes'] = Variable<String>(notes);
+    map['remind_days_before'] = Variable<int>(remindDaysBefore);
+    if (!nullToAbsent || syncUuid != null) {
+      map['sync_uuid'] = Variable<String>(syncUuid);
+    }
+    map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    if (!nullToAbsent || deletedAtMs != null) {
+      map['deleted_at_ms'] = Variable<int>(deletedAtMs);
+    }
+    map['sync_dirty'] = Variable<bool>(syncDirty);
+    return map;
+  }
+
+  CountdownsCompanion toCompanion(bool nullToAbsent) {
+    return CountdownsCompanion(
+      id: Value(id),
+      title: Value(title),
+      targetDate: Value(targetDate),
+      category: Value(category),
+      colorValue: Value(colorValue),
+      iconCodePoint: Value(iconCodePoint),
+      notes: Value(notes),
+      remindDaysBefore: Value(remindDaysBefore),
+      syncUuid: syncUuid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncUuid),
+      updatedAtMs: Value(updatedAtMs),
+      deletedAtMs: deletedAtMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAtMs),
+      syncDirty: Value(syncDirty),
+    );
+  }
+
+  factory Countdown.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Countdown(
+      id: serializer.fromJson<int>(json['id']),
+      title: serializer.fromJson<String>(json['title']),
+      targetDate: serializer.fromJson<String>(json['targetDate']),
+      category: serializer.fromJson<String>(json['category']),
+      colorValue: serializer.fromJson<int>(json['colorValue']),
+      iconCodePoint: serializer.fromJson<int>(json['iconCodePoint']),
+      notes: serializer.fromJson<String>(json['notes']),
+      remindDaysBefore: serializer.fromJson<int>(json['remindDaysBefore']),
+      syncUuid: serializer.fromJson<String?>(json['syncUuid']),
+      updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
+      deletedAtMs: serializer.fromJson<int?>(json['deletedAtMs']),
+      syncDirty: serializer.fromJson<bool>(json['syncDirty']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'title': serializer.toJson<String>(title),
+      'targetDate': serializer.toJson<String>(targetDate),
+      'category': serializer.toJson<String>(category),
+      'colorValue': serializer.toJson<int>(colorValue),
+      'iconCodePoint': serializer.toJson<int>(iconCodePoint),
+      'notes': serializer.toJson<String>(notes),
+      'remindDaysBefore': serializer.toJson<int>(remindDaysBefore),
+      'syncUuid': serializer.toJson<String?>(syncUuid),
+      'updatedAtMs': serializer.toJson<int>(updatedAtMs),
+      'deletedAtMs': serializer.toJson<int?>(deletedAtMs),
+      'syncDirty': serializer.toJson<bool>(syncDirty),
+    };
+  }
+
+  Countdown copyWith({
+    int? id,
+    String? title,
+    String? targetDate,
+    String? category,
+    int? colorValue,
+    int? iconCodePoint,
+    String? notes,
+    int? remindDaysBefore,
+    Value<String?> syncUuid = const Value.absent(),
+    int? updatedAtMs,
+    Value<int?> deletedAtMs = const Value.absent(),
+    bool? syncDirty,
+  }) => Countdown(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    targetDate: targetDate ?? this.targetDate,
+    category: category ?? this.category,
+    colorValue: colorValue ?? this.colorValue,
+    iconCodePoint: iconCodePoint ?? this.iconCodePoint,
+    notes: notes ?? this.notes,
+    remindDaysBefore: remindDaysBefore ?? this.remindDaysBefore,
+    syncUuid: syncUuid.present ? syncUuid.value : this.syncUuid,
+    updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+    deletedAtMs: deletedAtMs.present ? deletedAtMs.value : this.deletedAtMs,
+    syncDirty: syncDirty ?? this.syncDirty,
+  );
+  Countdown copyWithCompanion(CountdownsCompanion data) {
+    return Countdown(
+      id: data.id.present ? data.id.value : this.id,
+      title: data.title.present ? data.title.value : this.title,
+      targetDate: data.targetDate.present
+          ? data.targetDate.value
+          : this.targetDate,
+      category: data.category.present ? data.category.value : this.category,
+      colorValue: data.colorValue.present
+          ? data.colorValue.value
+          : this.colorValue,
+      iconCodePoint: data.iconCodePoint.present
+          ? data.iconCodePoint.value
+          : this.iconCodePoint,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      remindDaysBefore: data.remindDaysBefore.present
+          ? data.remindDaysBefore.value
+          : this.remindDaysBefore,
+      syncUuid: data.syncUuid.present ? data.syncUuid.value : this.syncUuid,
+      updatedAtMs: data.updatedAtMs.present
+          ? data.updatedAtMs.value
+          : this.updatedAtMs,
+      deletedAtMs: data.deletedAtMs.present
+          ? data.deletedAtMs.value
+          : this.deletedAtMs,
+      syncDirty: data.syncDirty.present ? data.syncDirty.value : this.syncDirty,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Countdown(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('targetDate: $targetDate, ')
+          ..write('category: $category, ')
+          ..write('colorValue: $colorValue, ')
+          ..write('iconCodePoint: $iconCodePoint, ')
+          ..write('notes: $notes, ')
+          ..write('remindDaysBefore: $remindDaysBefore, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('deletedAtMs: $deletedAtMs, ')
+          ..write('syncDirty: $syncDirty')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    title,
+    targetDate,
+    category,
+    colorValue,
+    iconCodePoint,
+    notes,
+    remindDaysBefore,
+    syncUuid,
+    updatedAtMs,
+    deletedAtMs,
+    syncDirty,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Countdown &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.targetDate == this.targetDate &&
+          other.category == this.category &&
+          other.colorValue == this.colorValue &&
+          other.iconCodePoint == this.iconCodePoint &&
+          other.notes == this.notes &&
+          other.remindDaysBefore == this.remindDaysBefore &&
+          other.syncUuid == this.syncUuid &&
+          other.updatedAtMs == this.updatedAtMs &&
+          other.deletedAtMs == this.deletedAtMs &&
+          other.syncDirty == this.syncDirty);
+}
+
+class CountdownsCompanion extends UpdateCompanion<Countdown> {
+  final Value<int> id;
+  final Value<String> title;
+  final Value<String> targetDate;
+  final Value<String> category;
+  final Value<int> colorValue;
+  final Value<int> iconCodePoint;
+  final Value<String> notes;
+  final Value<int> remindDaysBefore;
+  final Value<String?> syncUuid;
+  final Value<int> updatedAtMs;
+  final Value<int?> deletedAtMs;
+  final Value<bool> syncDirty;
+  const CountdownsCompanion({
+    this.id = const Value.absent(),
+    this.title = const Value.absent(),
+    this.targetDate = const Value.absent(),
+    this.category = const Value.absent(),
+    this.colorValue = const Value.absent(),
+    this.iconCodePoint = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.remindDaysBefore = const Value.absent(),
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.deletedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
+  });
+  CountdownsCompanion.insert({
+    this.id = const Value.absent(),
+    required String title,
+    required String targetDate,
+    this.category = const Value.absent(),
+    required int colorValue,
+    required int iconCodePoint,
+    this.notes = const Value.absent(),
+    this.remindDaysBefore = const Value.absent(),
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.deletedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
+  }) : title = Value(title),
+       targetDate = Value(targetDate),
+       colorValue = Value(colorValue),
+       iconCodePoint = Value(iconCodePoint);
+  static Insertable<Countdown> custom({
+    Expression<int>? id,
+    Expression<String>? title,
+    Expression<String>? targetDate,
+    Expression<String>? category,
+    Expression<int>? colorValue,
+    Expression<int>? iconCodePoint,
+    Expression<String>? notes,
+    Expression<int>? remindDaysBefore,
+    Expression<String>? syncUuid,
+    Expression<int>? updatedAtMs,
+    Expression<int>? deletedAtMs,
+    Expression<bool>? syncDirty,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (title != null) 'title': title,
+      if (targetDate != null) 'target_date': targetDate,
+      if (category != null) 'category': category,
+      if (colorValue != null) 'color_value': colorValue,
+      if (iconCodePoint != null) 'icon_code_point': iconCodePoint,
+      if (notes != null) 'notes': notes,
+      if (remindDaysBefore != null) 'remind_days_before': remindDaysBefore,
+      if (syncUuid != null) 'sync_uuid': syncUuid,
+      if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
+      if (deletedAtMs != null) 'deleted_at_ms': deletedAtMs,
+      if (syncDirty != null) 'sync_dirty': syncDirty,
+    });
+  }
+
+  CountdownsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? title,
+    Value<String>? targetDate,
+    Value<String>? category,
+    Value<int>? colorValue,
+    Value<int>? iconCodePoint,
+    Value<String>? notes,
+    Value<int>? remindDaysBefore,
+    Value<String?>? syncUuid,
+    Value<int>? updatedAtMs,
+    Value<int?>? deletedAtMs,
+    Value<bool>? syncDirty,
+  }) {
+    return CountdownsCompanion(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      targetDate: targetDate ?? this.targetDate,
+      category: category ?? this.category,
+      colorValue: colorValue ?? this.colorValue,
+      iconCodePoint: iconCodePoint ?? this.iconCodePoint,
+      notes: notes ?? this.notes,
+      remindDaysBefore: remindDaysBefore ?? this.remindDaysBefore,
+      syncUuid: syncUuid ?? this.syncUuid,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      deletedAtMs: deletedAtMs ?? this.deletedAtMs,
+      syncDirty: syncDirty ?? this.syncDirty,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (targetDate.present) {
+      map['target_date'] = Variable<String>(targetDate.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (colorValue.present) {
+      map['color_value'] = Variable<int>(colorValue.value);
+    }
+    if (iconCodePoint.present) {
+      map['icon_code_point'] = Variable<int>(iconCodePoint.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (remindDaysBefore.present) {
+      map['remind_days_before'] = Variable<int>(remindDaysBefore.value);
+    }
+    if (syncUuid.present) {
+      map['sync_uuid'] = Variable<String>(syncUuid.value);
+    }
+    if (updatedAtMs.present) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
+    }
+    if (deletedAtMs.present) {
+      map['deleted_at_ms'] = Variable<int>(deletedAtMs.value);
+    }
+    if (syncDirty.present) {
+      map['sync_dirty'] = Variable<bool>(syncDirty.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CountdownsCompanion(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('targetDate: $targetDate, ')
+          ..write('category: $category, ')
+          ..write('colorValue: $colorValue, ')
+          ..write('iconCodePoint: $iconCodePoint, ')
+          ..write('notes: $notes, ')
+          ..write('remindDaysBefore: $remindDaysBefore, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('deletedAtMs: $deletedAtMs, ')
+          ..write('syncDirty: $syncDirty')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $VaultItemsTable extends VaultItems
+    with TableInfo<$VaultItemsTable, VaultItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $VaultItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _itemTypeMeta = const VerificationMeta(
+    'itemType',
+  );
+  @override
+  late final GeneratedColumn<String> itemType = GeneratedColumn<String>(
+    'item_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _iconCodePointMeta = const VerificationMeta(
+    'iconCodePoint',
+  );
+  @override
+  late final GeneratedColumn<int> iconCodePoint = GeneratedColumn<int>(
+    'icon_code_point',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _encryptedPayloadMeta = const VerificationMeta(
+    'encryptedPayload',
+  );
+  @override
+  late final GeneratedColumn<String> encryptedPayload = GeneratedColumn<String>(
+    'encrypted_payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _expiryDateIsoMeta = const VerificationMeta(
+    'expiryDateIso',
+  );
+  @override
+  late final GeneratedColumn<String> expiryDateIso = GeneratedColumn<String>(
+    'expiry_date_iso',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isExpiringSoonMeta = const VerificationMeta(
+    'isExpiringSoon',
+  );
+  @override
+  late final GeneratedColumn<bool> isExpiringSoon = GeneratedColumn<bool>(
+    'is_expiring_soon',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_expiring_soon" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _hasReminderMeta = const VerificationMeta(
+    'hasReminder',
+  );
+  @override
+  late final GeneratedColumn<bool> hasReminder = GeneratedColumn<bool>(
+    'has_reminder',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("has_reminder" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _isDecoyMeta = const VerificationMeta(
+    'isDecoy',
+  );
+  @override
+  late final GeneratedColumn<bool> isDecoy = GeneratedColumn<bool>(
+    'is_decoy',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_decoy" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _syncUuidMeta = const VerificationMeta(
+    'syncUuid',
+  );
+  @override
+  late final GeneratedColumn<String> syncUuid = GeneratedColumn<String>(
+    'sync_uuid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMsMeta = const VerificationMeta(
+    'updatedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
+    'updated_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _deletedAtMsMeta = const VerificationMeta(
+    'deletedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> deletedAtMs = GeneratedColumn<int>(
+    'deleted_at_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncDirtyMeta = const VerificationMeta(
+    'syncDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> syncDirty = GeneratedColumn<bool>(
+    'sync_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("sync_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    itemType,
+    title,
+    category,
+    iconCodePoint,
+    encryptedPayload,
+    expiryDateIso,
+    isExpiringSoon,
+    hasReminder,
+    isDecoy,
+    syncUuid,
+    updatedAtMs,
+    deletedAtMs,
+    syncDirty,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'vault_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<VaultItem> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('item_type')) {
+      context.handle(
+        _itemTypeMeta,
+        itemType.isAcceptableOrUnknown(data['item_type']!, _itemTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_itemTypeMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryMeta);
+    }
+    if (data.containsKey('icon_code_point')) {
+      context.handle(
+        _iconCodePointMeta,
+        iconCodePoint.isAcceptableOrUnknown(
+          data['icon_code_point']!,
+          _iconCodePointMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_iconCodePointMeta);
+    }
+    if (data.containsKey('encrypted_payload')) {
+      context.handle(
+        _encryptedPayloadMeta,
+        encryptedPayload.isAcceptableOrUnknown(
+          data['encrypted_payload']!,
+          _encryptedPayloadMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_encryptedPayloadMeta);
+    }
+    if (data.containsKey('expiry_date_iso')) {
+      context.handle(
+        _expiryDateIsoMeta,
+        expiryDateIso.isAcceptableOrUnknown(
+          data['expiry_date_iso']!,
+          _expiryDateIsoMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_expiring_soon')) {
+      context.handle(
+        _isExpiringSoonMeta,
+        isExpiringSoon.isAcceptableOrUnknown(
+          data['is_expiring_soon']!,
+          _isExpiringSoonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('has_reminder')) {
+      context.handle(
+        _hasReminderMeta,
+        hasReminder.isAcceptableOrUnknown(
+          data['has_reminder']!,
+          _hasReminderMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_decoy')) {
+      context.handle(
+        _isDecoyMeta,
+        isDecoy.isAcceptableOrUnknown(data['is_decoy']!, _isDecoyMeta),
+      );
+    }
+    if (data.containsKey('sync_uuid')) {
+      context.handle(
+        _syncUuidMeta,
+        syncUuid.isAcceptableOrUnknown(data['sync_uuid']!, _syncUuidMeta),
+      );
+    }
+    if (data.containsKey('updated_at_ms')) {
+      context.handle(
+        _updatedAtMsMeta,
+        updatedAtMs.isAcceptableOrUnknown(
+          data['updated_at_ms']!,
+          _updatedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deleted_at_ms')) {
+      context.handle(
+        _deletedAtMsMeta,
+        deletedAtMs.isAcceptableOrUnknown(
+          data['deleted_at_ms']!,
+          _deletedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sync_dirty')) {
+      context.handle(
+        _syncDirtyMeta,
+        syncDirty.isAcceptableOrUnknown(data['sync_dirty']!, _syncDirtyMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  VaultItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return VaultItem(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      itemType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}item_type'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      )!,
+      iconCodePoint: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}icon_code_point'],
+      )!,
+      encryptedPayload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}encrypted_payload'],
+      )!,
+      expiryDateIso: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}expiry_date_iso'],
+      ),
+      isExpiringSoon: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_expiring_soon'],
+      )!,
+      hasReminder: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}has_reminder'],
+      )!,
+      isDecoy: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_decoy'],
+      )!,
+      syncUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_uuid'],
+      ),
+      updatedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_ms'],
+      )!,
+      deletedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at_ms'],
+      ),
+      syncDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}sync_dirty'],
+      )!,
+    );
+  }
+
+  @override
+  $VaultItemsTable createAlias(String alias) {
+    return $VaultItemsTable(attachedDatabase, alias);
+  }
+}
+
+class VaultItem extends DataClass implements Insertable<VaultItem> {
+  final int id;
+  final String itemType;
+  final String title;
+  final String category;
+  final int iconCodePoint;
+  final String encryptedPayload;
+  final String? expiryDateIso;
+  final bool isExpiringSoon;
+  final bool hasReminder;
+  final bool isDecoy;
+  final String? syncUuid;
+  final int updatedAtMs;
+  final int? deletedAtMs;
+  final bool syncDirty;
+  const VaultItem({
+    required this.id,
+    required this.itemType,
+    required this.title,
+    required this.category,
+    required this.iconCodePoint,
+    required this.encryptedPayload,
+    this.expiryDateIso,
+    required this.isExpiringSoon,
+    required this.hasReminder,
+    required this.isDecoy,
+    this.syncUuid,
+    required this.updatedAtMs,
+    this.deletedAtMs,
+    required this.syncDirty,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['item_type'] = Variable<String>(itemType);
+    map['title'] = Variable<String>(title);
+    map['category'] = Variable<String>(category);
+    map['icon_code_point'] = Variable<int>(iconCodePoint);
+    map['encrypted_payload'] = Variable<String>(encryptedPayload);
+    if (!nullToAbsent || expiryDateIso != null) {
+      map['expiry_date_iso'] = Variable<String>(expiryDateIso);
+    }
+    map['is_expiring_soon'] = Variable<bool>(isExpiringSoon);
+    map['has_reminder'] = Variable<bool>(hasReminder);
+    map['is_decoy'] = Variable<bool>(isDecoy);
+    if (!nullToAbsent || syncUuid != null) {
+      map['sync_uuid'] = Variable<String>(syncUuid);
+    }
+    map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    if (!nullToAbsent || deletedAtMs != null) {
+      map['deleted_at_ms'] = Variable<int>(deletedAtMs);
+    }
+    map['sync_dirty'] = Variable<bool>(syncDirty);
+    return map;
+  }
+
+  VaultItemsCompanion toCompanion(bool nullToAbsent) {
+    return VaultItemsCompanion(
+      id: Value(id),
+      itemType: Value(itemType),
+      title: Value(title),
+      category: Value(category),
+      iconCodePoint: Value(iconCodePoint),
+      encryptedPayload: Value(encryptedPayload),
+      expiryDateIso: expiryDateIso == null && nullToAbsent
+          ? const Value.absent()
+          : Value(expiryDateIso),
+      isExpiringSoon: Value(isExpiringSoon),
+      hasReminder: Value(hasReminder),
+      isDecoy: Value(isDecoy),
+      syncUuid: syncUuid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncUuid),
+      updatedAtMs: Value(updatedAtMs),
+      deletedAtMs: deletedAtMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAtMs),
+      syncDirty: Value(syncDirty),
+    );
+  }
+
+  factory VaultItem.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return VaultItem(
+      id: serializer.fromJson<int>(json['id']),
+      itemType: serializer.fromJson<String>(json['itemType']),
+      title: serializer.fromJson<String>(json['title']),
+      category: serializer.fromJson<String>(json['category']),
+      iconCodePoint: serializer.fromJson<int>(json['iconCodePoint']),
+      encryptedPayload: serializer.fromJson<String>(json['encryptedPayload']),
+      expiryDateIso: serializer.fromJson<String?>(json['expiryDateIso']),
+      isExpiringSoon: serializer.fromJson<bool>(json['isExpiringSoon']),
+      hasReminder: serializer.fromJson<bool>(json['hasReminder']),
+      isDecoy: serializer.fromJson<bool>(json['isDecoy']),
+      syncUuid: serializer.fromJson<String?>(json['syncUuid']),
+      updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
+      deletedAtMs: serializer.fromJson<int?>(json['deletedAtMs']),
+      syncDirty: serializer.fromJson<bool>(json['syncDirty']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'itemType': serializer.toJson<String>(itemType),
+      'title': serializer.toJson<String>(title),
+      'category': serializer.toJson<String>(category),
+      'iconCodePoint': serializer.toJson<int>(iconCodePoint),
+      'encryptedPayload': serializer.toJson<String>(encryptedPayload),
+      'expiryDateIso': serializer.toJson<String?>(expiryDateIso),
+      'isExpiringSoon': serializer.toJson<bool>(isExpiringSoon),
+      'hasReminder': serializer.toJson<bool>(hasReminder),
+      'isDecoy': serializer.toJson<bool>(isDecoy),
+      'syncUuid': serializer.toJson<String?>(syncUuid),
+      'updatedAtMs': serializer.toJson<int>(updatedAtMs),
+      'deletedAtMs': serializer.toJson<int?>(deletedAtMs),
+      'syncDirty': serializer.toJson<bool>(syncDirty),
+    };
+  }
+
+  VaultItem copyWith({
+    int? id,
+    String? itemType,
+    String? title,
+    String? category,
+    int? iconCodePoint,
+    String? encryptedPayload,
+    Value<String?> expiryDateIso = const Value.absent(),
+    bool? isExpiringSoon,
+    bool? hasReminder,
+    bool? isDecoy,
+    Value<String?> syncUuid = const Value.absent(),
+    int? updatedAtMs,
+    Value<int?> deletedAtMs = const Value.absent(),
+    bool? syncDirty,
+  }) => VaultItem(
+    id: id ?? this.id,
+    itemType: itemType ?? this.itemType,
+    title: title ?? this.title,
+    category: category ?? this.category,
+    iconCodePoint: iconCodePoint ?? this.iconCodePoint,
+    encryptedPayload: encryptedPayload ?? this.encryptedPayload,
+    expiryDateIso: expiryDateIso.present
+        ? expiryDateIso.value
+        : this.expiryDateIso,
+    isExpiringSoon: isExpiringSoon ?? this.isExpiringSoon,
+    hasReminder: hasReminder ?? this.hasReminder,
+    isDecoy: isDecoy ?? this.isDecoy,
+    syncUuid: syncUuid.present ? syncUuid.value : this.syncUuid,
+    updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+    deletedAtMs: deletedAtMs.present ? deletedAtMs.value : this.deletedAtMs,
+    syncDirty: syncDirty ?? this.syncDirty,
+  );
+  VaultItem copyWithCompanion(VaultItemsCompanion data) {
+    return VaultItem(
+      id: data.id.present ? data.id.value : this.id,
+      itemType: data.itemType.present ? data.itemType.value : this.itemType,
+      title: data.title.present ? data.title.value : this.title,
+      category: data.category.present ? data.category.value : this.category,
+      iconCodePoint: data.iconCodePoint.present
+          ? data.iconCodePoint.value
+          : this.iconCodePoint,
+      encryptedPayload: data.encryptedPayload.present
+          ? data.encryptedPayload.value
+          : this.encryptedPayload,
+      expiryDateIso: data.expiryDateIso.present
+          ? data.expiryDateIso.value
+          : this.expiryDateIso,
+      isExpiringSoon: data.isExpiringSoon.present
+          ? data.isExpiringSoon.value
+          : this.isExpiringSoon,
+      hasReminder: data.hasReminder.present
+          ? data.hasReminder.value
+          : this.hasReminder,
+      isDecoy: data.isDecoy.present ? data.isDecoy.value : this.isDecoy,
+      syncUuid: data.syncUuid.present ? data.syncUuid.value : this.syncUuid,
+      updatedAtMs: data.updatedAtMs.present
+          ? data.updatedAtMs.value
+          : this.updatedAtMs,
+      deletedAtMs: data.deletedAtMs.present
+          ? data.deletedAtMs.value
+          : this.deletedAtMs,
+      syncDirty: data.syncDirty.present ? data.syncDirty.value : this.syncDirty,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VaultItem(')
+          ..write('id: $id, ')
+          ..write('itemType: $itemType, ')
+          ..write('title: $title, ')
+          ..write('category: $category, ')
+          ..write('iconCodePoint: $iconCodePoint, ')
+          ..write('encryptedPayload: $encryptedPayload, ')
+          ..write('expiryDateIso: $expiryDateIso, ')
+          ..write('isExpiringSoon: $isExpiringSoon, ')
+          ..write('hasReminder: $hasReminder, ')
+          ..write('isDecoy: $isDecoy, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('deletedAtMs: $deletedAtMs, ')
+          ..write('syncDirty: $syncDirty')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    itemType,
+    title,
+    category,
+    iconCodePoint,
+    encryptedPayload,
+    expiryDateIso,
+    isExpiringSoon,
+    hasReminder,
+    isDecoy,
+    syncUuid,
+    updatedAtMs,
+    deletedAtMs,
+    syncDirty,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is VaultItem &&
+          other.id == this.id &&
+          other.itemType == this.itemType &&
+          other.title == this.title &&
+          other.category == this.category &&
+          other.iconCodePoint == this.iconCodePoint &&
+          other.encryptedPayload == this.encryptedPayload &&
+          other.expiryDateIso == this.expiryDateIso &&
+          other.isExpiringSoon == this.isExpiringSoon &&
+          other.hasReminder == this.hasReminder &&
+          other.isDecoy == this.isDecoy &&
+          other.syncUuid == this.syncUuid &&
+          other.updatedAtMs == this.updatedAtMs &&
+          other.deletedAtMs == this.deletedAtMs &&
+          other.syncDirty == this.syncDirty);
+}
+
+class VaultItemsCompanion extends UpdateCompanion<VaultItem> {
+  final Value<int> id;
+  final Value<String> itemType;
+  final Value<String> title;
+  final Value<String> category;
+  final Value<int> iconCodePoint;
+  final Value<String> encryptedPayload;
+  final Value<String?> expiryDateIso;
+  final Value<bool> isExpiringSoon;
+  final Value<bool> hasReminder;
+  final Value<bool> isDecoy;
+  final Value<String?> syncUuid;
+  final Value<int> updatedAtMs;
+  final Value<int?> deletedAtMs;
+  final Value<bool> syncDirty;
+  const VaultItemsCompanion({
+    this.id = const Value.absent(),
+    this.itemType = const Value.absent(),
+    this.title = const Value.absent(),
+    this.category = const Value.absent(),
+    this.iconCodePoint = const Value.absent(),
+    this.encryptedPayload = const Value.absent(),
+    this.expiryDateIso = const Value.absent(),
+    this.isExpiringSoon = const Value.absent(),
+    this.hasReminder = const Value.absent(),
+    this.isDecoy = const Value.absent(),
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.deletedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
+  });
+  VaultItemsCompanion.insert({
+    this.id = const Value.absent(),
+    required String itemType,
+    required String title,
+    required String category,
+    required int iconCodePoint,
+    required String encryptedPayload,
+    this.expiryDateIso = const Value.absent(),
+    this.isExpiringSoon = const Value.absent(),
+    this.hasReminder = const Value.absent(),
+    this.isDecoy = const Value.absent(),
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.deletedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
+  }) : itemType = Value(itemType),
+       title = Value(title),
+       category = Value(category),
+       iconCodePoint = Value(iconCodePoint),
+       encryptedPayload = Value(encryptedPayload);
+  static Insertable<VaultItem> custom({
+    Expression<int>? id,
+    Expression<String>? itemType,
+    Expression<String>? title,
+    Expression<String>? category,
+    Expression<int>? iconCodePoint,
+    Expression<String>? encryptedPayload,
+    Expression<String>? expiryDateIso,
+    Expression<bool>? isExpiringSoon,
+    Expression<bool>? hasReminder,
+    Expression<bool>? isDecoy,
+    Expression<String>? syncUuid,
+    Expression<int>? updatedAtMs,
+    Expression<int>? deletedAtMs,
+    Expression<bool>? syncDirty,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (itemType != null) 'item_type': itemType,
+      if (title != null) 'title': title,
+      if (category != null) 'category': category,
+      if (iconCodePoint != null) 'icon_code_point': iconCodePoint,
+      if (encryptedPayload != null) 'encrypted_payload': encryptedPayload,
+      if (expiryDateIso != null) 'expiry_date_iso': expiryDateIso,
+      if (isExpiringSoon != null) 'is_expiring_soon': isExpiringSoon,
+      if (hasReminder != null) 'has_reminder': hasReminder,
+      if (isDecoy != null) 'is_decoy': isDecoy,
+      if (syncUuid != null) 'sync_uuid': syncUuid,
+      if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
+      if (deletedAtMs != null) 'deleted_at_ms': deletedAtMs,
+      if (syncDirty != null) 'sync_dirty': syncDirty,
+    });
+  }
+
+  VaultItemsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? itemType,
+    Value<String>? title,
+    Value<String>? category,
+    Value<int>? iconCodePoint,
+    Value<String>? encryptedPayload,
+    Value<String?>? expiryDateIso,
+    Value<bool>? isExpiringSoon,
+    Value<bool>? hasReminder,
+    Value<bool>? isDecoy,
+    Value<String?>? syncUuid,
+    Value<int>? updatedAtMs,
+    Value<int?>? deletedAtMs,
+    Value<bool>? syncDirty,
+  }) {
+    return VaultItemsCompanion(
+      id: id ?? this.id,
+      itemType: itemType ?? this.itemType,
+      title: title ?? this.title,
+      category: category ?? this.category,
+      iconCodePoint: iconCodePoint ?? this.iconCodePoint,
+      encryptedPayload: encryptedPayload ?? this.encryptedPayload,
+      expiryDateIso: expiryDateIso ?? this.expiryDateIso,
+      isExpiringSoon: isExpiringSoon ?? this.isExpiringSoon,
+      hasReminder: hasReminder ?? this.hasReminder,
+      isDecoy: isDecoy ?? this.isDecoy,
+      syncUuid: syncUuid ?? this.syncUuid,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      deletedAtMs: deletedAtMs ?? this.deletedAtMs,
+      syncDirty: syncDirty ?? this.syncDirty,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (itemType.present) {
+      map['item_type'] = Variable<String>(itemType.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (iconCodePoint.present) {
+      map['icon_code_point'] = Variable<int>(iconCodePoint.value);
+    }
+    if (encryptedPayload.present) {
+      map['encrypted_payload'] = Variable<String>(encryptedPayload.value);
+    }
+    if (expiryDateIso.present) {
+      map['expiry_date_iso'] = Variable<String>(expiryDateIso.value);
+    }
+    if (isExpiringSoon.present) {
+      map['is_expiring_soon'] = Variable<bool>(isExpiringSoon.value);
+    }
+    if (hasReminder.present) {
+      map['has_reminder'] = Variable<bool>(hasReminder.value);
+    }
+    if (isDecoy.present) {
+      map['is_decoy'] = Variable<bool>(isDecoy.value);
+    }
+    if (syncUuid.present) {
+      map['sync_uuid'] = Variable<String>(syncUuid.value);
+    }
+    if (updatedAtMs.present) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
+    }
+    if (deletedAtMs.present) {
+      map['deleted_at_ms'] = Variable<int>(deletedAtMs.value);
+    }
+    if (syncDirty.present) {
+      map['sync_dirty'] = Variable<bool>(syncDirty.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VaultItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('itemType: $itemType, ')
+          ..write('title: $title, ')
+          ..write('category: $category, ')
+          ..write('iconCodePoint: $iconCodePoint, ')
+          ..write('encryptedPayload: $encryptedPayload, ')
+          ..write('expiryDateIso: $expiryDateIso, ')
+          ..write('isExpiringSoon: $isExpiringSoon, ')
+          ..write('hasReminder: $hasReminder, ')
+          ..write('isDecoy: $isDecoy, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('deletedAtMs: $deletedAtMs, ')
+          ..write('syncDirty: $syncDirty')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $VaultAttachmentsTable extends VaultAttachments
+    with TableInfo<$VaultAttachmentsTable, VaultAttachment> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $VaultAttachmentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _vaultItemIdMeta = const VerificationMeta(
+    'vaultItemId',
+  );
+  @override
+  late final GeneratedColumn<int> vaultItemId = GeneratedColumn<int>(
+    'vault_item_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _transactionIdMeta = const VerificationMeta(
+    'transactionId',
+  );
+  @override
+  late final GeneratedColumn<int> transactionId = GeneratedColumn<int>(
+    'transaction_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fileNameMeta = const VerificationMeta(
+    'fileName',
+  );
+  @override
+  late final GeneratedColumn<String> fileName = GeneratedColumn<String>(
+    'file_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mimeTypeMeta = const VerificationMeta(
+    'mimeType',
+  );
+  @override
+  late final GeneratedColumn<String> mimeType = GeneratedColumn<String>(
+    'mime_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _byteSizeMeta = const VerificationMeta(
+    'byteSize',
+  );
+  @override
+  late final GeneratedColumn<int> byteSize = GeneratedColumn<int>(
+    'byte_size',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _localEncPathMeta = const VerificationMeta(
+    'localEncPath',
+  );
+  @override
+  late final GeneratedColumn<String> localEncPath = GeneratedColumn<String>(
+    'local_enc_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _blobUuidMeta = const VerificationMeta(
+    'blobUuid',
+  );
+  @override
+  late final GeneratedColumn<String> blobUuid = GeneratedColumn<String>(
+    'blob_uuid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _ivBase64Meta = const VerificationMeta(
+    'ivBase64',
+  );
+  @override
+  late final GeneratedColumn<String> ivBase64 = GeneratedColumn<String>(
+    'iv_base64',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _authTagBase64Meta = const VerificationMeta(
+    'authTagBase64',
+  );
+  @override
+  late final GeneratedColumn<String> authTagBase64 = GeneratedColumn<String>(
+    'auth_tag_base64',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _syncUuidMeta = const VerificationMeta(
+    'syncUuid',
+  );
+  @override
+  late final GeneratedColumn<String> syncUuid = GeneratedColumn<String>(
+    'sync_uuid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMsMeta = const VerificationMeta(
+    'updatedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
+    'updated_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _deletedAtMsMeta = const VerificationMeta(
+    'deletedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> deletedAtMs = GeneratedColumn<int>(
+    'deleted_at_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncDirtyMeta = const VerificationMeta(
+    'syncDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> syncDirty = GeneratedColumn<bool>(
+    'sync_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("sync_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    vaultItemId,
+    transactionId,
+    fileName,
+    mimeType,
+    byteSize,
+    localEncPath,
+    blobUuid,
+    ivBase64,
+    authTagBase64,
+    syncUuid,
+    updatedAtMs,
+    deletedAtMs,
+    syncDirty,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'vault_attachments';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<VaultAttachment> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('vault_item_id')) {
+      context.handle(
+        _vaultItemIdMeta,
+        vaultItemId.isAcceptableOrUnknown(
+          data['vault_item_id']!,
+          _vaultItemIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('transaction_id')) {
+      context.handle(
+        _transactionIdMeta,
+        transactionId.isAcceptableOrUnknown(
+          data['transaction_id']!,
+          _transactionIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('file_name')) {
+      context.handle(
+        _fileNameMeta,
+        fileName.isAcceptableOrUnknown(data['file_name']!, _fileNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileNameMeta);
+    }
+    if (data.containsKey('mime_type')) {
+      context.handle(
+        _mimeTypeMeta,
+        mimeType.isAcceptableOrUnknown(data['mime_type']!, _mimeTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mimeTypeMeta);
+    }
+    if (data.containsKey('byte_size')) {
+      context.handle(
+        _byteSizeMeta,
+        byteSize.isAcceptableOrUnknown(data['byte_size']!, _byteSizeMeta),
+      );
+    }
+    if (data.containsKey('local_enc_path')) {
+      context.handle(
+        _localEncPathMeta,
+        localEncPath.isAcceptableOrUnknown(
+          data['local_enc_path']!,
+          _localEncPathMeta,
+        ),
+      );
+    }
+    if (data.containsKey('blob_uuid')) {
+      context.handle(
+        _blobUuidMeta,
+        blobUuid.isAcceptableOrUnknown(data['blob_uuid']!, _blobUuidMeta),
+      );
+    }
+    if (data.containsKey('iv_base64')) {
+      context.handle(
+        _ivBase64Meta,
+        ivBase64.isAcceptableOrUnknown(data['iv_base64']!, _ivBase64Meta),
+      );
+    } else if (isInserting) {
+      context.missing(_ivBase64Meta);
+    }
+    if (data.containsKey('auth_tag_base64')) {
+      context.handle(
+        _authTagBase64Meta,
+        authTagBase64.isAcceptableOrUnknown(
+          data['auth_tag_base64']!,
+          _authTagBase64Meta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_authTagBase64Meta);
+    }
+    if (data.containsKey('sync_uuid')) {
+      context.handle(
+        _syncUuidMeta,
+        syncUuid.isAcceptableOrUnknown(data['sync_uuid']!, _syncUuidMeta),
+      );
+    }
+    if (data.containsKey('updated_at_ms')) {
+      context.handle(
+        _updatedAtMsMeta,
+        updatedAtMs.isAcceptableOrUnknown(
+          data['updated_at_ms']!,
+          _updatedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deleted_at_ms')) {
+      context.handle(
+        _deletedAtMsMeta,
+        deletedAtMs.isAcceptableOrUnknown(
+          data['deleted_at_ms']!,
+          _deletedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sync_dirty')) {
+      context.handle(
+        _syncDirtyMeta,
+        syncDirty.isAcceptableOrUnknown(data['sync_dirty']!, _syncDirtyMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  VaultAttachment map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return VaultAttachment(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      vaultItemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}vault_item_id'],
+      ),
+      transactionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}transaction_id'],
+      ),
+      fileName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_name'],
+      )!,
+      mimeType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mime_type'],
+      )!,
+      byteSize: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}byte_size'],
+      )!,
+      localEncPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_enc_path'],
+      ),
+      blobUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}blob_uuid'],
+      ),
+      ivBase64: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}iv_base64'],
+      )!,
+      authTagBase64: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}auth_tag_base64'],
+      )!,
+      syncUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_uuid'],
+      ),
+      updatedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_ms'],
+      )!,
+      deletedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at_ms'],
+      ),
+      syncDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}sync_dirty'],
+      )!,
+    );
+  }
+
+  @override
+  $VaultAttachmentsTable createAlias(String alias) {
+    return $VaultAttachmentsTable(attachedDatabase, alias);
+  }
+}
+
+class VaultAttachment extends DataClass implements Insertable<VaultAttachment> {
+  final int id;
+  final int? vaultItemId;
+  final int? transactionId;
+  final String fileName;
+  final String mimeType;
+  final int byteSize;
+  final String? localEncPath;
+  final String? blobUuid;
+  final String ivBase64;
+  final String authTagBase64;
+  final String? syncUuid;
+  final int updatedAtMs;
+  final int? deletedAtMs;
+  final bool syncDirty;
+  const VaultAttachment({
+    required this.id,
+    this.vaultItemId,
+    this.transactionId,
+    required this.fileName,
+    required this.mimeType,
+    required this.byteSize,
+    this.localEncPath,
+    this.blobUuid,
+    required this.ivBase64,
+    required this.authTagBase64,
+    this.syncUuid,
+    required this.updatedAtMs,
+    this.deletedAtMs,
+    required this.syncDirty,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || vaultItemId != null) {
+      map['vault_item_id'] = Variable<int>(vaultItemId);
+    }
+    if (!nullToAbsent || transactionId != null) {
+      map['transaction_id'] = Variable<int>(transactionId);
+    }
+    map['file_name'] = Variable<String>(fileName);
+    map['mime_type'] = Variable<String>(mimeType);
+    map['byte_size'] = Variable<int>(byteSize);
+    if (!nullToAbsent || localEncPath != null) {
+      map['local_enc_path'] = Variable<String>(localEncPath);
+    }
+    if (!nullToAbsent || blobUuid != null) {
+      map['blob_uuid'] = Variable<String>(blobUuid);
+    }
+    map['iv_base64'] = Variable<String>(ivBase64);
+    map['auth_tag_base64'] = Variable<String>(authTagBase64);
+    if (!nullToAbsent || syncUuid != null) {
+      map['sync_uuid'] = Variable<String>(syncUuid);
+    }
+    map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    if (!nullToAbsent || deletedAtMs != null) {
+      map['deleted_at_ms'] = Variable<int>(deletedAtMs);
+    }
+    map['sync_dirty'] = Variable<bool>(syncDirty);
+    return map;
+  }
+
+  VaultAttachmentsCompanion toCompanion(bool nullToAbsent) {
+    return VaultAttachmentsCompanion(
+      id: Value(id),
+      vaultItemId: vaultItemId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(vaultItemId),
+      transactionId: transactionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(transactionId),
+      fileName: Value(fileName),
+      mimeType: Value(mimeType),
+      byteSize: Value(byteSize),
+      localEncPath: localEncPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(localEncPath),
+      blobUuid: blobUuid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(blobUuid),
+      ivBase64: Value(ivBase64),
+      authTagBase64: Value(authTagBase64),
+      syncUuid: syncUuid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncUuid),
+      updatedAtMs: Value(updatedAtMs),
+      deletedAtMs: deletedAtMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAtMs),
+      syncDirty: Value(syncDirty),
+    );
+  }
+
+  factory VaultAttachment.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return VaultAttachment(
+      id: serializer.fromJson<int>(json['id']),
+      vaultItemId: serializer.fromJson<int?>(json['vaultItemId']),
+      transactionId: serializer.fromJson<int?>(json['transactionId']),
+      fileName: serializer.fromJson<String>(json['fileName']),
+      mimeType: serializer.fromJson<String>(json['mimeType']),
+      byteSize: serializer.fromJson<int>(json['byteSize']),
+      localEncPath: serializer.fromJson<String?>(json['localEncPath']),
+      blobUuid: serializer.fromJson<String?>(json['blobUuid']),
+      ivBase64: serializer.fromJson<String>(json['ivBase64']),
+      authTagBase64: serializer.fromJson<String>(json['authTagBase64']),
+      syncUuid: serializer.fromJson<String?>(json['syncUuid']),
+      updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
+      deletedAtMs: serializer.fromJson<int?>(json['deletedAtMs']),
+      syncDirty: serializer.fromJson<bool>(json['syncDirty']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'vaultItemId': serializer.toJson<int?>(vaultItemId),
+      'transactionId': serializer.toJson<int?>(transactionId),
+      'fileName': serializer.toJson<String>(fileName),
+      'mimeType': serializer.toJson<String>(mimeType),
+      'byteSize': serializer.toJson<int>(byteSize),
+      'localEncPath': serializer.toJson<String?>(localEncPath),
+      'blobUuid': serializer.toJson<String?>(blobUuid),
+      'ivBase64': serializer.toJson<String>(ivBase64),
+      'authTagBase64': serializer.toJson<String>(authTagBase64),
+      'syncUuid': serializer.toJson<String?>(syncUuid),
+      'updatedAtMs': serializer.toJson<int>(updatedAtMs),
+      'deletedAtMs': serializer.toJson<int?>(deletedAtMs),
+      'syncDirty': serializer.toJson<bool>(syncDirty),
+    };
+  }
+
+  VaultAttachment copyWith({
+    int? id,
+    Value<int?> vaultItemId = const Value.absent(),
+    Value<int?> transactionId = const Value.absent(),
+    String? fileName,
+    String? mimeType,
+    int? byteSize,
+    Value<String?> localEncPath = const Value.absent(),
+    Value<String?> blobUuid = const Value.absent(),
+    String? ivBase64,
+    String? authTagBase64,
+    Value<String?> syncUuid = const Value.absent(),
+    int? updatedAtMs,
+    Value<int?> deletedAtMs = const Value.absent(),
+    bool? syncDirty,
+  }) => VaultAttachment(
+    id: id ?? this.id,
+    vaultItemId: vaultItemId.present ? vaultItemId.value : this.vaultItemId,
+    transactionId: transactionId.present
+        ? transactionId.value
+        : this.transactionId,
+    fileName: fileName ?? this.fileName,
+    mimeType: mimeType ?? this.mimeType,
+    byteSize: byteSize ?? this.byteSize,
+    localEncPath: localEncPath.present ? localEncPath.value : this.localEncPath,
+    blobUuid: blobUuid.present ? blobUuid.value : this.blobUuid,
+    ivBase64: ivBase64 ?? this.ivBase64,
+    authTagBase64: authTagBase64 ?? this.authTagBase64,
+    syncUuid: syncUuid.present ? syncUuid.value : this.syncUuid,
+    updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+    deletedAtMs: deletedAtMs.present ? deletedAtMs.value : this.deletedAtMs,
+    syncDirty: syncDirty ?? this.syncDirty,
+  );
+  VaultAttachment copyWithCompanion(VaultAttachmentsCompanion data) {
+    return VaultAttachment(
+      id: data.id.present ? data.id.value : this.id,
+      vaultItemId: data.vaultItemId.present
+          ? data.vaultItemId.value
+          : this.vaultItemId,
+      transactionId: data.transactionId.present
+          ? data.transactionId.value
+          : this.transactionId,
+      fileName: data.fileName.present ? data.fileName.value : this.fileName,
+      mimeType: data.mimeType.present ? data.mimeType.value : this.mimeType,
+      byteSize: data.byteSize.present ? data.byteSize.value : this.byteSize,
+      localEncPath: data.localEncPath.present
+          ? data.localEncPath.value
+          : this.localEncPath,
+      blobUuid: data.blobUuid.present ? data.blobUuid.value : this.blobUuid,
+      ivBase64: data.ivBase64.present ? data.ivBase64.value : this.ivBase64,
+      authTagBase64: data.authTagBase64.present
+          ? data.authTagBase64.value
+          : this.authTagBase64,
+      syncUuid: data.syncUuid.present ? data.syncUuid.value : this.syncUuid,
+      updatedAtMs: data.updatedAtMs.present
+          ? data.updatedAtMs.value
+          : this.updatedAtMs,
+      deletedAtMs: data.deletedAtMs.present
+          ? data.deletedAtMs.value
+          : this.deletedAtMs,
+      syncDirty: data.syncDirty.present ? data.syncDirty.value : this.syncDirty,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VaultAttachment(')
+          ..write('id: $id, ')
+          ..write('vaultItemId: $vaultItemId, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('fileName: $fileName, ')
+          ..write('mimeType: $mimeType, ')
+          ..write('byteSize: $byteSize, ')
+          ..write('localEncPath: $localEncPath, ')
+          ..write('blobUuid: $blobUuid, ')
+          ..write('ivBase64: $ivBase64, ')
+          ..write('authTagBase64: $authTagBase64, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('deletedAtMs: $deletedAtMs, ')
+          ..write('syncDirty: $syncDirty')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    vaultItemId,
+    transactionId,
+    fileName,
+    mimeType,
+    byteSize,
+    localEncPath,
+    blobUuid,
+    ivBase64,
+    authTagBase64,
+    syncUuid,
+    updatedAtMs,
+    deletedAtMs,
+    syncDirty,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is VaultAttachment &&
+          other.id == this.id &&
+          other.vaultItemId == this.vaultItemId &&
+          other.transactionId == this.transactionId &&
+          other.fileName == this.fileName &&
+          other.mimeType == this.mimeType &&
+          other.byteSize == this.byteSize &&
+          other.localEncPath == this.localEncPath &&
+          other.blobUuid == this.blobUuid &&
+          other.ivBase64 == this.ivBase64 &&
+          other.authTagBase64 == this.authTagBase64 &&
+          other.syncUuid == this.syncUuid &&
+          other.updatedAtMs == this.updatedAtMs &&
+          other.deletedAtMs == this.deletedAtMs &&
+          other.syncDirty == this.syncDirty);
+}
+
+class VaultAttachmentsCompanion extends UpdateCompanion<VaultAttachment> {
+  final Value<int> id;
+  final Value<int?> vaultItemId;
+  final Value<int?> transactionId;
+  final Value<String> fileName;
+  final Value<String> mimeType;
+  final Value<int> byteSize;
+  final Value<String?> localEncPath;
+  final Value<String?> blobUuid;
+  final Value<String> ivBase64;
+  final Value<String> authTagBase64;
+  final Value<String?> syncUuid;
+  final Value<int> updatedAtMs;
+  final Value<int?> deletedAtMs;
+  final Value<bool> syncDirty;
+  const VaultAttachmentsCompanion({
+    this.id = const Value.absent(),
+    this.vaultItemId = const Value.absent(),
+    this.transactionId = const Value.absent(),
+    this.fileName = const Value.absent(),
+    this.mimeType = const Value.absent(),
+    this.byteSize = const Value.absent(),
+    this.localEncPath = const Value.absent(),
+    this.blobUuid = const Value.absent(),
+    this.ivBase64 = const Value.absent(),
+    this.authTagBase64 = const Value.absent(),
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.deletedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
+  });
+  VaultAttachmentsCompanion.insert({
+    this.id = const Value.absent(),
+    this.vaultItemId = const Value.absent(),
+    this.transactionId = const Value.absent(),
+    required String fileName,
+    required String mimeType,
+    this.byteSize = const Value.absent(),
+    this.localEncPath = const Value.absent(),
+    this.blobUuid = const Value.absent(),
+    required String ivBase64,
+    required String authTagBase64,
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.deletedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
+  }) : fileName = Value(fileName),
+       mimeType = Value(mimeType),
+       ivBase64 = Value(ivBase64),
+       authTagBase64 = Value(authTagBase64);
+  static Insertable<VaultAttachment> custom({
+    Expression<int>? id,
+    Expression<int>? vaultItemId,
+    Expression<int>? transactionId,
+    Expression<String>? fileName,
+    Expression<String>? mimeType,
+    Expression<int>? byteSize,
+    Expression<String>? localEncPath,
+    Expression<String>? blobUuid,
+    Expression<String>? ivBase64,
+    Expression<String>? authTagBase64,
+    Expression<String>? syncUuid,
+    Expression<int>? updatedAtMs,
+    Expression<int>? deletedAtMs,
+    Expression<bool>? syncDirty,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (vaultItemId != null) 'vault_item_id': vaultItemId,
+      if (transactionId != null) 'transaction_id': transactionId,
+      if (fileName != null) 'file_name': fileName,
+      if (mimeType != null) 'mime_type': mimeType,
+      if (byteSize != null) 'byte_size': byteSize,
+      if (localEncPath != null) 'local_enc_path': localEncPath,
+      if (blobUuid != null) 'blob_uuid': blobUuid,
+      if (ivBase64 != null) 'iv_base64': ivBase64,
+      if (authTagBase64 != null) 'auth_tag_base64': authTagBase64,
+      if (syncUuid != null) 'sync_uuid': syncUuid,
+      if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
+      if (deletedAtMs != null) 'deleted_at_ms': deletedAtMs,
+      if (syncDirty != null) 'sync_dirty': syncDirty,
+    });
+  }
+
+  VaultAttachmentsCompanion copyWith({
+    Value<int>? id,
+    Value<int?>? vaultItemId,
+    Value<int?>? transactionId,
+    Value<String>? fileName,
+    Value<String>? mimeType,
+    Value<int>? byteSize,
+    Value<String?>? localEncPath,
+    Value<String?>? blobUuid,
+    Value<String>? ivBase64,
+    Value<String>? authTagBase64,
+    Value<String?>? syncUuid,
+    Value<int>? updatedAtMs,
+    Value<int?>? deletedAtMs,
+    Value<bool>? syncDirty,
+  }) {
+    return VaultAttachmentsCompanion(
+      id: id ?? this.id,
+      vaultItemId: vaultItemId ?? this.vaultItemId,
+      transactionId: transactionId ?? this.transactionId,
+      fileName: fileName ?? this.fileName,
+      mimeType: mimeType ?? this.mimeType,
+      byteSize: byteSize ?? this.byteSize,
+      localEncPath: localEncPath ?? this.localEncPath,
+      blobUuid: blobUuid ?? this.blobUuid,
+      ivBase64: ivBase64 ?? this.ivBase64,
+      authTagBase64: authTagBase64 ?? this.authTagBase64,
+      syncUuid: syncUuid ?? this.syncUuid,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      deletedAtMs: deletedAtMs ?? this.deletedAtMs,
+      syncDirty: syncDirty ?? this.syncDirty,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (vaultItemId.present) {
+      map['vault_item_id'] = Variable<int>(vaultItemId.value);
+    }
+    if (transactionId.present) {
+      map['transaction_id'] = Variable<int>(transactionId.value);
+    }
+    if (fileName.present) {
+      map['file_name'] = Variable<String>(fileName.value);
+    }
+    if (mimeType.present) {
+      map['mime_type'] = Variable<String>(mimeType.value);
+    }
+    if (byteSize.present) {
+      map['byte_size'] = Variable<int>(byteSize.value);
+    }
+    if (localEncPath.present) {
+      map['local_enc_path'] = Variable<String>(localEncPath.value);
+    }
+    if (blobUuid.present) {
+      map['blob_uuid'] = Variable<String>(blobUuid.value);
+    }
+    if (ivBase64.present) {
+      map['iv_base64'] = Variable<String>(ivBase64.value);
+    }
+    if (authTagBase64.present) {
+      map['auth_tag_base64'] = Variable<String>(authTagBase64.value);
+    }
+    if (syncUuid.present) {
+      map['sync_uuid'] = Variable<String>(syncUuid.value);
+    }
+    if (updatedAtMs.present) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
+    }
+    if (deletedAtMs.present) {
+      map['deleted_at_ms'] = Variable<int>(deletedAtMs.value);
+    }
+    if (syncDirty.present) {
+      map['sync_dirty'] = Variable<bool>(syncDirty.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VaultAttachmentsCompanion(')
+          ..write('id: $id, ')
+          ..write('vaultItemId: $vaultItemId, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('fileName: $fileName, ')
+          ..write('mimeType: $mimeType, ')
+          ..write('byteSize: $byteSize, ')
+          ..write('localEncPath: $localEncPath, ')
+          ..write('blobUuid: $blobUuid, ')
+          ..write('ivBase64: $ivBase64, ')
+          ..write('authTagBase64: $authTagBase64, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('deletedAtMs: $deletedAtMs, ')
+          ..write('syncDirty: $syncDirty')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SyncOutboxTable extends SyncOutbox
+    with TableInfo<$SyncOutboxTable, SyncOutboxData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncOutboxTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _entityTypeMeta = const VerificationMeta(
+    'entityType',
+  );
+  @override
+  late final GeneratedColumn<String> entityType = GeneratedColumn<String>(
+    'entity_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entityUuidMeta = const VerificationMeta(
+    'entityUuid',
+  );
+  @override
+  late final GeneratedColumn<String> entityUuid = GeneratedColumn<String>(
+    'entity_uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _operationMeta = const VerificationMeta(
+    'operation',
+  );
+  @override
+  late final GeneratedColumn<String> operation = GeneratedColumn<String>(
+    'operation',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadJsonMeta = const VerificationMeta(
+    'payloadJson',
+  );
+  @override
+  late final GeneratedColumn<String> payloadJson = GeneratedColumn<String>(
+    'payload_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hlcTimestampMeta = const VerificationMeta(
+    'hlcTimestamp',
+  );
+  @override
+  late final GeneratedColumn<String> hlcTimestamp = GeneratedColumn<String>(
+    'hlc_timestamp',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMsMeta = const VerificationMeta(
+    'createdAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> createdAtMs = GeneratedColumn<int>(
+    'created_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _attemptsMeta = const VerificationMeta(
+    'attempts',
+  );
+  @override
+  late final GeneratedColumn<int> attempts = GeneratedColumn<int>(
+    'attempts',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    entityType,
+    entityUuid,
+    operation,
+    payloadJson,
+    hlcTimestamp,
+    createdAtMs,
+    attempts,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_outbox';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncOutboxData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('entity_type')) {
+      context.handle(
+        _entityTypeMeta,
+        entityType.isAcceptableOrUnknown(data['entity_type']!, _entityTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityTypeMeta);
+    }
+    if (data.containsKey('entity_uuid')) {
+      context.handle(
+        _entityUuidMeta,
+        entityUuid.isAcceptableOrUnknown(data['entity_uuid']!, _entityUuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityUuidMeta);
+    }
+    if (data.containsKey('operation')) {
+      context.handle(
+        _operationMeta,
+        operation.isAcceptableOrUnknown(data['operation']!, _operationMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_operationMeta);
+    }
+    if (data.containsKey('payload_json')) {
+      context.handle(
+        _payloadJsonMeta,
+        payloadJson.isAcceptableOrUnknown(
+          data['payload_json']!,
+          _payloadJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadJsonMeta);
+    }
+    if (data.containsKey('hlc_timestamp')) {
+      context.handle(
+        _hlcTimestampMeta,
+        hlcTimestamp.isAcceptableOrUnknown(
+          data['hlc_timestamp']!,
+          _hlcTimestampMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_hlcTimestampMeta);
+    }
+    if (data.containsKey('created_at_ms')) {
+      context.handle(
+        _createdAtMsMeta,
+        createdAtMs.isAcceptableOrUnknown(
+          data['created_at_ms']!,
+          _createdAtMsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMsMeta);
+    }
+    if (data.containsKey('attempts')) {
+      context.handle(
+        _attemptsMeta,
+        attempts.isAcceptableOrUnknown(data['attempts']!, _attemptsMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SyncOutboxData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncOutboxData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      entityType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity_type'],
+      )!,
+      entityUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity_uuid'],
+      )!,
+      operation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operation'],
+      )!,
+      payloadJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload_json'],
+      )!,
+      hlcTimestamp: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hlc_timestamp'],
+      )!,
+      createdAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at_ms'],
+      )!,
+      attempts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}attempts'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncOutboxTable createAlias(String alias) {
+    return $SyncOutboxTable(attachedDatabase, alias);
+  }
+}
+
+class SyncOutboxData extends DataClass implements Insertable<SyncOutboxData> {
+  final int id;
+  final String entityType;
+  final String entityUuid;
+  final String operation;
+  final String payloadJson;
+  final String hlcTimestamp;
+  final int createdAtMs;
+  final int attempts;
+  const SyncOutboxData({
+    required this.id,
+    required this.entityType,
+    required this.entityUuid,
+    required this.operation,
+    required this.payloadJson,
+    required this.hlcTimestamp,
+    required this.createdAtMs,
+    required this.attempts,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['entity_type'] = Variable<String>(entityType);
+    map['entity_uuid'] = Variable<String>(entityUuid);
+    map['operation'] = Variable<String>(operation);
+    map['payload_json'] = Variable<String>(payloadJson);
+    map['hlc_timestamp'] = Variable<String>(hlcTimestamp);
+    map['created_at_ms'] = Variable<int>(createdAtMs);
+    map['attempts'] = Variable<int>(attempts);
+    return map;
+  }
+
+  SyncOutboxCompanion toCompanion(bool nullToAbsent) {
+    return SyncOutboxCompanion(
+      id: Value(id),
+      entityType: Value(entityType),
+      entityUuid: Value(entityUuid),
+      operation: Value(operation),
+      payloadJson: Value(payloadJson),
+      hlcTimestamp: Value(hlcTimestamp),
+      createdAtMs: Value(createdAtMs),
+      attempts: Value(attempts),
+    );
+  }
+
+  factory SyncOutboxData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncOutboxData(
+      id: serializer.fromJson<int>(json['id']),
+      entityType: serializer.fromJson<String>(json['entityType']),
+      entityUuid: serializer.fromJson<String>(json['entityUuid']),
+      operation: serializer.fromJson<String>(json['operation']),
+      payloadJson: serializer.fromJson<String>(json['payloadJson']),
+      hlcTimestamp: serializer.fromJson<String>(json['hlcTimestamp']),
+      createdAtMs: serializer.fromJson<int>(json['createdAtMs']),
+      attempts: serializer.fromJson<int>(json['attempts']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'entityType': serializer.toJson<String>(entityType),
+      'entityUuid': serializer.toJson<String>(entityUuid),
+      'operation': serializer.toJson<String>(operation),
+      'payloadJson': serializer.toJson<String>(payloadJson),
+      'hlcTimestamp': serializer.toJson<String>(hlcTimestamp),
+      'createdAtMs': serializer.toJson<int>(createdAtMs),
+      'attempts': serializer.toJson<int>(attempts),
+    };
+  }
+
+  SyncOutboxData copyWith({
+    int? id,
+    String? entityType,
+    String? entityUuid,
+    String? operation,
+    String? payloadJson,
+    String? hlcTimestamp,
+    int? createdAtMs,
+    int? attempts,
+  }) => SyncOutboxData(
+    id: id ?? this.id,
+    entityType: entityType ?? this.entityType,
+    entityUuid: entityUuid ?? this.entityUuid,
+    operation: operation ?? this.operation,
+    payloadJson: payloadJson ?? this.payloadJson,
+    hlcTimestamp: hlcTimestamp ?? this.hlcTimestamp,
+    createdAtMs: createdAtMs ?? this.createdAtMs,
+    attempts: attempts ?? this.attempts,
+  );
+  SyncOutboxData copyWithCompanion(SyncOutboxCompanion data) {
+    return SyncOutboxData(
+      id: data.id.present ? data.id.value : this.id,
+      entityType: data.entityType.present
+          ? data.entityType.value
+          : this.entityType,
+      entityUuid: data.entityUuid.present
+          ? data.entityUuid.value
+          : this.entityUuid,
+      operation: data.operation.present ? data.operation.value : this.operation,
+      payloadJson: data.payloadJson.present
+          ? data.payloadJson.value
+          : this.payloadJson,
+      hlcTimestamp: data.hlcTimestamp.present
+          ? data.hlcTimestamp.value
+          : this.hlcTimestamp,
+      createdAtMs: data.createdAtMs.present
+          ? data.createdAtMs.value
+          : this.createdAtMs,
+      attempts: data.attempts.present ? data.attempts.value : this.attempts,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncOutboxData(')
+          ..write('id: $id, ')
+          ..write('entityType: $entityType, ')
+          ..write('entityUuid: $entityUuid, ')
+          ..write('operation: $operation, ')
+          ..write('payloadJson: $payloadJson, ')
+          ..write('hlcTimestamp: $hlcTimestamp, ')
+          ..write('createdAtMs: $createdAtMs, ')
+          ..write('attempts: $attempts')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    entityType,
+    entityUuid,
+    operation,
+    payloadJson,
+    hlcTimestamp,
+    createdAtMs,
+    attempts,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncOutboxData &&
+          other.id == this.id &&
+          other.entityType == this.entityType &&
+          other.entityUuid == this.entityUuid &&
+          other.operation == this.operation &&
+          other.payloadJson == this.payloadJson &&
+          other.hlcTimestamp == this.hlcTimestamp &&
+          other.createdAtMs == this.createdAtMs &&
+          other.attempts == this.attempts);
+}
+
+class SyncOutboxCompanion extends UpdateCompanion<SyncOutboxData> {
+  final Value<int> id;
+  final Value<String> entityType;
+  final Value<String> entityUuid;
+  final Value<String> operation;
+  final Value<String> payloadJson;
+  final Value<String> hlcTimestamp;
+  final Value<int> createdAtMs;
+  final Value<int> attempts;
+  const SyncOutboxCompanion({
+    this.id = const Value.absent(),
+    this.entityType = const Value.absent(),
+    this.entityUuid = const Value.absent(),
+    this.operation = const Value.absent(),
+    this.payloadJson = const Value.absent(),
+    this.hlcTimestamp = const Value.absent(),
+    this.createdAtMs = const Value.absent(),
+    this.attempts = const Value.absent(),
+  });
+  SyncOutboxCompanion.insert({
+    this.id = const Value.absent(),
+    required String entityType,
+    required String entityUuid,
+    required String operation,
+    required String payloadJson,
+    required String hlcTimestamp,
+    required int createdAtMs,
+    this.attempts = const Value.absent(),
+  }) : entityType = Value(entityType),
+       entityUuid = Value(entityUuid),
+       operation = Value(operation),
+       payloadJson = Value(payloadJson),
+       hlcTimestamp = Value(hlcTimestamp),
+       createdAtMs = Value(createdAtMs);
+  static Insertable<SyncOutboxData> custom({
+    Expression<int>? id,
+    Expression<String>? entityType,
+    Expression<String>? entityUuid,
+    Expression<String>? operation,
+    Expression<String>? payloadJson,
+    Expression<String>? hlcTimestamp,
+    Expression<int>? createdAtMs,
+    Expression<int>? attempts,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (entityType != null) 'entity_type': entityType,
+      if (entityUuid != null) 'entity_uuid': entityUuid,
+      if (operation != null) 'operation': operation,
+      if (payloadJson != null) 'payload_json': payloadJson,
+      if (hlcTimestamp != null) 'hlc_timestamp': hlcTimestamp,
+      if (createdAtMs != null) 'created_at_ms': createdAtMs,
+      if (attempts != null) 'attempts': attempts,
+    });
+  }
+
+  SyncOutboxCompanion copyWith({
+    Value<int>? id,
+    Value<String>? entityType,
+    Value<String>? entityUuid,
+    Value<String>? operation,
+    Value<String>? payloadJson,
+    Value<String>? hlcTimestamp,
+    Value<int>? createdAtMs,
+    Value<int>? attempts,
+  }) {
+    return SyncOutboxCompanion(
+      id: id ?? this.id,
+      entityType: entityType ?? this.entityType,
+      entityUuid: entityUuid ?? this.entityUuid,
+      operation: operation ?? this.operation,
+      payloadJson: payloadJson ?? this.payloadJson,
+      hlcTimestamp: hlcTimestamp ?? this.hlcTimestamp,
+      createdAtMs: createdAtMs ?? this.createdAtMs,
+      attempts: attempts ?? this.attempts,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (entityType.present) {
+      map['entity_type'] = Variable<String>(entityType.value);
+    }
+    if (entityUuid.present) {
+      map['entity_uuid'] = Variable<String>(entityUuid.value);
+    }
+    if (operation.present) {
+      map['operation'] = Variable<String>(operation.value);
+    }
+    if (payloadJson.present) {
+      map['payload_json'] = Variable<String>(payloadJson.value);
+    }
+    if (hlcTimestamp.present) {
+      map['hlc_timestamp'] = Variable<String>(hlcTimestamp.value);
+    }
+    if (createdAtMs.present) {
+      map['created_at_ms'] = Variable<int>(createdAtMs.value);
+    }
+    if (attempts.present) {
+      map['attempts'] = Variable<int>(attempts.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncOutboxCompanion(')
+          ..write('id: $id, ')
+          ..write('entityType: $entityType, ')
+          ..write('entityUuid: $entityUuid, ')
+          ..write('operation: $operation, ')
+          ..write('payloadJson: $payloadJson, ')
+          ..write('hlcTimestamp: $hlcTimestamp, ')
+          ..write('createdAtMs: $createdAtMs, ')
+          ..write('attempts: $attempts')
           ..write(')'))
         .toString();
   }
@@ -4999,6 +11129,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $HabitsTable habits = $HabitsTable(this);
+  late final $HabitDetailsTable habitDetails = $HabitDetailsTable(this);
   late final $TimelineItemsTable timelineItems = $TimelineItemsTable(this);
   late final $TransactionsTable transactions = $TransactionsTable(this);
   late final $BudgetSettingsTable budgetSettings = $BudgetSettingsTable(this);
@@ -5010,12 +11141,22 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $MoneyAccountsTable moneyAccounts = $MoneyAccountsTable(this);
+  late final $PomodoroSessionsTable pomodoroSessions = $PomodoroSessionsTable(
+    this,
+  );
+  late final $CountdownsTable countdowns = $CountdownsTable(this);
+  late final $VaultItemsTable vaultItems = $VaultItemsTable(this);
+  late final $VaultAttachmentsTable vaultAttachments = $VaultAttachmentsTable(
+    this,
+  );
+  late final $SyncOutboxTable syncOutbox = $SyncOutboxTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     habits,
+    habitDetails,
     timelineItems,
     transactions,
     budgetSettings,
@@ -5025,6 +11166,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     plannerItems,
     categoryBudgets,
     moneyAccounts,
+    pomodoroSessions,
+    countdowns,
+    vaultItems,
+    vaultAttachments,
+    syncOutbox,
   ];
 }
 
@@ -5038,6 +11184,10 @@ typedef $$HabitsTableCreateCompanionBuilder =
       Value<bool> isDoneToday,
       Value<String?> lastCompletedDate,
       required String createdAt,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<int?> deletedAtMs,
+      Value<bool> syncDirty,
     });
 typedef $$HabitsTableUpdateCompanionBuilder =
     HabitsCompanion Function({
@@ -5049,6 +11199,10 @@ typedef $$HabitsTableUpdateCompanionBuilder =
       Value<bool> isDoneToday,
       Value<String?> lastCompletedDate,
       Value<String> createdAt,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<int?> deletedAtMs,
+      Value<bool> syncDirty,
     });
 
 class $$HabitsTableFilterComposer
@@ -5097,6 +11251,26 @@ class $$HabitsTableFilterComposer
 
   ColumnFilters<String> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5149,6 +11323,26 @@ class $$HabitsTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$HabitsTableAnnotationComposer
@@ -5193,6 +11387,22 @@ class $$HabitsTableAnnotationComposer
 
   GeneratedColumn<String> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get syncUuid =>
+      $composableBuilder(column: $table.syncUuid, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get syncDirty =>
+      $composableBuilder(column: $table.syncDirty, builder: (column) => column);
 }
 
 class $$HabitsTableTableManager
@@ -5231,6 +11441,10 @@ class $$HabitsTableTableManager
                 Value<bool> isDoneToday = const Value.absent(),
                 Value<String?> lastCompletedDate = const Value.absent(),
                 Value<String> createdAt = const Value.absent(),
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int?> deletedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
               }) => HabitsCompanion(
                 id: id,
                 title: title,
@@ -5240,6 +11454,10 @@ class $$HabitsTableTableManager
                 isDoneToday: isDoneToday,
                 lastCompletedDate: lastCompletedDate,
                 createdAt: createdAt,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                deletedAtMs: deletedAtMs,
+                syncDirty: syncDirty,
               ),
           createCompanionCallback:
               ({
@@ -5251,6 +11469,10 @@ class $$HabitsTableTableManager
                 Value<bool> isDoneToday = const Value.absent(),
                 Value<String?> lastCompletedDate = const Value.absent(),
                 required String createdAt,
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int?> deletedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
               }) => HabitsCompanion.insert(
                 id: id,
                 title: title,
@@ -5260,6 +11482,10 @@ class $$HabitsTableTableManager
                 isDoneToday: isDoneToday,
                 lastCompletedDate: lastCompletedDate,
                 createdAt: createdAt,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                deletedAtMs: deletedAtMs,
+                syncDirty: syncDirty,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
@@ -5283,6 +11509,311 @@ typedef $$HabitsTableProcessedTableManager =
       Habit,
       PrefetchHooks Function()
     >;
+typedef $$HabitDetailsTableCreateCompanionBuilder =
+    HabitDetailsCompanion Function({
+      Value<int> habitId,
+      Value<String> description,
+      Value<String> category,
+      Value<String> scheduleType,
+      Value<String> repeatDays,
+      Value<bool> reminderEnabled,
+      Value<String?> reminderTime,
+      Value<String> completedDates,
+      Value<String> skippedDates,
+      Value<int> bestStreak,
+    });
+typedef $$HabitDetailsTableUpdateCompanionBuilder =
+    HabitDetailsCompanion Function({
+      Value<int> habitId,
+      Value<String> description,
+      Value<String> category,
+      Value<String> scheduleType,
+      Value<String> repeatDays,
+      Value<bool> reminderEnabled,
+      Value<String?> reminderTime,
+      Value<String> completedDates,
+      Value<String> skippedDates,
+      Value<int> bestStreak,
+    });
+
+class $$HabitDetailsTableFilterComposer
+    extends Composer<_$AppDatabase, $HabitDetailsTable> {
+  $$HabitDetailsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get habitId => $composableBuilder(
+    column: $table.habitId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get scheduleType => $composableBuilder(
+    column: $table.scheduleType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get repeatDays => $composableBuilder(
+    column: $table.repeatDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get reminderEnabled => $composableBuilder(
+    column: $table.reminderEnabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reminderTime => $composableBuilder(
+    column: $table.reminderTime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get completedDates => $composableBuilder(
+    column: $table.completedDates,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get skippedDates => $composableBuilder(
+    column: $table.skippedDates,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get bestStreak => $composableBuilder(
+    column: $table.bestStreak,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$HabitDetailsTableOrderingComposer
+    extends Composer<_$AppDatabase, $HabitDetailsTable> {
+  $$HabitDetailsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get habitId => $composableBuilder(
+    column: $table.habitId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get scheduleType => $composableBuilder(
+    column: $table.scheduleType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get repeatDays => $composableBuilder(
+    column: $table.repeatDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get reminderEnabled => $composableBuilder(
+    column: $table.reminderEnabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reminderTime => $composableBuilder(
+    column: $table.reminderTime,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get completedDates => $composableBuilder(
+    column: $table.completedDates,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get skippedDates => $composableBuilder(
+    column: $table.skippedDates,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get bestStreak => $composableBuilder(
+    column: $table.bestStreak,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$HabitDetailsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $HabitDetailsTable> {
+  $$HabitDetailsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get habitId =>
+      $composableBuilder(column: $table.habitId, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<String> get scheduleType => $composableBuilder(
+    column: $table.scheduleType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get repeatDays => $composableBuilder(
+    column: $table.repeatDays,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get reminderEnabled => $composableBuilder(
+    column: $table.reminderEnabled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get reminderTime => $composableBuilder(
+    column: $table.reminderTime,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get completedDates => $composableBuilder(
+    column: $table.completedDates,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get skippedDates => $composableBuilder(
+    column: $table.skippedDates,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get bestStreak => $composableBuilder(
+    column: $table.bestStreak,
+    builder: (column) => column,
+  );
+}
+
+class $$HabitDetailsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $HabitDetailsTable,
+          HabitDetail,
+          $$HabitDetailsTableFilterComposer,
+          $$HabitDetailsTableOrderingComposer,
+          $$HabitDetailsTableAnnotationComposer,
+          $$HabitDetailsTableCreateCompanionBuilder,
+          $$HabitDetailsTableUpdateCompanionBuilder,
+          (
+            HabitDetail,
+            BaseReferences<_$AppDatabase, $HabitDetailsTable, HabitDetail>,
+          ),
+          HabitDetail,
+          PrefetchHooks Function()
+        > {
+  $$HabitDetailsTableTableManager(_$AppDatabase db, $HabitDetailsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$HabitDetailsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$HabitDetailsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$HabitDetailsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> habitId = const Value.absent(),
+                Value<String> description = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<String> scheduleType = const Value.absent(),
+                Value<String> repeatDays = const Value.absent(),
+                Value<bool> reminderEnabled = const Value.absent(),
+                Value<String?> reminderTime = const Value.absent(),
+                Value<String> completedDates = const Value.absent(),
+                Value<String> skippedDates = const Value.absent(),
+                Value<int> bestStreak = const Value.absent(),
+              }) => HabitDetailsCompanion(
+                habitId: habitId,
+                description: description,
+                category: category,
+                scheduleType: scheduleType,
+                repeatDays: repeatDays,
+                reminderEnabled: reminderEnabled,
+                reminderTime: reminderTime,
+                completedDates: completedDates,
+                skippedDates: skippedDates,
+                bestStreak: bestStreak,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> habitId = const Value.absent(),
+                Value<String> description = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<String> scheduleType = const Value.absent(),
+                Value<String> repeatDays = const Value.absent(),
+                Value<bool> reminderEnabled = const Value.absent(),
+                Value<String?> reminderTime = const Value.absent(),
+                Value<String> completedDates = const Value.absent(),
+                Value<String> skippedDates = const Value.absent(),
+                Value<int> bestStreak = const Value.absent(),
+              }) => HabitDetailsCompanion.insert(
+                habitId: habitId,
+                description: description,
+                category: category,
+                scheduleType: scheduleType,
+                repeatDays: repeatDays,
+                reminderEnabled: reminderEnabled,
+                reminderTime: reminderTime,
+                completedDates: completedDates,
+                skippedDates: skippedDates,
+                bestStreak: bestStreak,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$HabitDetailsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $HabitDetailsTable,
+      HabitDetail,
+      $$HabitDetailsTableFilterComposer,
+      $$HabitDetailsTableOrderingComposer,
+      $$HabitDetailsTableAnnotationComposer,
+      $$HabitDetailsTableCreateCompanionBuilder,
+      $$HabitDetailsTableUpdateCompanionBuilder,
+      (
+        HabitDetail,
+        BaseReferences<_$AppDatabase, $HabitDetailsTable, HabitDetail>,
+      ),
+      HabitDetail,
+      PrefetchHooks Function()
+    >;
 typedef $$TimelineItemsTableCreateCompanionBuilder =
     TimelineItemsCompanion Function({
       Value<int> id,
@@ -5294,6 +11825,10 @@ typedef $$TimelineItemsTableCreateCompanionBuilder =
       Value<bool> isDone,
       required String action,
       required String date,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<int?> deletedAtMs,
+      Value<bool> syncDirty,
     });
 typedef $$TimelineItemsTableUpdateCompanionBuilder =
     TimelineItemsCompanion Function({
@@ -5306,6 +11841,10 @@ typedef $$TimelineItemsTableUpdateCompanionBuilder =
       Value<bool> isDone,
       Value<String> action,
       Value<String> date,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<int?> deletedAtMs,
+      Value<bool> syncDirty,
     });
 
 class $$TimelineItemsTableFilterComposer
@@ -5359,6 +11898,26 @@ class $$TimelineItemsTableFilterComposer
 
   ColumnFilters<String> get date => $composableBuilder(
     column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5416,6 +11975,26 @@ class $$TimelineItemsTableOrderingComposer
     column: $table.date,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$TimelineItemsTableAnnotationComposer
@@ -5457,6 +12036,22 @@ class $$TimelineItemsTableAnnotationComposer
 
   GeneratedColumn<String> get date =>
       $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<String> get syncUuid =>
+      $composableBuilder(column: $table.syncUuid, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get syncDirty =>
+      $composableBuilder(column: $table.syncDirty, builder: (column) => column);
 }
 
 class $$TimelineItemsTableTableManager
@@ -5499,6 +12094,10 @@ class $$TimelineItemsTableTableManager
                 Value<bool> isDone = const Value.absent(),
                 Value<String> action = const Value.absent(),
                 Value<String> date = const Value.absent(),
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int?> deletedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
               }) => TimelineItemsCompanion(
                 id: id,
                 time: time,
@@ -5509,6 +12108,10 @@ class $$TimelineItemsTableTableManager
                 isDone: isDone,
                 action: action,
                 date: date,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                deletedAtMs: deletedAtMs,
+                syncDirty: syncDirty,
               ),
           createCompanionCallback:
               ({
@@ -5521,6 +12124,10 @@ class $$TimelineItemsTableTableManager
                 Value<bool> isDone = const Value.absent(),
                 required String action,
                 required String date,
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int?> deletedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
               }) => TimelineItemsCompanion.insert(
                 id: id,
                 time: time,
@@ -5531,6 +12138,10 @@ class $$TimelineItemsTableTableManager
                 isDone: isDone,
                 action: action,
                 date: date,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                deletedAtMs: deletedAtMs,
+                syncDirty: syncDirty,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
@@ -5568,6 +12179,12 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       required String date,
       Value<String> type,
       Value<String?> note,
+      Value<int?> accountId,
+      Value<String?> receiptAttachmentUuid,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<int?> deletedAtMs,
+      Value<bool> syncDirty,
     });
 typedef $$TransactionsTableUpdateCompanionBuilder =
     TransactionsCompanion Function({
@@ -5580,6 +12197,12 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<String> date,
       Value<String> type,
       Value<String?> note,
+      Value<int?> accountId,
+      Value<String?> receiptAttachmentUuid,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<int?> deletedAtMs,
+      Value<bool> syncDirty,
     });
 
 class $$TransactionsTableFilterComposer
@@ -5633,6 +12256,36 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<String> get note => $composableBuilder(
     column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get receiptAttachmentUuid => $composableBuilder(
+    column: $table.receiptAttachmentUuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5690,6 +12343,36 @@ class $$TransactionsTableOrderingComposer
     column: $table.note,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get receiptAttachmentUuid => $composableBuilder(
+    column: $table.receiptAttachmentUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$TransactionsTableAnnotationComposer
@@ -5729,6 +12412,30 @@ class $$TransactionsTableAnnotationComposer
 
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<int> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<String> get receiptAttachmentUuid => $composableBuilder(
+    column: $table.receiptAttachmentUuid,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get syncUuid =>
+      $composableBuilder(column: $table.syncUuid, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get syncDirty =>
+      $composableBuilder(column: $table.syncDirty, builder: (column) => column);
 }
 
 class $$TransactionsTableTableManager
@@ -5771,6 +12478,12 @@ class $$TransactionsTableTableManager
                 Value<String> date = const Value.absent(),
                 Value<String> type = const Value.absent(),
                 Value<String?> note = const Value.absent(),
+                Value<int?> accountId = const Value.absent(),
+                Value<String?> receiptAttachmentUuid = const Value.absent(),
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int?> deletedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
               }) => TransactionsCompanion(
                 id: id,
                 title: title,
@@ -5781,6 +12494,12 @@ class $$TransactionsTableTableManager
                 date: date,
                 type: type,
                 note: note,
+                accountId: accountId,
+                receiptAttachmentUuid: receiptAttachmentUuid,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                deletedAtMs: deletedAtMs,
+                syncDirty: syncDirty,
               ),
           createCompanionCallback:
               ({
@@ -5793,6 +12512,12 @@ class $$TransactionsTableTableManager
                 required String date,
                 Value<String> type = const Value.absent(),
                 Value<String?> note = const Value.absent(),
+                Value<int?> accountId = const Value.absent(),
+                Value<String?> receiptAttachmentUuid = const Value.absent(),
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int?> deletedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
               }) => TransactionsCompanion.insert(
                 id: id,
                 title: title,
@@ -5803,6 +12528,12 @@ class $$TransactionsTableTableManager
                 date: date,
                 type: type,
                 note: note,
+                accountId: accountId,
+                receiptAttachmentUuid: receiptAttachmentUuid,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                deletedAtMs: deletedAtMs,
+                syncDirty: syncDirty,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
@@ -5837,6 +12568,7 @@ typedef $$BudgetSettingsTableCreateCompanionBuilder =
       Value<String> currencyCode,
       Value<bool> budgetAlertsEnabled,
       Value<bool> moneyLockEnabled,
+      Value<int> updatedAtMs,
     });
 typedef $$BudgetSettingsTableUpdateCompanionBuilder =
     BudgetSettingsCompanion Function({
@@ -5846,6 +12578,7 @@ typedef $$BudgetSettingsTableUpdateCompanionBuilder =
       Value<String> currencyCode,
       Value<bool> budgetAlertsEnabled,
       Value<bool> moneyLockEnabled,
+      Value<int> updatedAtMs,
     });
 
 class $$BudgetSettingsTableFilterComposer
@@ -5884,6 +12617,11 @@ class $$BudgetSettingsTableFilterComposer
 
   ColumnFilters<bool> get moneyLockEnabled => $composableBuilder(
     column: $table.moneyLockEnabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5926,6 +12664,11 @@ class $$BudgetSettingsTableOrderingComposer
     column: $table.moneyLockEnabled,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$BudgetSettingsTableAnnotationComposer
@@ -5962,6 +12705,11 @@ class $$BudgetSettingsTableAnnotationComposer
 
   GeneratedColumn<bool> get moneyLockEnabled => $composableBuilder(
     column: $table.moneyLockEnabled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
     builder: (column) => column,
   );
 }
@@ -6005,6 +12753,7 @@ class $$BudgetSettingsTableTableManager
                 Value<String> currencyCode = const Value.absent(),
                 Value<bool> budgetAlertsEnabled = const Value.absent(),
                 Value<bool> moneyLockEnabled = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
               }) => BudgetSettingsCompanion(
                 id: id,
                 monthlyBudget: monthlyBudget,
@@ -6012,6 +12761,7 @@ class $$BudgetSettingsTableTableManager
                 currencyCode: currencyCode,
                 budgetAlertsEnabled: budgetAlertsEnabled,
                 moneyLockEnabled: moneyLockEnabled,
+                updatedAtMs: updatedAtMs,
               ),
           createCompanionCallback:
               ({
@@ -6021,6 +12771,7 @@ class $$BudgetSettingsTableTableManager
                 Value<String> currencyCode = const Value.absent(),
                 Value<bool> budgetAlertsEnabled = const Value.absent(),
                 Value<bool> moneyLockEnabled = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
               }) => BudgetSettingsCompanion.insert(
                 id: id,
                 monthlyBudget: monthlyBudget,
@@ -6028,6 +12779,7 @@ class $$BudgetSettingsTableTableManager
                 currencyCode: currencyCode,
                 budgetAlertsEnabled: budgetAlertsEnabled,
                 moneyLockEnabled: moneyLockEnabled,
+                updatedAtMs: updatedAtMs,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
@@ -6062,6 +12814,10 @@ typedef $$SubscriptionsTableCreateCompanionBuilder =
       required String renewalDate,
       Value<bool> autoKillEnabled,
       required int iconCodePoint,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<int?> deletedAtMs,
+      Value<bool> syncDirty,
     });
 typedef $$SubscriptionsTableUpdateCompanionBuilder =
     SubscriptionsCompanion Function({
@@ -6071,6 +12827,10 @@ typedef $$SubscriptionsTableUpdateCompanionBuilder =
       Value<String> renewalDate,
       Value<bool> autoKillEnabled,
       Value<int> iconCodePoint,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<int?> deletedAtMs,
+      Value<bool> syncDirty,
     });
 
 class $$SubscriptionsTableFilterComposer
@@ -6109,6 +12869,26 @@ class $$SubscriptionsTableFilterComposer
 
   ColumnFilters<int> get iconCodePoint => $composableBuilder(
     column: $table.iconCodePoint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -6151,6 +12931,26 @@ class $$SubscriptionsTableOrderingComposer
     column: $table.iconCodePoint,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SubscriptionsTableAnnotationComposer
@@ -6185,6 +12985,22 @@ class $$SubscriptionsTableAnnotationComposer
     column: $table.iconCodePoint,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get syncUuid =>
+      $composableBuilder(column: $table.syncUuid, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get syncDirty =>
+      $composableBuilder(column: $table.syncDirty, builder: (column) => column);
 }
 
 class $$SubscriptionsTableTableManager
@@ -6224,6 +13040,10 @@ class $$SubscriptionsTableTableManager
                 Value<String> renewalDate = const Value.absent(),
                 Value<bool> autoKillEnabled = const Value.absent(),
                 Value<int> iconCodePoint = const Value.absent(),
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int?> deletedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
               }) => SubscriptionsCompanion(
                 id: id,
                 name: name,
@@ -6231,6 +13051,10 @@ class $$SubscriptionsTableTableManager
                 renewalDate: renewalDate,
                 autoKillEnabled: autoKillEnabled,
                 iconCodePoint: iconCodePoint,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                deletedAtMs: deletedAtMs,
+                syncDirty: syncDirty,
               ),
           createCompanionCallback:
               ({
@@ -6240,6 +13064,10 @@ class $$SubscriptionsTableTableManager
                 required String renewalDate,
                 Value<bool> autoKillEnabled = const Value.absent(),
                 required int iconCodePoint,
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int?> deletedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
               }) => SubscriptionsCompanion.insert(
                 id: id,
                 name: name,
@@ -6247,6 +13075,10 @@ class $$SubscriptionsTableTableManager
                 renewalDate: renewalDate,
                 autoKillEnabled: autoKillEnabled,
                 iconCodePoint: iconCodePoint,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                deletedAtMs: deletedAtMs,
+                syncDirty: syncDirty,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
@@ -6282,6 +13114,10 @@ typedef $$IouEntriesTableCreateCompanionBuilder =
       required String note,
       required String date,
       Value<bool> isSettled,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<int?> deletedAtMs,
+      Value<bool> syncDirty,
     });
 typedef $$IouEntriesTableUpdateCompanionBuilder =
     IouEntriesCompanion Function({
@@ -6292,6 +13128,10 @@ typedef $$IouEntriesTableUpdateCompanionBuilder =
       Value<String> note,
       Value<String> date,
       Value<bool> isSettled,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<int?> deletedAtMs,
+      Value<bool> syncDirty,
     });
 
 class $$IouEntriesTableFilterComposer
@@ -6335,6 +13175,26 @@ class $$IouEntriesTableFilterComposer
 
   ColumnFilters<bool> get isSettled => $composableBuilder(
     column: $table.isSettled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -6382,6 +13242,26 @@ class $$IouEntriesTableOrderingComposer
     column: $table.isSettled,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$IouEntriesTableAnnotationComposer
@@ -6413,6 +13293,22 @@ class $$IouEntriesTableAnnotationComposer
 
   GeneratedColumn<bool> get isSettled =>
       $composableBuilder(column: $table.isSettled, builder: (column) => column);
+
+  GeneratedColumn<String> get syncUuid =>
+      $composableBuilder(column: $table.syncUuid, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get syncDirty =>
+      $composableBuilder(column: $table.syncDirty, builder: (column) => column);
 }
 
 class $$IouEntriesTableTableManager
@@ -6450,6 +13346,10 @@ class $$IouEntriesTableTableManager
                 Value<String> note = const Value.absent(),
                 Value<String> date = const Value.absent(),
                 Value<bool> isSettled = const Value.absent(),
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int?> deletedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
               }) => IouEntriesCompanion(
                 id: id,
                 person: person,
@@ -6458,6 +13358,10 @@ class $$IouEntriesTableTableManager
                 note: note,
                 date: date,
                 isSettled: isSettled,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                deletedAtMs: deletedAtMs,
+                syncDirty: syncDirty,
               ),
           createCompanionCallback:
               ({
@@ -6468,6 +13372,10 @@ class $$IouEntriesTableTableManager
                 required String note,
                 required String date,
                 Value<bool> isSettled = const Value.absent(),
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int?> deletedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
               }) => IouEntriesCompanion.insert(
                 id: id,
                 person: person,
@@ -6476,6 +13384,10 @@ class $$IouEntriesTableTableManager
                 note: note,
                 date: date,
                 isSettled: isSettled,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                deletedAtMs: deletedAtMs,
+                syncDirty: syncDirty,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
@@ -6509,6 +13421,12 @@ typedef $$NotesTableCreateCompanionBuilder =
       Value<String> tags,
       required String createdAt,
       required String updatedAt,
+      Value<String?> audioPath,
+      Value<String?> linkedEntityRef,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<int?> deletedAtMs,
+      Value<bool> syncDirty,
     });
 typedef $$NotesTableUpdateCompanionBuilder =
     NotesCompanion Function({
@@ -6520,6 +13438,12 @@ typedef $$NotesTableUpdateCompanionBuilder =
       Value<String> tags,
       Value<String> createdAt,
       Value<String> updatedAt,
+      Value<String?> audioPath,
+      Value<String?> linkedEntityRef,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<int?> deletedAtMs,
+      Value<bool> syncDirty,
     });
 
 class $$NotesTableFilterComposer extends Composer<_$AppDatabase, $NotesTable> {
@@ -6567,6 +13491,36 @@ class $$NotesTableFilterComposer extends Composer<_$AppDatabase, $NotesTable> {
 
   ColumnFilters<String> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get audioPath => $composableBuilder(
+    column: $table.audioPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get linkedEntityRef => $composableBuilder(
+    column: $table.linkedEntityRef,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -6619,6 +13573,36 @@ class $$NotesTableOrderingComposer
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get audioPath => $composableBuilder(
+    column: $table.audioPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get linkedEntityRef => $composableBuilder(
+    column: $table.linkedEntityRef,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$NotesTableAnnotationComposer
@@ -6655,6 +13639,30 @@ class $$NotesTableAnnotationComposer
 
   GeneratedColumn<String> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get audioPath =>
+      $composableBuilder(column: $table.audioPath, builder: (column) => column);
+
+  GeneratedColumn<String> get linkedEntityRef => $composableBuilder(
+    column: $table.linkedEntityRef,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get syncUuid =>
+      $composableBuilder(column: $table.syncUuid, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get syncDirty =>
+      $composableBuilder(column: $table.syncDirty, builder: (column) => column);
 }
 
 class $$NotesTableTableManager
@@ -6693,6 +13701,12 @@ class $$NotesTableTableManager
                 Value<String> tags = const Value.absent(),
                 Value<String> createdAt = const Value.absent(),
                 Value<String> updatedAt = const Value.absent(),
+                Value<String?> audioPath = const Value.absent(),
+                Value<String?> linkedEntityRef = const Value.absent(),
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int?> deletedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
               }) => NotesCompanion(
                 id: id,
                 title: title,
@@ -6702,6 +13716,12 @@ class $$NotesTableTableManager
                 tags: tags,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                audioPath: audioPath,
+                linkedEntityRef: linkedEntityRef,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                deletedAtMs: deletedAtMs,
+                syncDirty: syncDirty,
               ),
           createCompanionCallback:
               ({
@@ -6713,6 +13733,12 @@ class $$NotesTableTableManager
                 Value<String> tags = const Value.absent(),
                 required String createdAt,
                 required String updatedAt,
+                Value<String?> audioPath = const Value.absent(),
+                Value<String?> linkedEntityRef = const Value.absent(),
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int?> deletedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
               }) => NotesCompanion.insert(
                 id: id,
                 title: title,
@@ -6722,6 +13748,12 @@ class $$NotesTableTableManager
                 tags: tags,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                audioPath: audioPath,
+                linkedEntityRef: linkedEntityRef,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                deletedAtMs: deletedAtMs,
+                syncDirty: syncDirty,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
@@ -6764,6 +13796,10 @@ typedef $$PlannerItemsTableCreateCompanionBuilder =
       Value<int> reminderOffsetMinutes,
       Value<String> checklistJson,
       Value<String> completedDates,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<int?> deletedAtMs,
+      Value<bool> syncDirty,
     });
 typedef $$PlannerItemsTableUpdateCompanionBuilder =
     PlannerItemsCompanion Function({
@@ -6784,6 +13820,10 @@ typedef $$PlannerItemsTableUpdateCompanionBuilder =
       Value<int> reminderOffsetMinutes,
       Value<String> checklistJson,
       Value<String> completedDates,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<int?> deletedAtMs,
+      Value<bool> syncDirty,
     });
 
 class $$PlannerItemsTableFilterComposer
@@ -6877,6 +13917,26 @@ class $$PlannerItemsTableFilterComposer
 
   ColumnFilters<String> get completedDates => $composableBuilder(
     column: $table.completedDates,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -6974,6 +14034,26 @@ class $$PlannerItemsTableOrderingComposer
     column: $table.completedDates,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PlannerItemsTableAnnotationComposer
@@ -7049,6 +14129,22 @@ class $$PlannerItemsTableAnnotationComposer
     column: $table.completedDates,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get syncUuid =>
+      $composableBuilder(column: $table.syncUuid, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get syncDirty =>
+      $composableBuilder(column: $table.syncDirty, builder: (column) => column);
 }
 
 class $$PlannerItemsTableTableManager
@@ -7099,6 +14195,10 @@ class $$PlannerItemsTableTableManager
                 Value<int> reminderOffsetMinutes = const Value.absent(),
                 Value<String> checklistJson = const Value.absent(),
                 Value<String> completedDates = const Value.absent(),
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int?> deletedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
               }) => PlannerItemsCompanion(
                 id: id,
                 title: title,
@@ -7117,6 +14217,10 @@ class $$PlannerItemsTableTableManager
                 reminderOffsetMinutes: reminderOffsetMinutes,
                 checklistJson: checklistJson,
                 completedDates: completedDates,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                deletedAtMs: deletedAtMs,
+                syncDirty: syncDirty,
               ),
           createCompanionCallback:
               ({
@@ -7137,6 +14241,10 @@ class $$PlannerItemsTableTableManager
                 Value<int> reminderOffsetMinutes = const Value.absent(),
                 Value<String> checklistJson = const Value.absent(),
                 Value<String> completedDates = const Value.absent(),
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int?> deletedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
               }) => PlannerItemsCompanion.insert(
                 id: id,
                 title: title,
@@ -7155,6 +14263,10 @@ class $$PlannerItemsTableTableManager
                 reminderOffsetMinutes: reminderOffsetMinutes,
                 checklistJson: checklistJson,
                 completedDates: completedDates,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                deletedAtMs: deletedAtMs,
+                syncDirty: syncDirty,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
@@ -7186,12 +14298,18 @@ typedef $$CategoryBudgetsTableCreateCompanionBuilder =
       Value<int> id,
       required String category,
       Value<double> monthlyLimit,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<bool> syncDirty,
     });
 typedef $$CategoryBudgetsTableUpdateCompanionBuilder =
     CategoryBudgetsCompanion Function({
       Value<int> id,
       Value<String> category,
       Value<double> monthlyLimit,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<bool> syncDirty,
     });
 
 class $$CategoryBudgetsTableFilterComposer
@@ -7215,6 +14333,21 @@ class $$CategoryBudgetsTableFilterComposer
 
   ColumnFilters<double> get monthlyLimit => $composableBuilder(
     column: $table.monthlyLimit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -7242,6 +14375,21 @@ class $$CategoryBudgetsTableOrderingComposer
     column: $table.monthlyLimit,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$CategoryBudgetsTableAnnotationComposer
@@ -7263,6 +14411,17 @@ class $$CategoryBudgetsTableAnnotationComposer
     column: $table.monthlyLimit,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get syncUuid =>
+      $composableBuilder(column: $table.syncUuid, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get syncDirty =>
+      $composableBuilder(column: $table.syncDirty, builder: (column) => column);
 }
 
 class $$CategoryBudgetsTableTableManager
@@ -7305,20 +14464,32 @@ class $$CategoryBudgetsTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<String> category = const Value.absent(),
                 Value<double> monthlyLimit = const Value.absent(),
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
               }) => CategoryBudgetsCompanion(
                 id: id,
                 category: category,
                 monthlyLimit: monthlyLimit,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                syncDirty: syncDirty,
               ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
                 required String category,
                 Value<double> monthlyLimit = const Value.absent(),
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
               }) => CategoryBudgetsCompanion.insert(
                 id: id,
                 category: category,
                 monthlyLimit: monthlyLimit,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                syncDirty: syncDirty,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
@@ -7353,6 +14524,10 @@ typedef $$MoneyAccountsTableCreateCompanionBuilder =
       Value<double> balance,
       required int colorValue,
       required int iconCodePoint,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<int?> deletedAtMs,
+      Value<bool> syncDirty,
     });
 typedef $$MoneyAccountsTableUpdateCompanionBuilder =
     MoneyAccountsCompanion Function({
@@ -7362,6 +14537,10 @@ typedef $$MoneyAccountsTableUpdateCompanionBuilder =
       Value<double> balance,
       Value<int> colorValue,
       Value<int> iconCodePoint,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<int?> deletedAtMs,
+      Value<bool> syncDirty,
     });
 
 class $$MoneyAccountsTableFilterComposer
@@ -7400,6 +14579,26 @@ class $$MoneyAccountsTableFilterComposer
 
   ColumnFilters<int> get iconCodePoint => $composableBuilder(
     column: $table.iconCodePoint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -7442,6 +14641,26 @@ class $$MoneyAccountsTableOrderingComposer
     column: $table.iconCodePoint,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$MoneyAccountsTableAnnotationComposer
@@ -7474,6 +14693,22 @@ class $$MoneyAccountsTableAnnotationComposer
     column: $table.iconCodePoint,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get syncUuid =>
+      $composableBuilder(column: $table.syncUuid, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get syncDirty =>
+      $composableBuilder(column: $table.syncDirty, builder: (column) => column);
 }
 
 class $$MoneyAccountsTableTableManager
@@ -7513,6 +14748,10 @@ class $$MoneyAccountsTableTableManager
                 Value<double> balance = const Value.absent(),
                 Value<int> colorValue = const Value.absent(),
                 Value<int> iconCodePoint = const Value.absent(),
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int?> deletedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
               }) => MoneyAccountsCompanion(
                 id: id,
                 name: name,
@@ -7520,6 +14759,10 @@ class $$MoneyAccountsTableTableManager
                 balance: balance,
                 colorValue: colorValue,
                 iconCodePoint: iconCodePoint,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                deletedAtMs: deletedAtMs,
+                syncDirty: syncDirty,
               ),
           createCompanionCallback:
               ({
@@ -7529,6 +14772,10 @@ class $$MoneyAccountsTableTableManager
                 Value<double> balance = const Value.absent(),
                 required int colorValue,
                 required int iconCodePoint,
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int?> deletedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
               }) => MoneyAccountsCompanion.insert(
                 id: id,
                 name: name,
@@ -7536,6 +14783,10 @@ class $$MoneyAccountsTableTableManager
                 balance: balance,
                 colorValue: colorValue,
                 iconCodePoint: iconCodePoint,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                deletedAtMs: deletedAtMs,
+                syncDirty: syncDirty,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
@@ -7562,12 +14813,1654 @@ typedef $$MoneyAccountsTableProcessedTableManager =
       MoneyAccount,
       PrefetchHooks Function()
     >;
+typedef $$PomodoroSessionsTableCreateCompanionBuilder =
+    PomodoroSessionsCompanion Function({
+      Value<int> id,
+      Value<String> taskTitle,
+      required int durationMinutes,
+      Value<String> mode,
+      required String completedAt,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<int?> deletedAtMs,
+      Value<bool> syncDirty,
+    });
+typedef $$PomodoroSessionsTableUpdateCompanionBuilder =
+    PomodoroSessionsCompanion Function({
+      Value<int> id,
+      Value<String> taskTitle,
+      Value<int> durationMinutes,
+      Value<String> mode,
+      Value<String> completedAt,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<int?> deletedAtMs,
+      Value<bool> syncDirty,
+    });
+
+class $$PomodoroSessionsTableFilterComposer
+    extends Composer<_$AppDatabase, $PomodoroSessionsTable> {
+  $$PomodoroSessionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get taskTitle => $composableBuilder(
+    column: $table.taskTitle,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationMinutes => $composableBuilder(
+    column: $table.durationMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mode => $composableBuilder(
+    column: $table.mode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PomodoroSessionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PomodoroSessionsTable> {
+  $$PomodoroSessionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get taskTitle => $composableBuilder(
+    column: $table.taskTitle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationMinutes => $composableBuilder(
+    column: $table.durationMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mode => $composableBuilder(
+    column: $table.mode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PomodoroSessionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PomodoroSessionsTable> {
+  $$PomodoroSessionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get taskTitle =>
+      $composableBuilder(column: $table.taskTitle, builder: (column) => column);
+
+  GeneratedColumn<int> get durationMinutes => $composableBuilder(
+    column: $table.durationMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get mode =>
+      $composableBuilder(column: $table.mode, builder: (column) => column);
+
+  GeneratedColumn<String> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get syncUuid =>
+      $composableBuilder(column: $table.syncUuid, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get syncDirty =>
+      $composableBuilder(column: $table.syncDirty, builder: (column) => column);
+}
+
+class $$PomodoroSessionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PomodoroSessionsTable,
+          PomodoroSession,
+          $$PomodoroSessionsTableFilterComposer,
+          $$PomodoroSessionsTableOrderingComposer,
+          $$PomodoroSessionsTableAnnotationComposer,
+          $$PomodoroSessionsTableCreateCompanionBuilder,
+          $$PomodoroSessionsTableUpdateCompanionBuilder,
+          (
+            PomodoroSession,
+            BaseReferences<
+              _$AppDatabase,
+              $PomodoroSessionsTable,
+              PomodoroSession
+            >,
+          ),
+          PomodoroSession,
+          PrefetchHooks Function()
+        > {
+  $$PomodoroSessionsTableTableManager(
+    _$AppDatabase db,
+    $PomodoroSessionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PomodoroSessionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PomodoroSessionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PomodoroSessionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> taskTitle = const Value.absent(),
+                Value<int> durationMinutes = const Value.absent(),
+                Value<String> mode = const Value.absent(),
+                Value<String> completedAt = const Value.absent(),
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int?> deletedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
+              }) => PomodoroSessionsCompanion(
+                id: id,
+                taskTitle: taskTitle,
+                durationMinutes: durationMinutes,
+                mode: mode,
+                completedAt: completedAt,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                deletedAtMs: deletedAtMs,
+                syncDirty: syncDirty,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> taskTitle = const Value.absent(),
+                required int durationMinutes,
+                Value<String> mode = const Value.absent(),
+                required String completedAt,
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int?> deletedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
+              }) => PomodoroSessionsCompanion.insert(
+                id: id,
+                taskTitle: taskTitle,
+                durationMinutes: durationMinutes,
+                mode: mode,
+                completedAt: completedAt,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                deletedAtMs: deletedAtMs,
+                syncDirty: syncDirty,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PomodoroSessionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PomodoroSessionsTable,
+      PomodoroSession,
+      $$PomodoroSessionsTableFilterComposer,
+      $$PomodoroSessionsTableOrderingComposer,
+      $$PomodoroSessionsTableAnnotationComposer,
+      $$PomodoroSessionsTableCreateCompanionBuilder,
+      $$PomodoroSessionsTableUpdateCompanionBuilder,
+      (
+        PomodoroSession,
+        BaseReferences<_$AppDatabase, $PomodoroSessionsTable, PomodoroSession>,
+      ),
+      PomodoroSession,
+      PrefetchHooks Function()
+    >;
+typedef $$CountdownsTableCreateCompanionBuilder =
+    CountdownsCompanion Function({
+      Value<int> id,
+      required String title,
+      required String targetDate,
+      Value<String> category,
+      required int colorValue,
+      required int iconCodePoint,
+      Value<String> notes,
+      Value<int> remindDaysBefore,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<int?> deletedAtMs,
+      Value<bool> syncDirty,
+    });
+typedef $$CountdownsTableUpdateCompanionBuilder =
+    CountdownsCompanion Function({
+      Value<int> id,
+      Value<String> title,
+      Value<String> targetDate,
+      Value<String> category,
+      Value<int> colorValue,
+      Value<int> iconCodePoint,
+      Value<String> notes,
+      Value<int> remindDaysBefore,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<int?> deletedAtMs,
+      Value<bool> syncDirty,
+    });
+
+class $$CountdownsTableFilterComposer
+    extends Composer<_$AppDatabase, $CountdownsTable> {
+  $$CountdownsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get targetDate => $composableBuilder(
+    column: $table.targetDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get colorValue => $composableBuilder(
+    column: $table.colorValue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get iconCodePoint => $composableBuilder(
+    column: $table.iconCodePoint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get remindDaysBefore => $composableBuilder(
+    column: $table.remindDaysBefore,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CountdownsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CountdownsTable> {
+  $$CountdownsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get targetDate => $composableBuilder(
+    column: $table.targetDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get colorValue => $composableBuilder(
+    column: $table.colorValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get iconCodePoint => $composableBuilder(
+    column: $table.iconCodePoint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get remindDaysBefore => $composableBuilder(
+    column: $table.remindDaysBefore,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CountdownsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CountdownsTable> {
+  $$CountdownsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get targetDate => $composableBuilder(
+    column: $table.targetDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<int> get colorValue => $composableBuilder(
+    column: $table.colorValue,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get iconCodePoint => $composableBuilder(
+    column: $table.iconCodePoint,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<int> get remindDaysBefore => $composableBuilder(
+    column: $table.remindDaysBefore,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get syncUuid =>
+      $composableBuilder(column: $table.syncUuid, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get syncDirty =>
+      $composableBuilder(column: $table.syncDirty, builder: (column) => column);
+}
+
+class $$CountdownsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CountdownsTable,
+          Countdown,
+          $$CountdownsTableFilterComposer,
+          $$CountdownsTableOrderingComposer,
+          $$CountdownsTableAnnotationComposer,
+          $$CountdownsTableCreateCompanionBuilder,
+          $$CountdownsTableUpdateCompanionBuilder,
+          (
+            Countdown,
+            BaseReferences<_$AppDatabase, $CountdownsTable, Countdown>,
+          ),
+          Countdown,
+          PrefetchHooks Function()
+        > {
+  $$CountdownsTableTableManager(_$AppDatabase db, $CountdownsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CountdownsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CountdownsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CountdownsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> targetDate = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<int> colorValue = const Value.absent(),
+                Value<int> iconCodePoint = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<int> remindDaysBefore = const Value.absent(),
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int?> deletedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
+              }) => CountdownsCompanion(
+                id: id,
+                title: title,
+                targetDate: targetDate,
+                category: category,
+                colorValue: colorValue,
+                iconCodePoint: iconCodePoint,
+                notes: notes,
+                remindDaysBefore: remindDaysBefore,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                deletedAtMs: deletedAtMs,
+                syncDirty: syncDirty,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String title,
+                required String targetDate,
+                Value<String> category = const Value.absent(),
+                required int colorValue,
+                required int iconCodePoint,
+                Value<String> notes = const Value.absent(),
+                Value<int> remindDaysBefore = const Value.absent(),
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int?> deletedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
+              }) => CountdownsCompanion.insert(
+                id: id,
+                title: title,
+                targetDate: targetDate,
+                category: category,
+                colorValue: colorValue,
+                iconCodePoint: iconCodePoint,
+                notes: notes,
+                remindDaysBefore: remindDaysBefore,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                deletedAtMs: deletedAtMs,
+                syncDirty: syncDirty,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CountdownsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CountdownsTable,
+      Countdown,
+      $$CountdownsTableFilterComposer,
+      $$CountdownsTableOrderingComposer,
+      $$CountdownsTableAnnotationComposer,
+      $$CountdownsTableCreateCompanionBuilder,
+      $$CountdownsTableUpdateCompanionBuilder,
+      (Countdown, BaseReferences<_$AppDatabase, $CountdownsTable, Countdown>),
+      Countdown,
+      PrefetchHooks Function()
+    >;
+typedef $$VaultItemsTableCreateCompanionBuilder =
+    VaultItemsCompanion Function({
+      Value<int> id,
+      required String itemType,
+      required String title,
+      required String category,
+      required int iconCodePoint,
+      required String encryptedPayload,
+      Value<String?> expiryDateIso,
+      Value<bool> isExpiringSoon,
+      Value<bool> hasReminder,
+      Value<bool> isDecoy,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<int?> deletedAtMs,
+      Value<bool> syncDirty,
+    });
+typedef $$VaultItemsTableUpdateCompanionBuilder =
+    VaultItemsCompanion Function({
+      Value<int> id,
+      Value<String> itemType,
+      Value<String> title,
+      Value<String> category,
+      Value<int> iconCodePoint,
+      Value<String> encryptedPayload,
+      Value<String?> expiryDateIso,
+      Value<bool> isExpiringSoon,
+      Value<bool> hasReminder,
+      Value<bool> isDecoy,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<int?> deletedAtMs,
+      Value<bool> syncDirty,
+    });
+
+class $$VaultItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $VaultItemsTable> {
+  $$VaultItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get itemType => $composableBuilder(
+    column: $table.itemType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get iconCodePoint => $composableBuilder(
+    column: $table.iconCodePoint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get encryptedPayload => $composableBuilder(
+    column: $table.encryptedPayload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get expiryDateIso => $composableBuilder(
+    column: $table.expiryDateIso,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isExpiringSoon => $composableBuilder(
+    column: $table.isExpiringSoon,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get hasReminder => $composableBuilder(
+    column: $table.hasReminder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDecoy => $composableBuilder(
+    column: $table.isDecoy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$VaultItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $VaultItemsTable> {
+  $$VaultItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get itemType => $composableBuilder(
+    column: $table.itemType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get iconCodePoint => $composableBuilder(
+    column: $table.iconCodePoint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get encryptedPayload => $composableBuilder(
+    column: $table.encryptedPayload,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get expiryDateIso => $composableBuilder(
+    column: $table.expiryDateIso,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isExpiringSoon => $composableBuilder(
+    column: $table.isExpiringSoon,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get hasReminder => $composableBuilder(
+    column: $table.hasReminder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isDecoy => $composableBuilder(
+    column: $table.isDecoy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$VaultItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $VaultItemsTable> {
+  $$VaultItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get itemType =>
+      $composableBuilder(column: $table.itemType, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<int> get iconCodePoint => $composableBuilder(
+    column: $table.iconCodePoint,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get encryptedPayload => $composableBuilder(
+    column: $table.encryptedPayload,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get expiryDateIso => $composableBuilder(
+    column: $table.expiryDateIso,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isExpiringSoon => $composableBuilder(
+    column: $table.isExpiringSoon,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get hasReminder => $composableBuilder(
+    column: $table.hasReminder,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isDecoy =>
+      $composableBuilder(column: $table.isDecoy, builder: (column) => column);
+
+  GeneratedColumn<String> get syncUuid =>
+      $composableBuilder(column: $table.syncUuid, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get syncDirty =>
+      $composableBuilder(column: $table.syncDirty, builder: (column) => column);
+}
+
+class $$VaultItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $VaultItemsTable,
+          VaultItem,
+          $$VaultItemsTableFilterComposer,
+          $$VaultItemsTableOrderingComposer,
+          $$VaultItemsTableAnnotationComposer,
+          $$VaultItemsTableCreateCompanionBuilder,
+          $$VaultItemsTableUpdateCompanionBuilder,
+          (
+            VaultItem,
+            BaseReferences<_$AppDatabase, $VaultItemsTable, VaultItem>,
+          ),
+          VaultItem,
+          PrefetchHooks Function()
+        > {
+  $$VaultItemsTableTableManager(_$AppDatabase db, $VaultItemsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$VaultItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$VaultItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$VaultItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> itemType = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<int> iconCodePoint = const Value.absent(),
+                Value<String> encryptedPayload = const Value.absent(),
+                Value<String?> expiryDateIso = const Value.absent(),
+                Value<bool> isExpiringSoon = const Value.absent(),
+                Value<bool> hasReminder = const Value.absent(),
+                Value<bool> isDecoy = const Value.absent(),
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int?> deletedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
+              }) => VaultItemsCompanion(
+                id: id,
+                itemType: itemType,
+                title: title,
+                category: category,
+                iconCodePoint: iconCodePoint,
+                encryptedPayload: encryptedPayload,
+                expiryDateIso: expiryDateIso,
+                isExpiringSoon: isExpiringSoon,
+                hasReminder: hasReminder,
+                isDecoy: isDecoy,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                deletedAtMs: deletedAtMs,
+                syncDirty: syncDirty,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String itemType,
+                required String title,
+                required String category,
+                required int iconCodePoint,
+                required String encryptedPayload,
+                Value<String?> expiryDateIso = const Value.absent(),
+                Value<bool> isExpiringSoon = const Value.absent(),
+                Value<bool> hasReminder = const Value.absent(),
+                Value<bool> isDecoy = const Value.absent(),
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int?> deletedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
+              }) => VaultItemsCompanion.insert(
+                id: id,
+                itemType: itemType,
+                title: title,
+                category: category,
+                iconCodePoint: iconCodePoint,
+                encryptedPayload: encryptedPayload,
+                expiryDateIso: expiryDateIso,
+                isExpiringSoon: isExpiringSoon,
+                hasReminder: hasReminder,
+                isDecoy: isDecoy,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                deletedAtMs: deletedAtMs,
+                syncDirty: syncDirty,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$VaultItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $VaultItemsTable,
+      VaultItem,
+      $$VaultItemsTableFilterComposer,
+      $$VaultItemsTableOrderingComposer,
+      $$VaultItemsTableAnnotationComposer,
+      $$VaultItemsTableCreateCompanionBuilder,
+      $$VaultItemsTableUpdateCompanionBuilder,
+      (VaultItem, BaseReferences<_$AppDatabase, $VaultItemsTable, VaultItem>),
+      VaultItem,
+      PrefetchHooks Function()
+    >;
+typedef $$VaultAttachmentsTableCreateCompanionBuilder =
+    VaultAttachmentsCompanion Function({
+      Value<int> id,
+      Value<int?> vaultItemId,
+      Value<int?> transactionId,
+      required String fileName,
+      required String mimeType,
+      Value<int> byteSize,
+      Value<String?> localEncPath,
+      Value<String?> blobUuid,
+      required String ivBase64,
+      required String authTagBase64,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<int?> deletedAtMs,
+      Value<bool> syncDirty,
+    });
+typedef $$VaultAttachmentsTableUpdateCompanionBuilder =
+    VaultAttachmentsCompanion Function({
+      Value<int> id,
+      Value<int?> vaultItemId,
+      Value<int?> transactionId,
+      Value<String> fileName,
+      Value<String> mimeType,
+      Value<int> byteSize,
+      Value<String?> localEncPath,
+      Value<String?> blobUuid,
+      Value<String> ivBase64,
+      Value<String> authTagBase64,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<int?> deletedAtMs,
+      Value<bool> syncDirty,
+    });
+
+class $$VaultAttachmentsTableFilterComposer
+    extends Composer<_$AppDatabase, $VaultAttachmentsTable> {
+  $$VaultAttachmentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get vaultItemId => $composableBuilder(
+    column: $table.vaultItemId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get transactionId => $composableBuilder(
+    column: $table.transactionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mimeType => $composableBuilder(
+    column: $table.mimeType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get byteSize => $composableBuilder(
+    column: $table.byteSize,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get localEncPath => $composableBuilder(
+    column: $table.localEncPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get blobUuid => $composableBuilder(
+    column: $table.blobUuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ivBase64 => $composableBuilder(
+    column: $table.ivBase64,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get authTagBase64 => $composableBuilder(
+    column: $table.authTagBase64,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$VaultAttachmentsTableOrderingComposer
+    extends Composer<_$AppDatabase, $VaultAttachmentsTable> {
+  $$VaultAttachmentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get vaultItemId => $composableBuilder(
+    column: $table.vaultItemId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get transactionId => $composableBuilder(
+    column: $table.transactionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mimeType => $composableBuilder(
+    column: $table.mimeType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get byteSize => $composableBuilder(
+    column: $table.byteSize,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get localEncPath => $composableBuilder(
+    column: $table.localEncPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get blobUuid => $composableBuilder(
+    column: $table.blobUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ivBase64 => $composableBuilder(
+    column: $table.ivBase64,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get authTagBase64 => $composableBuilder(
+    column: $table.authTagBase64,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$VaultAttachmentsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $VaultAttachmentsTable> {
+  $$VaultAttachmentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get vaultItemId => $composableBuilder(
+    column: $table.vaultItemId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get transactionId => $composableBuilder(
+    column: $table.transactionId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get fileName =>
+      $composableBuilder(column: $table.fileName, builder: (column) => column);
+
+  GeneratedColumn<String> get mimeType =>
+      $composableBuilder(column: $table.mimeType, builder: (column) => column);
+
+  GeneratedColumn<int> get byteSize =>
+      $composableBuilder(column: $table.byteSize, builder: (column) => column);
+
+  GeneratedColumn<String> get localEncPath => $composableBuilder(
+    column: $table.localEncPath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get blobUuid =>
+      $composableBuilder(column: $table.blobUuid, builder: (column) => column);
+
+  GeneratedColumn<String> get ivBase64 =>
+      $composableBuilder(column: $table.ivBase64, builder: (column) => column);
+
+  GeneratedColumn<String> get authTagBase64 => $composableBuilder(
+    column: $table.authTagBase64,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get syncUuid =>
+      $composableBuilder(column: $table.syncUuid, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get syncDirty =>
+      $composableBuilder(column: $table.syncDirty, builder: (column) => column);
+}
+
+class $$VaultAttachmentsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $VaultAttachmentsTable,
+          VaultAttachment,
+          $$VaultAttachmentsTableFilterComposer,
+          $$VaultAttachmentsTableOrderingComposer,
+          $$VaultAttachmentsTableAnnotationComposer,
+          $$VaultAttachmentsTableCreateCompanionBuilder,
+          $$VaultAttachmentsTableUpdateCompanionBuilder,
+          (
+            VaultAttachment,
+            BaseReferences<
+              _$AppDatabase,
+              $VaultAttachmentsTable,
+              VaultAttachment
+            >,
+          ),
+          VaultAttachment,
+          PrefetchHooks Function()
+        > {
+  $$VaultAttachmentsTableTableManager(
+    _$AppDatabase db,
+    $VaultAttachmentsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$VaultAttachmentsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$VaultAttachmentsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$VaultAttachmentsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> vaultItemId = const Value.absent(),
+                Value<int?> transactionId = const Value.absent(),
+                Value<String> fileName = const Value.absent(),
+                Value<String> mimeType = const Value.absent(),
+                Value<int> byteSize = const Value.absent(),
+                Value<String?> localEncPath = const Value.absent(),
+                Value<String?> blobUuid = const Value.absent(),
+                Value<String> ivBase64 = const Value.absent(),
+                Value<String> authTagBase64 = const Value.absent(),
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int?> deletedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
+              }) => VaultAttachmentsCompanion(
+                id: id,
+                vaultItemId: vaultItemId,
+                transactionId: transactionId,
+                fileName: fileName,
+                mimeType: mimeType,
+                byteSize: byteSize,
+                localEncPath: localEncPath,
+                blobUuid: blobUuid,
+                ivBase64: ivBase64,
+                authTagBase64: authTagBase64,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                deletedAtMs: deletedAtMs,
+                syncDirty: syncDirty,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> vaultItemId = const Value.absent(),
+                Value<int?> transactionId = const Value.absent(),
+                required String fileName,
+                required String mimeType,
+                Value<int> byteSize = const Value.absent(),
+                Value<String?> localEncPath = const Value.absent(),
+                Value<String?> blobUuid = const Value.absent(),
+                required String ivBase64,
+                required String authTagBase64,
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int?> deletedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
+              }) => VaultAttachmentsCompanion.insert(
+                id: id,
+                vaultItemId: vaultItemId,
+                transactionId: transactionId,
+                fileName: fileName,
+                mimeType: mimeType,
+                byteSize: byteSize,
+                localEncPath: localEncPath,
+                blobUuid: blobUuid,
+                ivBase64: ivBase64,
+                authTagBase64: authTagBase64,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                deletedAtMs: deletedAtMs,
+                syncDirty: syncDirty,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$VaultAttachmentsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $VaultAttachmentsTable,
+      VaultAttachment,
+      $$VaultAttachmentsTableFilterComposer,
+      $$VaultAttachmentsTableOrderingComposer,
+      $$VaultAttachmentsTableAnnotationComposer,
+      $$VaultAttachmentsTableCreateCompanionBuilder,
+      $$VaultAttachmentsTableUpdateCompanionBuilder,
+      (
+        VaultAttachment,
+        BaseReferences<_$AppDatabase, $VaultAttachmentsTable, VaultAttachment>,
+      ),
+      VaultAttachment,
+      PrefetchHooks Function()
+    >;
+typedef $$SyncOutboxTableCreateCompanionBuilder =
+    SyncOutboxCompanion Function({
+      Value<int> id,
+      required String entityType,
+      required String entityUuid,
+      required String operation,
+      required String payloadJson,
+      required String hlcTimestamp,
+      required int createdAtMs,
+      Value<int> attempts,
+    });
+typedef $$SyncOutboxTableUpdateCompanionBuilder =
+    SyncOutboxCompanion Function({
+      Value<int> id,
+      Value<String> entityType,
+      Value<String> entityUuid,
+      Value<String> operation,
+      Value<String> payloadJson,
+      Value<String> hlcTimestamp,
+      Value<int> createdAtMs,
+      Value<int> attempts,
+    });
+
+class $$SyncOutboxTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncOutboxTable> {
+  $$SyncOutboxTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entityUuid => $composableBuilder(
+    column: $table.entityUuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get operation => $composableBuilder(
+    column: $table.operation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hlcTimestamp => $composableBuilder(
+    column: $table.hlcTimestamp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAtMs => $composableBuilder(
+    column: $table.createdAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncOutboxTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncOutboxTable> {
+  $$SyncOutboxTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entityUuid => $composableBuilder(
+    column: $table.entityUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get operation => $composableBuilder(
+    column: $table.operation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hlcTimestamp => $composableBuilder(
+    column: $table.hlcTimestamp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAtMs => $composableBuilder(
+    column: $table.createdAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncOutboxTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncOutboxTable> {
+  $$SyncOutboxTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get entityUuid => $composableBuilder(
+    column: $table.entityUuid,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get operation =>
+      $composableBuilder(column: $table.operation, builder: (column) => column);
+
+  GeneratedColumn<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get hlcTimestamp => $composableBuilder(
+    column: $table.hlcTimestamp,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get createdAtMs => $composableBuilder(
+    column: $table.createdAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get attempts =>
+      $composableBuilder(column: $table.attempts, builder: (column) => column);
+}
+
+class $$SyncOutboxTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncOutboxTable,
+          SyncOutboxData,
+          $$SyncOutboxTableFilterComposer,
+          $$SyncOutboxTableOrderingComposer,
+          $$SyncOutboxTableAnnotationComposer,
+          $$SyncOutboxTableCreateCompanionBuilder,
+          $$SyncOutboxTableUpdateCompanionBuilder,
+          (
+            SyncOutboxData,
+            BaseReferences<_$AppDatabase, $SyncOutboxTable, SyncOutboxData>,
+          ),
+          SyncOutboxData,
+          PrefetchHooks Function()
+        > {
+  $$SyncOutboxTableTableManager(_$AppDatabase db, $SyncOutboxTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncOutboxTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncOutboxTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncOutboxTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> entityType = const Value.absent(),
+                Value<String> entityUuid = const Value.absent(),
+                Value<String> operation = const Value.absent(),
+                Value<String> payloadJson = const Value.absent(),
+                Value<String> hlcTimestamp = const Value.absent(),
+                Value<int> createdAtMs = const Value.absent(),
+                Value<int> attempts = const Value.absent(),
+              }) => SyncOutboxCompanion(
+                id: id,
+                entityType: entityType,
+                entityUuid: entityUuid,
+                operation: operation,
+                payloadJson: payloadJson,
+                hlcTimestamp: hlcTimestamp,
+                createdAtMs: createdAtMs,
+                attempts: attempts,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String entityType,
+                required String entityUuid,
+                required String operation,
+                required String payloadJson,
+                required String hlcTimestamp,
+                required int createdAtMs,
+                Value<int> attempts = const Value.absent(),
+              }) => SyncOutboxCompanion.insert(
+                id: id,
+                entityType: entityType,
+                entityUuid: entityUuid,
+                operation: operation,
+                payloadJson: payloadJson,
+                hlcTimestamp: hlcTimestamp,
+                createdAtMs: createdAtMs,
+                attempts: attempts,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncOutboxTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncOutboxTable,
+      SyncOutboxData,
+      $$SyncOutboxTableFilterComposer,
+      $$SyncOutboxTableOrderingComposer,
+      $$SyncOutboxTableAnnotationComposer,
+      $$SyncOutboxTableCreateCompanionBuilder,
+      $$SyncOutboxTableUpdateCompanionBuilder,
+      (
+        SyncOutboxData,
+        BaseReferences<_$AppDatabase, $SyncOutboxTable, SyncOutboxData>,
+      ),
+      SyncOutboxData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
   $$HabitsTableTableManager get habits =>
       $$HabitsTableTableManager(_db, _db.habits);
+  $$HabitDetailsTableTableManager get habitDetails =>
+      $$HabitDetailsTableTableManager(_db, _db.habitDetails);
   $$TimelineItemsTableTableManager get timelineItems =>
       $$TimelineItemsTableTableManager(_db, _db.timelineItems);
   $$TransactionsTableTableManager get transactions =>
@@ -7586,4 +16479,14 @@ class $AppDatabaseManager {
       $$CategoryBudgetsTableTableManager(_db, _db.categoryBudgets);
   $$MoneyAccountsTableTableManager get moneyAccounts =>
       $$MoneyAccountsTableTableManager(_db, _db.moneyAccounts);
+  $$PomodoroSessionsTableTableManager get pomodoroSessions =>
+      $$PomodoroSessionsTableTableManager(_db, _db.pomodoroSessions);
+  $$CountdownsTableTableManager get countdowns =>
+      $$CountdownsTableTableManager(_db, _db.countdowns);
+  $$VaultItemsTableTableManager get vaultItems =>
+      $$VaultItemsTableTableManager(_db, _db.vaultItems);
+  $$VaultAttachmentsTableTableManager get vaultAttachments =>
+      $$VaultAttachmentsTableTableManager(_db, _db.vaultAttachments);
+  $$SyncOutboxTableTableManager get syncOutbox =>
+      $$SyncOutboxTableTableManager(_db, _db.syncOutbox);
 }

@@ -12,6 +12,7 @@ class TransactionModel extends TransactionEntity {
     required super.date,
     required super.type,
     super.note,
+    super.accountId,
   });
 
   factory TransactionModel.fromDrift(Transaction row) {
@@ -25,6 +26,7 @@ class TransactionModel extends TransactionEntity {
       date: row.date,
       type: row.type,
       note: row.note,
+      accountId: row.accountId,
     );
   }
 
@@ -39,6 +41,7 @@ class TransactionModel extends TransactionEntity {
       date: entity.date,
       type: entity.type,
       note: entity.note,
+      accountId: entity.accountId,
     );
   }
 }

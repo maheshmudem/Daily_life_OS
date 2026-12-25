@@ -15,6 +15,30 @@ class Habits extends Table {
   BoolColumn get isDoneToday => boolean().withDefault(const Constant(false))();
   TextColumn get lastCompletedDate => text().nullable()();
   TextColumn get createdAt => text()();
+  // v5 sync metadata
+  TextColumn get syncUuid => text().nullable()();
+  IntColumn get updatedAtMs => integer().withDefault(const Constant(0))();
+  IntColumn get deletedAtMs => integer().nullable()();
+  BoolColumn get syncDirty => boolean().withDefault(const Constant(false))();
+}
+
+// ─── HABIT DETAILS TABLE (promoted from raw SQL in v5) ───────────────────────
+class HabitDetails extends Table {
+  IntColumn get habitId => integer()();
+  TextColumn get description => text().withDefault(const Constant(''))();
+  TextColumn get category => text().withDefault(const Constant('Morning'))();
+  TextColumn get scheduleType => text().withDefault(const Constant('daily'))();
+  TextColumn get repeatDays =>
+      text().withDefault(const Constant('1,2,3,4,5,6,7'))();
+  BoolColumn get reminderEnabled =>
+      boolean().withDefault(const Constant(false))();
+  TextColumn get reminderTime => text().nullable()();
+  TextColumn get completedDates => text().withDefault(const Constant(''))();
+  TextColumn get skippedDates => text().withDefault(const Constant(''))();
+  IntColumn get bestStreak => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column> get primaryKey => {habitId};
 }
 
 // ─── TIMELINE ITEMS TABLE ────────────────────────────────────────────────────
@@ -28,6 +52,11 @@ class TimelineItems extends Table {
   BoolColumn get isDone => boolean().withDefault(const Constant(false))();
   TextColumn get action => text()();
   TextColumn get date => text()(); // ISO8601 date
+  // v5 sync metadata
+  TextColumn get syncUuid => text().nullable()();
+  IntColumn get updatedAtMs => integer().withDefault(const Constant(0))();
+  IntColumn get deletedAtMs => integer().nullable()();
+  BoolColumn get syncDirty => boolean().withDefault(const Constant(false))();
 }
 
 // ─── TRANSACTIONS TABLE ──────────────────────────────────────────────────────
@@ -42,6 +71,13 @@ class Transactions extends Table {
   TextColumn get type =>
       text().withDefault(const Constant('expense'))(); // expense / income
   TextColumn get note => text().nullable()(); // v3: optional free-text note
+  // v5: automatic account balance ledger sync + receipt link + sync metadata
+  IntColumn get accountId => integer().nullable()();
+  TextColumn get receiptAttachmentUuid => text().nullable()();
+  TextColumn get syncUuid => text().nullable()();
+  IntColumn get updatedAtMs => integer().withDefault(const Constant(0))();
+  IntColumn get deletedAtMs => integer().nullable()();
+  BoolColumn get syncDirty => boolean().withDefault(const Constant(false))();
 }
 
 // ─── BUDGET SETTINGS TABLE ───────────────────────────────────────────────────
@@ -55,6 +91,8 @@ class BudgetSettings extends Table {
       boolean().withDefault(const Constant(true))();
   BoolColumn get moneyLockEnabled =>
       boolean().withDefault(const Constant(false))();
+  // v5 sync metadata
+  IntColumn get updatedAtMs => integer().withDefault(const Constant(0))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -69,6 +107,11 @@ class Subscriptions extends Table {
   BoolColumn get autoKillEnabled =>
       boolean().withDefault(const Constant(false))();
   IntColumn get iconCodePoint => integer()();
+  // v5 sync metadata
+  TextColumn get syncUuid => text().nullable()();
+  IntColumn get updatedAtMs => integer().withDefault(const Constant(0))();
+  IntColumn get deletedAtMs => integer().nullable()();
+  BoolColumn get syncDirty => boolean().withDefault(const Constant(false))();
 }
 
 // ─── IOU ENTRIES TABLE ───────────────────────────────────────────────────────
@@ -80,6 +123,11 @@ class IouEntries extends Table {
   TextColumn get note => text()();
   TextColumn get date => text()(); // ISO8601
   BoolColumn get isSettled => boolean().withDefault(const Constant(false))();
+  // v5 sync metadata
+  TextColumn get syncUuid => text().nullable()();
+  IntColumn get updatedAtMs => integer().withDefault(const Constant(0))();
+  IntColumn get deletedAtMs => integer().nullable()();
+  BoolColumn get syncDirty => boolean().withDefault(const Constant(false))();
 }
 
 // ─── NOTES TABLE ─────────────────────────────────────────────────────────────
@@ -92,6 +140,13 @@ class Notes extends Table {
   TextColumn get tags => text().withDefault(const Constant(''))();
   TextColumn get createdAt => text()();
   TextColumn get updatedAt => text()();
+  // v5: audio memo path + entity cross-link + sync metadata
+  TextColumn get audioPath => text().nullable()();
+  TextColumn get linkedEntityRef => text().nullable()();
+  TextColumn get syncUuid => text().nullable()();
+  IntColumn get updatedAtMs => integer().withDefault(const Constant(0))();
+  IntColumn get deletedAtMs => integer().nullable()();
+  BoolColumn get syncDirty => boolean().withDefault(const Constant(false))();
 }
 
 // ─── PLANNER ITEMS TABLE ─────────────────────────────────────────────────────
@@ -123,6 +178,11 @@ class PlannerItems extends Table {
       text().withDefault(const Constant('[]'))(); // JSON array of subtasks
   TextColumn get completedDates =>
       text().withDefault(const Constant(''))(); // Comma-separated ISO dates
+  // v5 sync metadata
+  TextColumn get syncUuid => text().nullable()();
+  IntColumn get updatedAtMs => integer().withDefault(const Constant(0))();
+  IntColumn get deletedAtMs => integer().nullable()();
+  BoolColumn get syncDirty => boolean().withDefault(const Constant(false))();
 }
 
 // ─── CATEGORY BUDGETS TABLE (v3) ─────────────────────────────────────────────
@@ -131,6 +191,10 @@ class CategoryBudgets extends Table {
   TextColumn get category =>
       text().unique()(); // MoneyCategory key, e.g. 'food'
   RealColumn get monthlyLimit => real().withDefault(const Constant(0))();
+  // v5 sync metadata
+  TextColumn get syncUuid => text().nullable()();
+  IntColumn get updatedAtMs => integer().withDefault(const Constant(0))();
+  BoolColumn get syncDirty => boolean().withDefault(const Constant(false))();
 }
 
 // ─── MONEY ACCOUNTS TABLE (v3) ───────────────────────────────────────────────
@@ -141,12 +205,98 @@ class MoneyAccounts extends Table {
   RealColumn get balance => real().withDefault(const Constant(0))();
   IntColumn get colorValue => integer()();
   IntColumn get iconCodePoint => integer()();
+  // v5 sync metadata
+  TextColumn get syncUuid => text().nullable()();
+  IntColumn get updatedAtMs => integer().withDefault(const Constant(0))();
+  IntColumn get deletedAtMs => integer().nullable()();
+  BoolColumn get syncDirty => boolean().withDefault(const Constant(false))();
+}
+
+// ─── POMODORO SESSIONS TABLE (v5) ────────────────────────────────────────────
+class PomodoroSessions extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get taskTitle => text().withDefault(const Constant('Focus'))();
+  IntColumn get durationMinutes => integer()();
+  TextColumn get mode => text().withDefault(const Constant('focus'))();
+  TextColumn get completedAt => text()(); // ISO8601
+  TextColumn get syncUuid => text().nullable()();
+  IntColumn get updatedAtMs => integer().withDefault(const Constant(0))();
+  IntColumn get deletedAtMs => integer().nullable()();
+  BoolColumn get syncDirty => boolean().withDefault(const Constant(false))();
+}
+
+// ─── COUNTDOWNS TABLE (v5) ───────────────────────────────────────────────────
+class Countdowns extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get title => text()();
+  TextColumn get targetDate => text()(); // ISO8601
+  TextColumn get category => text().withDefault(const Constant('Milestone'))();
+  IntColumn get colorValue => integer()();
+  IntColumn get iconCodePoint => integer()();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  IntColumn get remindDaysBefore => integer().withDefault(const Constant(7))();
+  TextColumn get syncUuid => text().nullable()();
+  IntColumn get updatedAtMs => integer().withDefault(const Constant(0))();
+  IntColumn get deletedAtMs => integer().nullable()();
+  BoolColumn get syncDirty => boolean().withDefault(const Constant(false))();
+}
+
+// ─── ENCRYPTED VAULT ITEMS TABLE (v5) ────────────────────────────────────────
+class VaultItems extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get itemType => text()(); // 'password' | 'document' | 'note'
+  TextColumn get title => text()();
+  TextColumn get category => text()();
+  IntColumn get iconCodePoint => integer()();
+  // AES-256-GCM serialized JSON envelope holding username, password, URL,
+  // notes, TOTP secret, or document details (zero plaintext secrets stored).
+  TextColumn get encryptedPayload => text()();
+  TextColumn get expiryDateIso => text().nullable()();
+  BoolColumn get isExpiringSoon =>
+      boolean().withDefault(const Constant(false))();
+  BoolColumn get hasReminder => boolean().withDefault(const Constant(false))();
+  BoolColumn get isDecoy => boolean().withDefault(const Constant(false))();
+  TextColumn get syncUuid => text().nullable()();
+  IntColumn get updatedAtMs => integer().withDefault(const Constant(0))();
+  IntColumn get deletedAtMs => integer().nullable()();
+  BoolColumn get syncDirty => boolean().withDefault(const Constant(false))();
+}
+
+// ─── ENCRYPTED VAULT ATTACHMENTS TABLE (v5) ──────────────────────────────────
+class VaultAttachments extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get vaultItemId => integer().nullable()();
+  IntColumn get transactionId => integer().nullable()();
+  TextColumn get fileName => text()();
+  TextColumn get mimeType => text()();
+  IntColumn get byteSize => integer().withDefault(const Constant(0))();
+  TextColumn get localEncPath => text().nullable()();
+  TextColumn get blobUuid => text().nullable()();
+  TextColumn get ivBase64 => text()();
+  TextColumn get authTagBase64 => text()();
+  TextColumn get syncUuid => text().nullable()();
+  IntColumn get updatedAtMs => integer().withDefault(const Constant(0))();
+  IntColumn get deletedAtMs => integer().nullable()();
+  BoolColumn get syncDirty => boolean().withDefault(const Constant(false))();
+}
+
+// ─── SYNC OUTBOX TABLE (v5) ──────────────────────────────────────────────────
+class SyncOutbox extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get entityType => text()();
+  TextColumn get entityUuid => text()();
+  TextColumn get operation => text()(); // 'upsert' | 'delete'
+  TextColumn get payloadJson => text()();
+  TextColumn get hlcTimestamp => text()();
+  IntColumn get createdAtMs => integer()();
+  IntColumn get attempts => integer().withDefault(const Constant(0))();
 }
 
 // ─── DATABASE ────────────────────────────────────────────────────────────────
 @DriftDatabase(
   tables: [
     Habits,
+    HabitDetails,
     TimelineItems,
     Transactions,
     BudgetSettings,
@@ -156,13 +306,18 @@ class MoneyAccounts extends Table {
     PlannerItems,
     CategoryBudgets,
     MoneyAccounts,
+    PomodoroSessions,
+    Countdowns,
+    VaultItems,
+    VaultAttachments,
+    SyncOutbox,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? e]) : super(e ?? _openConnection());
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

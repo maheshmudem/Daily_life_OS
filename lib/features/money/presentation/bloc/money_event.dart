@@ -23,6 +23,7 @@ class AddTransaction extends MoneyEvent {
   final String type; // 'expense' / 'income'
   final DateTime? date;
   final String? note;
+  final int? accountId;
 
   const AddTransaction({
     required this.title,
@@ -33,6 +34,7 @@ class AddTransaction extends MoneyEvent {
     this.type = 'expense',
     this.date,
     this.note,
+    this.accountId,
   });
 
   @override
@@ -45,6 +47,7 @@ class AddTransaction extends MoneyEvent {
     type,
     date,
     note,
+    accountId,
   ];
 }
 

@@ -16,6 +16,7 @@ abstract class MoneyLocalDataSource {
     String type = 'expense',
     DateTime? date,
     String? note,
+    int? accountId,
   });
   Future<void> updateBudget(double monthlyBudget, double fixedBills);
   Future<List<SubscriptionModel>> getSubscriptions();
@@ -132,6 +133,28 @@ class MoneyLocalDataSourceImpl implements MoneyLocalDataSource {
     )..where((t) => t.id.equals(1))).getSingle();
   }
 
+  Future<void> _adjustAccountBalance(int accountId, double delta) async {
+    if (delta == 0) return;
+    final acc = await (_db.select(
+      _db.moneyAccounts,
+    )..where((t) => t.id.equals(accountId))).getSingleOrNull();
+    if (acc == null) return;
+    await (_db.update(
+      _db.moneyAccounts,
+    )..where((t) => t.id.equals(accountId))).write(
+      MoneyAccountsCompanion(
+        balance: Value(acc.balance + delta),
+        updatedAtMs: Value(DateTime.now().millisecondsSinceEpoch),
+        syncDirty: const Value(true),
+      ),
+    );
+  }
+
+  static double _signedLedgerDelta(String type, double amount) {
+    if (type == 'transfer') return 0;
+    return type == 'income' ? amount : -amount;
+  }
+
   @override
   Future<void> addTransaction({
     required String title,
@@ -142,21 +165,34 @@ class MoneyLocalDataSourceImpl implements MoneyLocalDataSource {
     String type = 'expense',
     DateTime? date,
     String? note,
+    int? accountId,
   }) async {
-    await _db
-        .into(_db.transactions)
-        .insert(
-          TransactionsCompanion.insert(
-            title: title,
-            category: category,
-            amount: amount,
-            mode: mode,
-            iconCodePoint: iconCodePoint,
-            date: (date ?? DateTime.now()).toIso8601String(),
-            type: Value(type),
-            note: Value(note),
-          ),
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    await _db.transaction(() async {
+      await _db
+          .into(_db.transactions)
+          .insert(
+            TransactionsCompanion.insert(
+              title: title,
+              category: category,
+              amount: amount,
+              mode: mode,
+              iconCodePoint: iconCodePoint,
+              date: (date ?? DateTime.now()).toIso8601String(),
+              type: Value(type),
+              note: Value(note),
+              accountId: Value(accountId),
+              updatedAtMs: Value(nowMs),
+              syncDirty: const Value(true),
+            ),
+          );
+      if (accountId != null) {
+        await _adjustAccountBalance(
+          accountId,
+          _signedLedgerDelta(type, amount),
         );
+      }
+    });
   }
 
   @override
@@ -250,25 +286,57 @@ class MoneyLocalDataSourceImpl implements MoneyLocalDataSource {
 
   @override
   Future<void> updateTransaction(TransactionModel transaction) async {
-    await (_db.update(
-      _db.transactions,
-    )..where((t) => t.id.equals(transaction.id))).write(
-      TransactionsCompanion(
-        title: Value(transaction.title),
-        category: Value(transaction.category),
-        amount: Value(transaction.amount),
-        mode: Value(transaction.mode),
-        iconCodePoint: Value(transaction.iconCodePoint),
-        date: Value(transaction.date),
-        type: Value(transaction.type),
-        note: Value(transaction.note),
-      ),
-    );
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    await _db.transaction(() async {
+      final previous = await (_db.select(
+        _db.transactions,
+      )..where((t) => t.id.equals(transaction.id))).getSingleOrNull();
+      if (previous?.accountId != null) {
+        await _adjustAccountBalance(
+          previous!.accountId!,
+          -_signedLedgerDelta(previous.type, previous.amount),
+        );
+      }
+      await (_db.update(
+        _db.transactions,
+      )..where((t) => t.id.equals(transaction.id))).write(
+        TransactionsCompanion(
+          title: Value(transaction.title),
+          category: Value(transaction.category),
+          amount: Value(transaction.amount),
+          mode: Value(transaction.mode),
+          iconCodePoint: Value(transaction.iconCodePoint),
+          date: Value(transaction.date),
+          type: Value(transaction.type),
+          note: Value(transaction.note),
+          accountId: Value(transaction.accountId),
+          updatedAtMs: Value(nowMs),
+          syncDirty: const Value(true),
+        ),
+      );
+      if (transaction.accountId != null) {
+        await _adjustAccountBalance(
+          transaction.accountId!,
+          _signedLedgerDelta(transaction.type, transaction.amount),
+        );
+      }
+    });
   }
 
   @override
   Future<void> deleteTransaction(int id) async {
-    await (_db.delete(_db.transactions)..where((t) => t.id.equals(id))).go();
+    await _db.transaction(() async {
+      final previous = await (_db.select(
+        _db.transactions,
+      )..where((t) => t.id.equals(id))).getSingleOrNull();
+      if (previous?.accountId != null) {
+        await _adjustAccountBalance(
+          previous!.accountId!,
+          -_signedLedgerDelta(previous.type, previous.amount),
+        );
+      }
+      await (_db.delete(_db.transactions)..where((t) => t.id.equals(id))).go();
+    });
   }
 
   @override

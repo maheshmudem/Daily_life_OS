@@ -8,6 +8,7 @@ import 'package:daily_life_os/features/today_hub/data/datasources/today_hub_loca
 import 'package:daily_life_os/features/money/data/datasources/money_local_datasource.dart';
 import 'package:daily_life_os/features/notes/data/datasources/notes_local_datasource.dart';
 import 'package:daily_life_os/features/planner/data/datasources/planner_local_datasource.dart';
+import 'package:daily_life_os/core/security/vault_crypto_service.dart';
 import 'package:daily_life_os/features/vault/data/datasources/vault_local_datasource.dart';
 
 // Repositories
@@ -47,7 +48,12 @@ void main() {
     moneyRepo = MoneyRepositoryImpl(MoneyLocalDataSourceImpl(db));
     notesRepo = NotesRepositoryImpl(NotesLocalDataSourceImpl(db));
     plannerRepo = PlannerRepositoryImpl(PlannerLocalDataSourceImpl(db));
-    vaultRepo = VaultRepositoryImpl(VaultLocalDataSourceImpl());
+    vaultRepo = VaultRepositoryImpl(
+      VaultLocalDataSourceImpl(
+        db,
+        crypto: VaultCryptoService.withKeyBytes(List<int>.filled(32, 7)),
+      ),
+    );
   });
 
   tearDown(() async {
@@ -268,18 +274,85 @@ void main() {
   );
 
   group('Vault Clean Architecture (DataSource -> Repository -> UseCases)', () {
-    test('Vault use cases fetch passwords and warranties', () async {
-      final getPasswords = GetVaultPasswordsUseCase(vaultRepo);
-      final getDocs = GetVaultDocumentsUseCase(vaultRepo);
+    test(
+      'Vault starts empty (no hardcoded mock secrets) and encrypts saved items at rest',
+      () async {
+        final getPasswords = GetVaultPasswordsUseCase(vaultRepo);
+        final getDocs = GetVaultDocumentsUseCase(vaultRepo);
 
-      final passwords = await getPasswords();
-      final docs = await getDocs();
+        expect(await getPasswords(), isEmpty);
+        expect(await getDocs(), isEmpty);
 
-      expect(passwords.isNotEmpty, isTrue);
-      expect(docs.isNotEmpty, isTrue);
-      expect(passwords.any((p) => p.title.contains('NetBanking')), isTrue);
-      expect(docs.any((d) => d.title.contains('Warranty')), isTrue);
-    });
+        final pwId = await vaultRepo.savePassword(
+          title: 'Primary Bank',
+          username: 'user_real',
+          password: 'RealSecret!Value42',
+          category: 'Banking',
+        );
+        await vaultRepo.saveDocument(
+          title: 'Laptop Warranty',
+          category: 'Electronics',
+          expiry: '25 Dec 2027',
+          expiryDateIso: DateTime.now()
+              .add(const Duration(days: 15))
+              .toIso8601String(),
+          hasReminder: true,
+        );
+
+        final rawRows = await db.select(db.vaultItems).get();
+        expect(rawRows.length, 2);
+        final rawPw = rawRows.firstWhere((r) => r.id == pwId);
+        expect(rawPw.encryptedPayload.contains('RealSecret!Value42'), isFalse);
+
+        final passwords = await getPasswords();
+        final docs = await getDocs();
+        expect(passwords.single.title, 'Primary Bank');
+        expect(passwords.single.username, 'user_real');
+        expect(docs.single.isExpiringSoon, isTrue);
+
+        final decrypted = await vaultRepo.decryptItemPayload(pwId);
+        expect(decrypted['password'], 'RealSecret!Value42');
+      },
+    );
+  });
+
+  group('Money Account Balance Ledger Sync', () {
+    test(
+      'Adding, editing, and deleting a linked transaction syncs account balance accurately',
+      () async {
+        final accounts = await moneyRepo.getAccounts();
+        final wallet = accounts.firstWhere((a) => a.name == 'Wallet Cash');
+        final initialBalance = wallet.balance;
+
+        await moneyRepo.addTransaction(
+          title: 'Lunch',
+          category: 'food',
+          amount: 250,
+          mode: 'Cash',
+          iconCodePoint: 0xe532,
+          accountId: wallet.id,
+        );
+        var afterAdd = (await moneyRepo.getAccounts()).firstWhere(
+          (a) => a.id == wallet.id,
+        );
+        expect(afterAdd.balance, closeTo(initialBalance - 250, 0.001));
+
+        final addedTx = (await moneyRepo.getAllTransactions()).firstWhere(
+          (t) => t.title == 'Lunch',
+        );
+        await moneyRepo.updateTransaction(addedTx.copyWith(amount: 400));
+        var afterEdit = (await moneyRepo.getAccounts()).firstWhere(
+          (a) => a.id == wallet.id,
+        );
+        expect(afterEdit.balance, closeTo(initialBalance - 400, 0.001));
+
+        await moneyRepo.deleteTransaction(addedTx.id);
+        var afterDelete = (await moneyRepo.getAccounts()).firstWhere(
+          (a) => a.id == wallet.id,
+        );
+        expect(afterDelete.balance, closeTo(initialBalance, 0.001));
+      },
+    );
   });
 
   group('Idempotent Schema Migration & Seeder Upgrade Regression', () {
@@ -357,6 +430,20 @@ void main() {
             .select(upgradedDb.budgetSettings)
             .getSingle();
         expect(settings.currencyCode, 'INR');
+
+        // Verify v5 tables exist after idempotent upgrade
+        expect(await upgradedDb.select(upgradedDb.habitDetails).get(), isEmpty);
+        expect(
+          await upgradedDb.select(upgradedDb.pomodoroSessions).get(),
+          isEmpty,
+        );
+        expect(await upgradedDb.select(upgradedDb.countdowns).get(), isEmpty);
+        expect(await upgradedDb.select(upgradedDb.vaultItems).get(), isEmpty);
+        expect(
+          await upgradedDb.select(upgradedDb.vaultAttachments).get(),
+          isEmpty,
+        );
+        expect(await upgradedDb.select(upgradedDb.syncOutbox).get(), isEmpty);
       },
     );
   });
