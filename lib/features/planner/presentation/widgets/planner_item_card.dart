@@ -7,8 +7,11 @@ import '../../../../config/theme/app_radius.dart';
 import '../../../../config/theme/app_spacing.dart';
 import '../../../../config/theme/theme_context.dart';
 import '../../../../core/constants/string_constants.dart';
+import '../../../../core/utils/currency_utils.dart';
+import '../../../../core/widgets/app_cross_link_chip.dart';
 import '../../../../core/widgets/app_dropdown_menu.dart';
 import '../../../../core/widgets/expandable_text_widget.dart';
+import '../../../today_hub/domain/services/life_pulse_engine.dart';
 import '../../domain/entities/planner_item_entity.dart';
 
 /// Editorial reminder & task card used in the Planner Agenda view.
@@ -28,6 +31,7 @@ class PlannerItemCard extends StatefulWidget {
   final VoidCallback? onPushTomorrow;
   final VoidCallback? onPushToTimeline;
   final VoidCallback? onStartFocus;
+  final ValueChanged<double>? onLogBillPayment;
   final ValueChanged<List<ChecklistItem>>? onChecklistChanged;
 
   const PlannerItemCard({
@@ -42,6 +46,7 @@ class PlannerItemCard extends StatefulWidget {
     this.onPushTomorrow,
     this.onPushToTimeline,
     this.onStartFocus,
+    this.onLogBillPayment,
     this.onChecklistChanged,
   });
 
@@ -506,6 +511,27 @@ class _PlannerItemCardState extends State<PlannerItemCard> {
                   icon: const Icon(Icons.snooze_rounded, size: 13.5),
                   label: const AppText('Snooze +15m', maxLines: 1),
                 ),
+                if (!item.isDone && widget.onLogBillPayment != null)
+                  Builder(
+                    builder: (context) {
+                      final billAmt = LifePulseEngine.detectBillAmount(
+                        item.title,
+                        item.notes,
+                      );
+                      if (billAmt == null) return const SizedBox.shrink();
+                      return Padding(
+                        padding: const EdgeInsets.only(left: 4),
+                        child: AppCrossLinkChip(
+                          icon: Icons.payments_outlined,
+                          label:
+                              'Log ${CurrencyUtils.format(billAmt, decimals: 0)}',
+                          accentColor: AppColors.moduleMoney,
+                          emphasized: true,
+                          onTap: () => widget.onLogBillPayment!(billAmt),
+                        ),
+                      );
+                    },
+                  ),
               ],
             ),
           ),

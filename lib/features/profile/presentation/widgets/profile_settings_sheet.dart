@@ -7,11 +7,13 @@ import '../../../../config/theme/app_colors.dart';
 import '../../../../config/theme/app_radius.dart';
 import '../../../../config/theme/app_spacing.dart';
 import '../../../../config/theme/theme_context.dart';
+import '../../../../core/backup/workspace_backup_service.dart';
 import '../../../../core/constants/string_constants.dart';
 import '../../../../core/monitoring/app_monitor.dart';
 import '../../../../core/utils/currency_utils.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
+import '../../../../core/widgets/confirmation_dialog.dart';
 import '../../../../di/injection_container.dart';
 import '../../../money/presentation/bloc/money_bloc.dart';
 import '../../../notes/presentation/bloc/notes_bloc.dart';
@@ -143,6 +145,161 @@ class _ProfileSettingsSheetState extends State<ProfileSettingsSheet> {
       context,
       StringConstants.workspaceBackupCopiedMessage,
     );
+  }
+
+  Future<void> _exportPortableJsonBackup(
+    BuildContext context,
+    UserProfileEntity profile,
+  ) async {
+    if (!sl.isRegistered<WorkspaceBackupService>()) return;
+    try {
+      final jsonText = await sl<WorkspaceBackupService>().exportWorkspaceJson();
+      await Clipboard.setData(ClipboardData(text: jsonText));
+      if (!context.mounted) return;
+      if (profile.enableHapticFeedback) {
+        unawaited(HapticFeedback.lightImpact());
+      }
+      SnackbarUtils.showSuccess(
+        context,
+        'Portable JSON backup copied to clipboard',
+      );
+    } catch (e, st) {
+      AppMonitor.instance.recordError(e, st, source: 'backup.export');
+      if (context.mounted) {
+        SnackbarUtils.showError(
+          context,
+          AppMonitor.friendlyMessage(e, fallbackAction: 'export your backup'),
+        );
+      }
+    }
+  }
+
+  Future<void> _openRestoreJsonDialog(BuildContext context) async {
+    if (!sl.isRegistered<WorkspaceBackupService>()) return;
+    final jsonCtrl = TextEditingController();
+    final pastedJson = await showDialog<String>(
+      context: context,
+      builder: (dialogCtx) {
+        final palette = dialogCtx.palette;
+        final text = dialogCtx.text;
+        return AlertDialog(
+          backgroundColor: palette.card,
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusLg),
+          title: AppText.titleMedium(
+            'Restore JSON Snapshot',
+            color: palette.heading,
+          ),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppText.bodySmall(
+                  'Paste a Daily Life OS JSON backup below to restore your habits, reminders, transactions, and notes.',
+                  color: palette.caption,
+                ),
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () async {
+                      final clip = await Clipboard.getData('text/plain');
+                      if (clip?.text != null) {
+                        jsonCtrl.text = clip!.text!;
+                      }
+                    },
+                    icon: const Icon(Icons.content_paste_rounded, size: 16),
+                    label: const AppText('Paste from clipboard'),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  key: const ValueKey('restore_backup_json_input'),
+                  controller: jsonCtrl,
+                  maxLines: 5,
+                  style: text.bodySmall?.copyWith(color: palette.heading),
+                  decoration: InputDecoration(
+                    hintText: '{"format": "daily_life_os_backup", ...}',
+                    filled: true,
+                    fillColor: palette.surfaceMuted,
+                    border: OutlineInputBorder(
+                      borderRadius: AppRadius.radiusSm,
+                      borderSide: BorderSide(color: palette.border),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(),
+              child: const AppText(StringConstants.cancel),
+            ),
+            FilledButton(
+              key: const ValueKey('confirm_restore_json_btn'),
+              onPressed: () => Navigator.of(dialogCtx).pop(jsonCtrl.text),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.moduleMoney,
+                foregroundColor: AppColors.textWhite,
+              ),
+              child: const AppText('Restore now'),
+            ),
+          ],
+        );
+      },
+    );
+    jsonCtrl.dispose();
+    if (pastedJson == null || !context.mounted) return;
+
+    try {
+      final res = await sl<WorkspaceBackupService>().restoreWorkspaceJson(
+        pastedJson,
+      );
+      if (!context.mounted) return;
+      SnackbarUtils.showSuccess(
+        context,
+        'Restored ${res.totalPrimaryItems} workspace items',
+      );
+    } catch (e, st) {
+      AppMonitor.instance.recordError(e, st, source: 'backup.restore');
+      if (context.mounted) {
+        SnackbarUtils.showError(
+          context,
+          AppMonitor.friendlyMessage(e, fallbackAction: 'restore that backup'),
+        );
+      }
+    }
+  }
+
+  Future<void> _confirmStartFresh(BuildContext context) async {
+    if (!sl.isRegistered<WorkspaceBackupService>()) return;
+    final confirmed = await ConfirmationDialog.show(
+      context,
+      title: 'Clear Sample Data & Start Fresh?',
+      message:
+          'This removes current habits, tasks, transactions, and notes so you can begin with a clean workspace. Your theme and currency settings stay intact.',
+      confirmLabel: 'Start Fresh',
+      isDestructive: true,
+    );
+    if (confirmed != true || !context.mounted) return;
+    try {
+      await sl<WorkspaceBackupService>().clearSampleDataAndStartFresh();
+      if (!context.mounted) return;
+      SnackbarUtils.showSuccess(
+        context,
+        'Workspace cleared — ready for a fresh start',
+      );
+    } catch (e, st) {
+      AppMonitor.instance.recordError(e, st, source: 'backup.startFresh');
+      if (context.mounted) {
+        SnackbarUtils.showError(
+          context,
+          AppMonitor.friendlyMessage(e, fallbackAction: 'clear your workspace'),
+        );
+      }
+    }
   }
 
   Future<void> _copyDiagnosticsReport(
@@ -863,26 +1020,110 @@ class _ProfileSettingsSheetState extends State<ProfileSettingsSheet> {
                       ),
                       AppSpacing.gapH12,
 
-                      // ── 4. Workspace Data & Backup Summary ───────────────
+                      // ── 4. Workspace Data & Portable JSON Backup ─────────
                       _SectionCard(
                         title: StringConstants.workspaceBackupSectionTitle,
                         icon: Icons.cloud_done_outlined,
                         accentColor: AppColors.moduleMoney,
-                        child: SizedBox(
-                          width: double.infinity,
-                          child: OutlinedButton.icon(
-                            key: const ValueKey('copy_workspace_backup_btn'),
-                            onPressed: () =>
-                                _copyWorkspaceBackupSummary(context, profile),
-                            icon: const Icon(Icons.copy_all_rounded, size: 17),
-                            label: const FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: AppText(
-                                StringConstants.copyWorkspaceBackupLabel,
-                                maxLines: 1,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    key: const ValueKey(
+                                      'export_workspace_json_btn',
+                                    ),
+                                    onPressed: () => _exportPortableJsonBackup(
+                                      context,
+                                      profile,
+                                    ),
+                                    icon: const Icon(
+                                      Icons.download_rounded,
+                                      size: 16,
+                                    ),
+                                    label: const FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: AppText(
+                                        'Export JSON',
+                                        maxLines: 1,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    key: const ValueKey(
+                                      'restore_workspace_json_btn',
+                                    ),
+                                    onPressed: () =>
+                                        _openRestoreJsonDialog(context),
+                                    icon: const Icon(
+                                      Icons.upload_rounded,
+                                      size: 16,
+                                    ),
+                                    label: const FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: AppText(
+                                        'Restore JSON',
+                                        maxLines: 1,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                key: const ValueKey(
+                                  'copy_workspace_backup_btn',
+                                ),
+                                onPressed: () => _copyWorkspaceBackupSummary(
+                                  context,
+                                  profile,
+                                ),
+                                icon: const Icon(
+                                  Icons.copy_all_rounded,
+                                  size: 17,
+                                ),
+                                label: const FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: AppText(
+                                    StringConstants.copyWorkspaceBackupLabel,
+                                    maxLines: 1,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              width: double.infinity,
+                              child: TextButton.icon(
+                                key: const ValueKey(
+                                  'start_fresh_workspace_btn',
+                                ),
+                                onPressed: () => _confirmStartFresh(context),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: AppColors.warning,
+                                ),
+                                icon: const Icon(
+                                  Icons.cleaning_services_outlined,
+                                  size: 16,
+                                ),
+                                label: const FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: AppText(
+                                    'Clear Sample Data & Start Fresh',
+                                    maxLines: 1,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       AppSpacing.gapH12,

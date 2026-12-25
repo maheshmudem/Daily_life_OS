@@ -15,6 +15,7 @@ import '../../../../config/theme/theme_context.dart';
 import '../../../../core/constants/string_constants.dart';
 import '../../../../core/monitoring/app_monitor.dart';
 import '../../../../core/notifications/notification_service.dart';
+import '../../../../core/sync/workspace_sync_bus.dart';
 import '../../../../core/services/tts/tts_service.dart';
 import '../../../../core/widgets/app_empty_state.dart';
 import '../../../../core/widgets/app_shimmer_loader.dart';
@@ -25,8 +26,12 @@ import '../../../../di/injection_container.dart';
 import '../../domain/entities/countdown_item_entity.dart';
 import '../../domain/entities/planner_item_entity.dart';
 import '../../domain/entities/pomodoro_entities.dart';
-import '../../../../core/widgets/app_dropdown_menu.dart';
+import '../../../../core/utils/currency_utils.dart';
 import '../../../../core/utils/snackbar_utils.dart';
+import '../../../../core/widgets/app_dropdown_menu.dart';
+import '../../../../core/widgets/app_swipe_action_row.dart';
+import '../../../money/domain/entities/money_category.dart';
+import '../../../money/domain/usecases/manage_transactions_usecase.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../today_hub/domain/entities/timeline_item_entity.dart';
 import '../../../today_hub/domain/usecases/manage_habits_usecase.dart';
@@ -2160,6 +2165,11 @@ class _PlannerViewState extends State<_PlannerView>
           ),
         );
       }
+      if (sl.isRegistered<WorkspaceSyncBus>()) {
+        sl<WorkspaceSyncBus>().notify(const {
+          WorkspaceDomain.timeline,
+        }, origin: 'planner_push_timeline');
+      }
       if (context.mounted) {
         SnackbarUtils.showSuccess(
           context,
@@ -2224,53 +2234,103 @@ class _PlannerViewState extends State<_PlannerView>
     SnackbarUtils.showSuccess(context, 'Linked "${item.title}" to Focus Timer');
   }
 
+  Future<void> _logBillPaymentFromReminder(
+    BuildContext context,
+    PlannerItemEntity item,
+    double amount,
+  ) async {
+    unawaited(HapticFeedback.mediumImpact());
+    if (sl.isRegistered<AddTransactionUseCase>()) {
+      await sl<AddTransactionUseCase>()(
+        title: item.title,
+        category: MoneyCategory.bills.key,
+        amount: amount,
+        mode: 'UPI',
+        iconCodePoint: MoneyCategory.bills.icon.codePoint,
+        type: 'expense',
+        date: DateTime.now(),
+        note: 'Paid from Planner Bill Reminder',
+      );
+    }
+    if (!context.mounted) return;
+    context.read<PlannerBloc>().add(
+      TogglePlannerItem(item.id, targetDate: 'all'),
+    );
+    if (sl.isRegistered<WorkspaceSyncBus>()) {
+      sl<WorkspaceSyncBus>().notify(const {
+        WorkspaceDomain.money,
+        WorkspaceDomain.planner,
+      }, origin: 'planner_bill_bridge');
+    }
+    SnackbarUtils.showSuccess(
+      context,
+      'Logged ${CurrencyUtils.format(amount, decimals: 0)} & completed "${item.title}"',
+    );
+  }
+
   Widget _buildReminderItemCard(
     BuildContext context,
     PlannerItemEntity item,
     bool isDark,
   ) {
-    return PlannerItemCard(
-      item: item,
-      isDark: isDark,
-      onToggle: (_) => context.read<PlannerBloc>().add(
+    return AppSwipeActionRow(
+      rightLabel: item.isDone ? 'Undo' : 'Complete',
+      rightIcon: item.isDone
+          ? Icons.undo_rounded
+          : Icons.check_circle_outline_rounded,
+      onSwipeRight: () => context.read<PlannerBloc>().add(
         TogglePlannerItem(item.id, targetDate: 'all'),
       ),
-      onEdit: () => _openEditReminderSheet(context, item, isDark),
-      onDuplicate: () => _duplicateReminder(item),
-      onPushTomorrow: () => _pushToTomorrow(item),
-      onPushToTimeline: () => _pushToTodayTimeline(context, item),
-      onStartFocus: () => _startFocusOnTask(item),
-      onChecklistChanged: (updatedChecklist) {
-        context.read<PlannerBloc>().add(
-          UpdatePlannerItem(
-            id: item.id,
+      leftLabel: 'Snooze',
+      leftIcon: Icons.snooze_rounded,
+      onSwipeLeft: () => _showSnoozeOptions(context, item, isDark),
+      child: PlannerItemCard(
+        item: item,
+        isDark: isDark,
+        onToggle: (_) => context.read<PlannerBloc>().add(
+          TogglePlannerItem(item.id, targetDate: 'all'),
+        ),
+        onEdit: () => _openEditReminderSheet(context, item, isDark),
+        onDuplicate: () => _duplicateReminder(item),
+        onPushTomorrow: () => _pushToTomorrow(item),
+        onPushToTimeline: () => _pushToTodayTimeline(context, item),
+        onStartFocus: () => _startFocusOnTask(item),
+        onLogBillPayment: (amount) =>
+            _logBillPaymentFromReminder(context, item, amount),
+        onChecklistChanged: (updatedChecklist) {
+          context.read<PlannerBloc>().add(
+            UpdatePlannerItem(
+              id: item.id,
+              title: item.title,
+              date: item.date,
+              startTime: item.startTime,
+              endTime: item.endTime,
+              category: item.category,
+              colorValue: item.colorValue,
+              iconCodePoint: item.iconCodePoint,
+              repeatType: item.repeatType,
+              repeatDays: item.repeatDays,
+              endDate: item.endDate,
+              priority: item.priority,
+              reminderOffsetMinutes: item.reminderOffsetMinutes,
+              checklist: updatedChecklist,
+              notes: item.notes,
+            ),
+          );
+        },
+        onDelete: () {
+          final notifId = PlannerBloc.reminderNotificationId(
             title: item.title,
-            date: item.date,
+            isoDate: item.date,
             startTime: item.startTime,
-            endTime: item.endTime,
-            category: item.category,
-            colorValue: item.colorValue,
-            iconCodePoint: item.iconCodePoint,
-            repeatType: item.repeatType,
-            repeatDays: item.repeatDays,
-            endDate: item.endDate,
-            priority: item.priority,
-            reminderOffsetMinutes: item.reminderOffsetMinutes,
-            checklist: updatedChecklist,
-            notes: item.notes,
-          ),
-        );
-      },
-      onDelete: () {
-        final notifId =
-            ('${item.title}${item.date}${item.startTime}').hashCode &
-            0x7FFFFFFF;
-        try {
-          sl<NotificationService>().cancelNotification(notifId);
-        } catch (_) {}
-        context.read<PlannerBloc>().add(DeletePlannerItem(item.id));
-      },
-      onSnooze: () => _showSnoozeOptions(context, item, isDark),
+          );
+          try {
+            sl<NotificationService>().cancelNotification(notifId);
+          } catch (_) {}
+          context.read<PlannerBloc>().add(DeletePlannerItem(item.id));
+        },
+        onSnooze: () => _showSnoozeOptions(context, item, isDark),
+      ),
     );
   }
 
@@ -2369,7 +2429,11 @@ class _PlannerViewState extends State<_PlannerView>
       _selectedTime.hour,
       _selectedTime.minute,
     );
-    final notifId = ('$title$targetDateIso$timeStr').hashCode & 0x7FFFFFFF;
+    final notifId = PlannerBloc.reminderNotificationId(
+      title: title,
+      isoDate: targetDateIso,
+      startTime: timeStr,
+    );
     try {
       sl<NotificationService>().scheduleNotification(
         id: notifId,
@@ -2547,9 +2611,11 @@ class _PlannerViewState extends State<_PlannerView>
             final timeStr = _formatTimeOfDay(time);
 
             // Cancel previous notification
-            final oldNotifId =
-                ('${item.title}${item.date}${item.startTime}').hashCode &
-                0x7FFFFFFF;
+            final oldNotifId = PlannerBloc.reminderNotificationId(
+              title: item.title,
+              isoDate: item.date,
+              startTime: item.startTime,
+            );
             try {
               sl<NotificationService>().cancelNotification(oldNotifId);
             } catch (_) {}
@@ -2605,7 +2671,11 @@ class _PlannerViewState extends State<_PlannerView>
       time.minute,
     );
     final alertDate = rawDate.subtract(Duration(minutes: offsetMinutes));
-    final notifId = ('$title$date$time$repeatType').hashCode & 0x7FFFFFFF;
+    final notifId = PlannerBloc.reminderNotificationId(
+      title: title,
+      isoDate: _formatDateToIso(date),
+      startTime: _formatTimeOfDay(time),
+    );
 
     DateTimeComponents? matchComponents;
     if (repeatType == 'daily' || repeatType == 'weekdays') {

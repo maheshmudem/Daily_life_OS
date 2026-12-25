@@ -1,4 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../../core/monitoring/app_monitor.dart';
+import '../../../../core/notifications/notification_service.dart';
+import '../../../../core/sync/workspace_sync_bus.dart';
 import '../../domain/entities/planner_item_entity.dart';
 import '../../domain/usecases/get_planner_items_usecase.dart';
 import '../../domain/usecases/manage_planner_items_usecase.dart';
@@ -15,8 +21,27 @@ class PlannerBloc extends Bloc<PlannerEvent, PlannerState> {
   final AddPlannerItemUseCase addPlannerItemUseCase;
   final UpdatePlannerItemUseCase updatePlannerItemUseCase;
   final ClearCompletedPlannerItemsUseCase? clearCompletedPlannerItemsUseCase;
+  final NotificationService? notificationService;
+  final WorkspaceSyncBus? syncBus;
 
+  late final String _instanceOrigin = 'planner_bloc_${identityHashCode(this)}';
+  StreamSubscription<WorkspaceSyncEvent>? _syncSub;
   String _currentDate = 'all';
+
+  /// Deterministic notification ID shared across create, update, and delete
+  /// flows so updating or deleting any reminder always targets the exact alarm.
+  static int reminderNotificationId({
+    required String title,
+    required String isoDate,
+    String? startTime,
+  }) {
+    final normalizedDate = isoDate.length >= 10
+        ? isoDate.substring(0, 10)
+        : isoDate.trim();
+    final normalizedTime = (startTime ?? '').trim();
+    return ('${title.trim()}$normalizedDate$normalizedTime').hashCode &
+        0x7FFFFFFF;
+  }
 
   PlannerBloc({
     required this.getPlannerItemsUseCase,
@@ -25,6 +50,8 @@ class PlannerBloc extends Bloc<PlannerEvent, PlannerState> {
     required this.addPlannerItemUseCase,
     required this.updatePlannerItemUseCase,
     this.clearCompletedPlannerItemsUseCase,
+    this.notificationService,
+    this.syncBus,
   }) : super(PlannerInitial()) {
     on<LoadPlanner>(_onLoad);
     on<TogglePlannerItem>(_onToggle);
@@ -32,6 +59,24 @@ class PlannerBloc extends Bloc<PlannerEvent, PlannerState> {
     on<ClearCompletedPlannerItems>(_onClearCompleted);
     on<AddPlannerItem>(_onAdd);
     on<UpdatePlannerItem>(_onUpdate);
+
+    _syncSub = syncBus?.stream.listen((event) {
+      if (event.origin != _instanceOrigin &&
+          event.affectsAny(const {WorkspaceDomain.planner}) &&
+          !isClosed) {
+        add(LoadPlanner(_currentDate));
+      }
+    });
+  }
+
+  @override
+  Future<void> close() async {
+    await _syncSub?.cancel();
+    return super.close();
+  }
+
+  void _broadcastMutation() {
+    syncBus?.notify(const {WorkspaceDomain.planner}, origin: _instanceOrigin);
   }
 
   Future<void> _onLoad(LoadPlanner event, Emitter<PlannerState> emit) async {
@@ -42,7 +87,8 @@ class PlannerBloc extends Bloc<PlannerEvent, PlannerState> {
     try {
       final items = await getPlannerItemsUseCase(event.date);
       emit(PlannerLoaded(items: items, date: event.date));
-    } catch (e) {
+    } catch (e, st) {
+      AppMonitor.instance.recordError(e, st, source: 'planner.load');
       emit(PlannerError(e.toString()));
     }
   }
@@ -56,9 +102,9 @@ class PlannerBloc extends Bloc<PlannerEvent, PlannerState> {
     TogglePlannerItem event,
     Emitter<PlannerState> emit,
   ) async {
-    final current = state;
-    if (current is PlannerLoaded) {
-      final optimisticItems = current.items.map((item) {
+    final previous = state;
+    if (previous is PlannerLoaded) {
+      final optimisticItems = previous.items.map((item) {
         if (item.id != event.id) return item;
         return PlannerItemEntity(
           id: item.id,
@@ -80,74 +126,136 @@ class PlannerBloc extends Bloc<PlannerEvent, PlannerState> {
           completedDates: item.completedDates,
         );
       }).toList();
-      emit(PlannerLoaded(items: optimisticItems, date: current.date));
+      emit(PlannerLoaded(items: optimisticItems, date: previous.date));
     }
-    await togglePlannerItemUseCase(
-      event.id,
-      targetDate: event.targetDate ?? _currentDate,
-    );
-    await _reload(emit);
+    try {
+      await togglePlannerItemUseCase(
+        event.id,
+        targetDate: event.targetDate ?? _currentDate,
+      );
+      await _reload(emit);
+      _broadcastMutation();
+    } catch (e, st) {
+      AppMonitor.instance.recordError(e, st, source: 'planner.toggle');
+      if (previous is PlannerLoaded) {
+        emit(previous);
+      } else {
+        emit(PlannerError(e.toString()));
+      }
+    }
   }
 
   Future<void> _onDelete(
     DeletePlannerItem event,
     Emitter<PlannerState> emit,
   ) async {
-    await deletePlannerItemUseCase(event.id);
-    await _reload(emit);
+    final current = state;
+    PlannerItemEntity? target;
+    if (current is PlannerLoaded) {
+      for (final item in current.items) {
+        if (item.id == event.id) {
+          target = item;
+          break;
+        }
+      }
+    }
+    try {
+      await deletePlannerItemUseCase(event.id);
+      if (target != null && notificationService != null) {
+        final notifId = reminderNotificationId(
+          title: target.title,
+          isoDate: target.date,
+          startTime: target.startTime,
+        );
+        try {
+          await notificationService!.cancelNotification(notifId);
+        } catch (_) {}
+      }
+      await _reload(emit);
+      _broadcastMutation();
+    } catch (e, st) {
+      AppMonitor.instance.recordError(e, st, source: 'planner.delete');
+      if (state is! PlannerLoaded) {
+        emit(PlannerError(e.toString()));
+      }
+    }
   }
 
   Future<void> _onClearCompleted(
     ClearCompletedPlannerItems event,
     Emitter<PlannerState> emit,
   ) async {
-    if (clearCompletedPlannerItemsUseCase != null) {
-      await clearCompletedPlannerItemsUseCase!();
+    try {
+      if (clearCompletedPlannerItemsUseCase != null) {
+        await clearCompletedPlannerItemsUseCase!();
+      }
+      await _reload(emit);
+      _broadcastMutation();
+    } catch (e, st) {
+      AppMonitor.instance.recordError(e, st, source: 'planner.clearCompleted');
+      if (state is! PlannerLoaded) {
+        emit(PlannerError(e.toString()));
+      }
     }
-    await _reload(emit);
   }
 
   Future<void> _onAdd(AddPlannerItem event, Emitter<PlannerState> emit) async {
-    await addPlannerItemUseCase(
-      title: event.title,
-      date: event.date,
-      startTime: event.startTime,
-      endTime: event.endTime,
-      category: event.category,
-      colorValue: event.colorValue,
-      iconCodePoint: event.iconCodePoint,
-      repeatType: event.repeatType,
-      repeatDays: event.repeatDays,
-      endDate: event.endDate,
-      priority: event.priority,
-      reminderOffsetMinutes: event.reminderOffsetMinutes,
-      checklist: event.checklist,
-      notes: event.notes,
-    );
-    await _reload(emit);
+    try {
+      await addPlannerItemUseCase(
+        title: event.title,
+        date: event.date,
+        startTime: event.startTime,
+        endTime: event.endTime,
+        category: event.category,
+        colorValue: event.colorValue,
+        iconCodePoint: event.iconCodePoint,
+        repeatType: event.repeatType,
+        repeatDays: event.repeatDays,
+        endDate: event.endDate,
+        priority: event.priority,
+        reminderOffsetMinutes: event.reminderOffsetMinutes,
+        checklist: event.checklist,
+        notes: event.notes,
+      );
+      await _reload(emit);
+      _broadcastMutation();
+    } catch (e, st) {
+      AppMonitor.instance.recordError(e, st, source: 'planner.add');
+      if (state is! PlannerLoaded) {
+        emit(PlannerError(e.toString()));
+      }
+    }
   }
 
   Future<void> _onUpdate(
     UpdatePlannerItem event,
     Emitter<PlannerState> emit,
   ) async {
-    await updatePlannerItemUseCase(
-      id: event.id,
-      title: event.title,
-      date: event.date,
-      startTime: event.startTime,
-      endTime: event.endTime,
-      category: event.category,
-      colorValue: event.colorValue,
-      iconCodePoint: event.iconCodePoint,
-      repeatType: event.repeatType,
-      repeatDays: event.repeatDays,
-      endDate: event.endDate,
-      priority: event.priority,
-      reminderOffsetMinutes: event.reminderOffsetMinutes,
-      checklist: event.checklist,
-      notes: event.notes,
-    );
-    await _reload(emit);
+    try {
+      await updatePlannerItemUseCase(
+        id: event.id,
+        title: event.title,
+        date: event.date,
+        startTime: event.startTime,
+        endTime: event.endTime,
+        category: event.category,
+        colorValue: event.colorValue,
+        iconCodePoint: event.iconCodePoint,
+        repeatType: event.repeatType,
+        repeatDays: event.repeatDays,
+        endDate: event.endDate,
+        priority: event.priority,
+        reminderOffsetMinutes: event.reminderOffsetMinutes,
+        checklist: event.checklist,
+        notes: event.notes,
+      );
+      await _reload(emit);
+      _broadcastMutation();
+    } catch (e, st) {
+      AppMonitor.instance.recordError(e, st, source: 'planner.update');
+      if (state is! PlannerLoaded) {
+        emit(PlannerError(e.toString()));
+      }
+    }
   }
 }

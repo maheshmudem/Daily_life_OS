@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/notifications/notification_service.dart';
+import '../../../../core/sync/workspace_sync_bus.dart';
 import '../../domain/entities/habit_entity.dart';
 import '../../domain/usecases/get_habits_usecase.dart';
 import '../../domain/usecases/get_today_timeline_usecase.dart';
@@ -27,6 +30,11 @@ class TodayHubBloc extends Bloc<TodayHubEvent, TodayHubState> {
   final UpdateTimelineItemUseCase? updateTimelineItemUseCase;
   final DeleteTimelineItemUseCase? deleteTimelineItemUseCase;
   final NotificationService? notificationService;
+  final WorkspaceSyncBus? syncBus;
+
+  late final String _instanceOrigin =
+      'today_hub_bloc_${identityHashCode(this)}';
+  StreamSubscription<WorkspaceSyncEvent>? _syncSub;
 
   TodayHubBloc({
     required this.getHabitsUseCase,
@@ -42,6 +50,7 @@ class TodayHubBloc extends Bloc<TodayHubEvent, TodayHubState> {
     this.updateTimelineItemUseCase,
     this.deleteTimelineItemUseCase,
     this.notificationService,
+    this.syncBus,
   }) : super(TodayHubInitial()) {
     on<LoadTodayHub>(_onLoad);
     on<ToggleHabit>(_onToggleHabit);
@@ -55,6 +64,30 @@ class TodayHubBloc extends Bloc<TodayHubEvent, TodayHubState> {
     on<AddTimelineItem>(_onAddTimeline);
     on<UpdateTimelineItem>(_onUpdateTimeline);
     on<DeleteTimelineItem>(_onDeleteTimeline);
+
+    _syncSub = syncBus?.stream.listen((event) {
+      if (event.origin != _instanceOrigin &&
+          event.affectsAny(const {
+            WorkspaceDomain.habits,
+            WorkspaceDomain.timeline,
+            WorkspaceDomain.planner,
+            WorkspaceDomain.money,
+            WorkspaceDomain.vault,
+          }) &&
+          !isClosed) {
+        add(const LoadTodayHub());
+      }
+    });
+  }
+
+  @override
+  Future<void> close() async {
+    await _syncSub?.cancel();
+    return super.close();
+  }
+
+  void _broadcast(WorkspaceDomain domain) {
+    syncBus?.notify({domain}, origin: _instanceOrigin);
   }
 
   static int habitNotificationId(int habitId) =>
@@ -181,6 +214,7 @@ class TodayHubBloc extends Bloc<TodayHubEvent, TodayHubState> {
     try {
       await toggleHabitUseCase(event.id);
       await _emitFreshLoaded(emit);
+      _broadcast(WorkspaceDomain.habits);
     } catch (e) {
       emit(TodayHubError(e.toString()));
     }
@@ -193,6 +227,7 @@ class TodayHubBloc extends Bloc<TodayHubEvent, TodayHubState> {
     try {
       await skipHabitUseCase?.call(event.id);
       await _emitFreshLoaded(emit);
+      _broadcast(WorkspaceDomain.habits);
     } catch (e) {
       emit(TodayHubError(e.toString()));
     }
@@ -205,6 +240,7 @@ class TodayHubBloc extends Bloc<TodayHubEvent, TodayHubState> {
     try {
       await toggleHabitDateUseCase?.call(event.id, event.isoDate);
       await _emitFreshLoaded(emit);
+      _broadcast(WorkspaceDomain.habits);
     } catch (e) {
       emit(TodayHubError(e.toString()));
     }
@@ -217,6 +253,7 @@ class TodayHubBloc extends Bloc<TodayHubEvent, TodayHubState> {
         await _syncHabitNotification(created);
       }
       await _emitFreshLoaded(emit);
+      _broadcast(WorkspaceDomain.habits);
     } catch (e) {
       emit(TodayHubError(e.toString()));
     }
@@ -230,6 +267,7 @@ class TodayHubBloc extends Bloc<TodayHubEvent, TodayHubState> {
       await updateHabitUseCase?.call(event.habit);
       await _syncHabitNotification(event.habit);
       await _emitFreshLoaded(emit);
+      _broadcast(WorkspaceDomain.habits);
     } catch (e) {
       emit(TodayHubError(e.toString()));
     }
@@ -247,6 +285,7 @@ class TodayHubBloc extends Bloc<TodayHubEvent, TodayHubState> {
         );
       } catch (_) {}
       await _emitFreshLoaded(emit);
+      _broadcast(WorkspaceDomain.habits);
     } catch (e) {
       emit(TodayHubError(e.toString()));
     }
@@ -277,6 +316,7 @@ class TodayHubBloc extends Bloc<TodayHubEvent, TodayHubState> {
     try {
       await toggleTimelineItemUseCase(event.id);
       await _emitFreshLoaded(emit);
+      _broadcast(WorkspaceDomain.timeline);
     } catch (e) {
       emit(TodayHubError(e.toString()));
     }
@@ -289,6 +329,7 @@ class TodayHubBloc extends Bloc<TodayHubEvent, TodayHubState> {
     try {
       await addTimelineItemUseCase?.call(event.item);
       await _emitFreshLoaded(emit);
+      _broadcast(WorkspaceDomain.timeline);
     } catch (e) {
       emit(TodayHubError(e.toString()));
     }
@@ -301,6 +342,7 @@ class TodayHubBloc extends Bloc<TodayHubEvent, TodayHubState> {
     try {
       await updateTimelineItemUseCase?.call(event.item);
       await _emitFreshLoaded(emit);
+      _broadcast(WorkspaceDomain.timeline);
     } catch (e) {
       emit(TodayHubError(e.toString()));
     }
@@ -313,6 +355,7 @@ class TodayHubBloc extends Bloc<TodayHubEvent, TodayHubState> {
     try {
       await deleteTimelineItemUseCase?.call(event.id);
       await _emitFreshLoaded(emit);
+      _broadcast(WorkspaceDomain.timeline);
     } catch (e) {
       emit(TodayHubError(e.toString()));
     }

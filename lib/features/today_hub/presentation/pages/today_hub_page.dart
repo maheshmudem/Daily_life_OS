@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:daily_life_os/core/widgets/app_text.dart';
 import 'package:flutter/services.dart';
@@ -9,8 +11,15 @@ import '../../../../config/theme/app_radius.dart';
 import '../../../../config/theme/app_spacing.dart';
 import '../../../../config/theme/theme_context.dart';
 import '../../../../core/constants/string_constants.dart';
+import '../../../../core/sync/workspace_sync_bus.dart';
 import '../../../../core/utils/currency_utils.dart';
+import '../../../../core/utils/snackbar_utils.dart';
+import '../../../../core/widgets/app_bento_card.dart';
+import '../../../../core/widgets/app_cross_link_chip.dart';
+import '../../../../core/widgets/app_mini_sparkline.dart';
+import '../../../../core/widgets/app_pulse_gauge.dart';
 import '../../../../core/widgets/app_shimmer_loader.dart';
+import '../../../../core/widgets/app_swipe_action_row.dart';
 import '../../../../core/widgets/feature_scaffold.dart';
 import '../../../../core/widgets/habit_bubble_widget.dart';
 import '../../../../core/widgets/staggered_fade_slide.dart';
@@ -18,20 +27,32 @@ import '../../../quick_capture/presentation/widgets/quick_capture_sheet.dart';
 import '../../../../core/widgets/safe_spend_meter_widget.dart';
 import '../../../../di/injection_container.dart';
 import '../../../command_palette/presentation/widgets/global_command_palette_sheet.dart';
+import '../../../money/domain/entities/money_category.dart';
+import '../../../money/domain/entities/subscription_entity.dart';
 import '../../../money/domain/usecases/get_transactions_and_budget_usecase.dart';
+import '../../../money/domain/usecases/manage_subscriptions_and_ious_usecase.dart';
+import '../../../money/domain/usecases/manage_transactions_usecase.dart';
 import '../../../navigation/presentation/widgets/os_quick_launch_dock.dart';
+import '../../../planner/domain/entities/planner_item_entity.dart';
+import '../../../planner/domain/usecases/get_planner_items_usecase.dart';
+import '../../../planner/domain/usecases/manage_planner_items_usecase.dart';
 import '../../../profile/domain/entities/user_profile_entity.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../profile/presentation/widgets/profile_settings_sheet.dart';
 import '../../../profile/presentation/widgets/user_avatar_widget.dart';
+import '../../../vault/domain/entities/vault_item_entity.dart';
+import '../../../vault/domain/usecases/get_vault_items_usecase.dart';
 import '../../domain/entities/habit_entity.dart';
 import '../../domain/entities/timeline_item_entity.dart';
+import '../../domain/services/life_pulse_engine.dart';
 import '../bloc/today_hub_bloc.dart';
 import '../widgets/audio_briefing_sheet.dart';
+import '../widgets/context_bundle_sheet.dart';
 import '../widgets/evening_wrap_up_sheet.dart';
 import '../widgets/habit_detail_sheet.dart';
 import '../widgets/habit_editor_sheet.dart';
 import '../widgets/manage_habits_sheet.dart';
+import '../widgets/routine_stack_player_sheet.dart';
 import '../widgets/timeline_editor_sheet.dart';
 
 class TodayHubPage extends StatelessWidget {
@@ -66,19 +87,101 @@ class _TodayHubView extends StatefulWidget {
   State<_TodayHubView> createState() => _TodayHubViewState();
 }
 
+class _CrossModuleSnapshot {
+  final DailySpendSnapshot? spend;
+  final List<PlannerItemEntity> todayTasks;
+  final List<SubscriptionEntity> subscriptions;
+  final List<VaultDocumentEntity> vaultDocuments;
+
+  const _CrossModuleSnapshot({
+    this.spend,
+    this.todayTasks = const [],
+    this.subscriptions = const [],
+    this.vaultDocuments = const [],
+  });
+}
+
 class _TodayHubViewState extends State<_TodayHubView> {
-  Future<DailySpendSnapshot>? _spendFuture;
+  static const LifePulseEngine _pulseEngine = LifePulseEngine();
+  Future<_CrossModuleSnapshot>? _crossFuture;
+  StreamSubscription<WorkspaceSyncEvent>? _syncSub;
 
   @override
   void initState() {
     super.initState();
     _refreshSpend();
+    if (sl.isRegistered<WorkspaceSyncBus>()) {
+      _syncSub = sl<WorkspaceSyncBus>().stream.listen((event) {
+        if (!mounted) return;
+        if (event.affectsAny(const {
+          WorkspaceDomain.money,
+          WorkspaceDomain.planner,
+          WorkspaceDomain.vault,
+          WorkspaceDomain.habits,
+          WorkspaceDomain.timeline,
+        })) {
+          setState(_refreshSpend);
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _syncSub?.cancel();
+    super.dispose();
   }
 
   void _refreshSpend() {
-    if (sl.isRegistered<GetDailySpendSnapshotUseCase>()) {
-      _spendFuture = sl<GetDailySpendSnapshotUseCase>()();
-    }
+    _crossFuture = _loadCrossModuleSnapshot();
+  }
+
+  Future<_CrossModuleSnapshot> _loadCrossModuleSnapshot() async {
+    final todayIso = DateTime.now().toIso8601String().substring(0, 10);
+    DailySpendSnapshot? spend;
+    var tasks = const <PlannerItemEntity>[];
+    var subs = const <SubscriptionEntity>[];
+    var docs = const <VaultDocumentEntity>[];
+
+    try {
+      if (sl.isRegistered<GetDailySpendSnapshotUseCase>()) {
+        spend = await sl<GetDailySpendSnapshotUseCase>()();
+      }
+    } catch (_) {}
+
+    try {
+      if (sl.isRegistered<GetPlannerItemsUseCase>()) {
+        final todayList = await sl<GetPlannerItemsUseCase>()(todayIso);
+        final allList = await sl<GetPlannerItemsUseCase>()('all');
+        final overdue = allList.where(
+          (item) => !item.isDone && item.date.compareTo(todayIso) < 0,
+        );
+        final seenIds = <int>{};
+        tasks = [
+          ...overdue,
+          ...todayList,
+        ].where((item) => seenIds.add(item.id)).toList();
+      }
+    } catch (_) {}
+
+    try {
+      if (sl.isRegistered<GetSubscriptionsUseCase>()) {
+        subs = await sl<GetSubscriptionsUseCase>()();
+      }
+    } catch (_) {}
+
+    try {
+      if (sl.isRegistered<GetVaultDocumentsUseCase>()) {
+        docs = await sl<GetVaultDocumentsUseCase>()();
+      }
+    } catch (_) {}
+
+    return _CrossModuleSnapshot(
+      spend: spend,
+      todayTasks: tasks,
+      subscriptions: subs,
+      vaultDocuments: docs,
+    );
   }
 
   String _getTimeGreeting() {
@@ -113,11 +216,12 @@ class _TodayHubViewState extends State<_TodayHubView> {
 
     return BlocBuilder<TodayHubBloc, TodayHubState>(
       builder: (context, state) {
-        return FutureBuilder<DailySpendSnapshot>(
-          future: _spendFuture,
+        return FutureBuilder<_CrossModuleSnapshot>(
+          future: _crossFuture,
           builder: (context, snapshot) {
-            final spend = snapshot.data;
-            final spentToday = spend?.spentToday ?? 1140.0;
+            final cross = snapshot.data ?? const _CrossModuleSnapshot();
+            final spend = cross.spend;
+            final spentToday = spend?.spentToday ?? 0.0;
             final safeDailyLimit = (spend != null && spend.dailySafeLimit > 0)
                 ? spend.dailySafeLimit
                 : 1500.0;
@@ -179,12 +283,13 @@ class _TodayHubViewState extends State<_TodayHubView> {
                 ),
                 const SizedBox(width: 8),
                 FeatureIconButton(
-                  icon: Icons.auto_awesome_rounded,
+                  key: const ValueKey('today_context_mode_button'),
+                  icon: Icons.layers_rounded,
                   backgroundColor: tintBg,
                   borderColor: AppColors.transparent,
-                  tooltip: 'Manage Habits & Micro-Routines',
+                  tooltip: 'Context Mode (@Market, @Office, @Home)',
                   color: AppColors.primary,
-                  onPressed: () => ManageHabitsSheet.show(context),
+                  onPressed: () => ContextBundleSheet.show(context),
                 ),
                 const SizedBox(width: 8),
                 FeatureIconButton(
@@ -225,6 +330,14 @@ class _TodayHubViewState extends State<_TodayHubView> {
                 final progress = totalItems > 0
                     ? (completedItems / totalItems).clamp(0.0, 1.0)
                     : 0.0;
+                final pulse = _pulseEngine.compute(
+                  habits: loaded.habits,
+                  timelineItems: loaded.timelineItems,
+                  todayPlannerItems: cross.todayTasks,
+                  spend: spend,
+                  subscriptions: cross.subscriptions,
+                  vaultDocuments: cross.vaultDocuments,
+                );
 
                 return RefreshIndicator(
                   color: AppColors.primary,
@@ -273,6 +386,14 @@ class _TodayHubViewState extends State<_TodayHubView> {
                           ),
                           const SizedBox(height: 10),
                           _TimelineUnifiedCard(items: loaded.timelineItems),
+                          if (pulse.crossModuleSignals.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            _CrossModuleSignalsCard(
+                              signals: pulse.crossModuleSignals,
+                              onNavigateToTab: widget.onNavigateToTab,
+                              onSignalResolved: () => setState(_refreshSpend),
+                            ),
+                          ],
                         ],
                       );
 
@@ -303,9 +424,43 @@ class _TodayHubViewState extends State<_TodayHubView> {
                                       pendingTasks: pendingTasks,
                                       remainingSafe: remainingSafe,
                                       longestStreak: loaded.longestActiveStreak,
+                                      shieldsAvailable:
+                                          pulse.streakShieldsAvailable,
                                       nextPriorityTask: loaded.timelineItems
                                           .where((t) => !t.isDone)
                                           .firstOrNull,
+                                      onStartRoutine: loaded.habits.isEmpty
+                                          ? null
+                                          : () => RoutineStackPlayerSheet.show(
+                                              context,
+                                              habits: loaded.habits,
+                                              bloc: context
+                                                  .read<TodayHubBloc>(),
+                                              shieldsAvailable:
+                                                  pulse.streakShieldsAvailable,
+                                            ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: AppSpacing.sm),
+
+                                  // 1.25. Life Pulse Bento Cockpit
+                                  StaggeredFadeSlide(
+                                    index: 1,
+                                    child: _LifePulseBentoSection(
+                                      pulse: pulse,
+                                      onPlayRoutine: () =>
+                                          RoutineStackPlayerSheet.show(
+                                            context,
+                                            habits: loaded.habits,
+                                            bloc: context.read<TodayHubBloc>(),
+                                            shieldsAvailable:
+                                                pulse.streakShieldsAvailable,
+                                          ),
+                                      onOpenContext: () =>
+                                          ContextBundleSheet.show(context),
+                                      onNavigateTab: (tabIndex) => widget
+                                          .onNavigateToTab
+                                          ?.call(tabIndex),
                                     ),
                                   ),
                                   const SizedBox(height: AppSpacing.sm),
@@ -958,7 +1113,9 @@ class _MomentumSummaryCard extends StatelessWidget {
   final int pendingTasks;
   final double remainingSafe;
   final int longestStreak;
+  final int shieldsAvailable;
   final TimelineItemEntity? nextPriorityTask;
+  final VoidCallback? onStartRoutine;
 
   const _MomentumSummaryCard({
     required this.progress,
@@ -967,11 +1124,13 @@ class _MomentumSummaryCard extends StatelessWidget {
     required this.pendingTasks,
     required this.remainingSafe,
     this.longestStreak = 0,
+    this.shieldsAvailable = 0,
     this.nextPriorityTask,
+    this.onStartRoutine,
   });
 
   String _getMotivationMessage(int pct) {
-    if (pct >= 80) return 'Outstanding focus today — almost at the finish line';
+    if (pct >= 80) return 'Strong focus today — nearly at the finish line';
     if (pct >= 50) return 'Solid momentum — over halfway through your goals';
     return 'Steady start — knock out your next priority task';
   }
@@ -982,8 +1141,6 @@ class _MomentumSummaryCard extends StatelessWidget {
     final pct = (progress * 100).round();
     final next = nextPriorityTask;
 
-    // Gradient hero: the screen's single focal point. Ring + headline on top,
-    // a frosted three-metric strip below. Fixed height, nothing expandable.
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: AppDecorations.heroPrimaryGradient,
@@ -1000,25 +1157,20 @@ class _MomentumSummaryCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Flexible(
-                          child: AppText(
-                            'DAILY MOMENTUM',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.labelSmall?.copyWith(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.6,
-                              color: AppColors.textWhite.withValues(
-                                alpha: 0.74,
-                              ),
-                            ),
+                        AppText(
+                          "Today's momentum",
+                          style: text.labelSmall?.copyWith(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textWhite.withValues(alpha: 0.82),
                           ),
                         ),
-                        if (longestStreak > 0) ...[
-                          const SizedBox(width: 6),
+                        if (longestStreak > 0)
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 6.5,
@@ -1050,7 +1202,38 @@ class _MomentumSummaryCard extends StatelessWidget {
                               ],
                             ),
                           ),
-                        ],
+                        if (shieldsAvailable > 0)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6.5,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.textWhite.withValues(
+                                alpha: 0.18,
+                              ),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.shield_outlined,
+                                  size: 11,
+                                  color: AppColors.moduleMoneyLight,
+                                ),
+                                const SizedBox(width: 3),
+                                AppText(
+                                  '$shieldsAvailable shield${shieldsAvailable == 1 ? "" : "s"}',
+                                  style: text.labelSmall?.copyWith(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.textWhite,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                       ],
                     ),
                     const SizedBox(height: 5),
@@ -1078,7 +1261,7 @@ class _MomentumSummaryCard extends StatelessWidget {
                           const SizedBox(width: 4),
                           Expanded(
                             child: AppText(
-                              'Next · ${next.time} · ${next.title}',
+                              'Next: ${next.title} (${next.time})',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: text.labelSmall?.copyWith(
@@ -1098,6 +1281,50 @@ class _MomentumSummaryCard extends StatelessWidget {
               ),
             ],
           ),
+          if (onStartRoutine != null && habitsDone < habitsTotal) ...[
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Material(
+                color: AppColors.textWhite.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(9),
+                child: InkWell(
+                  key: const ValueKey('hero_start_routine_btn'),
+                  borderRadius: BorderRadius.circular(9),
+                  onTap: onStartRoutine,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.play_arrow_rounded,
+                            size: 15,
+                            color: AppColors.textWhite,
+                          ),
+                          const SizedBox(width: 4),
+                          AppText(
+                            'Start routine (${habitsTotal - habitsDone} left)',
+                            maxLines: 1,
+                            style: text.labelSmall?.copyWith(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textWhite,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
@@ -1312,14 +1539,19 @@ class _TimelineUnifiedCardState extends State<_TimelineUnifiedCard> {
             child: Column(
               children: [
                 for (var i = 0; i < visibleItems.length; i++) ...[
-                  _TimelineRowTile(
-                    item: visibleItems[i],
-                    onToggle: () {
+                  AppSwipeActionRow(
+                    rightLabel: visibleItems[i].isDone ? 'Reopen' : 'Complete',
+                    rightIcon: visibleItems[i].isDone
+                        ? Icons.replay_rounded
+                        : Icons.check_circle_outline_rounded,
+                    onSwipeRight: () {
                       context.read<TodayHubBloc>().add(
                         ToggleTimelineItem(visibleItems[i].id),
                       );
                     },
-                    onEdit: () {
+                    leftLabel: 'Edit',
+                    leftIcon: Icons.edit_outlined,
+                    onSwipeLeft: () {
                       final bloc = context.read<TodayHubBloc>();
                       final current = visibleItems[i];
                       TimelineEditorSheet.show(
@@ -1331,6 +1563,26 @@ class _TimelineUnifiedCardState extends State<_TimelineUnifiedCard> {
                             bloc.add(DeleteTimelineItem(current.id)),
                       );
                     },
+                    child: _TimelineRowTile(
+                      item: visibleItems[i],
+                      onToggle: () {
+                        context.read<TodayHubBloc>().add(
+                          ToggleTimelineItem(visibleItems[i].id),
+                        );
+                      },
+                      onEdit: () {
+                        final bloc = context.read<TodayHubBloc>();
+                        final current = visibleItems[i];
+                        TimelineEditorSheet.show(
+                          context,
+                          existing: current,
+                          onSave: (updated) =>
+                              bloc.add(UpdateTimelineItem(updated)),
+                          onDelete: () =>
+                              bloc.add(DeleteTimelineItem(current.id)),
+                        );
+                      },
+                    ),
                   ),
                   if (i < visibleItems.length - 1)
                     Divider(
@@ -1796,6 +2048,328 @@ class _AudioBriefSectionCard extends StatelessWidget {
               size: 21,
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// LIFE PULSE BENTO COCKPIT & CROSS-MODULE SIGNALS
+// ============================================================================
+class _LifePulseBentoSection extends StatelessWidget {
+  final LifePulseSnapshot pulse;
+  final VoidCallback onPlayRoutine;
+  final VoidCallback onOpenContext;
+  final ValueChanged<int> onNavigateTab;
+
+  const _LifePulseBentoSection({
+    required this.pulse,
+    required this.onPlayRoutine,
+    required this.onOpenContext,
+    required this.onNavigateTab,
+  });
+
+  void _triggerInsightAction(LifePulseActionKind kind) {
+    switch (kind) {
+      case LifePulseActionKind.playRoutine:
+        onPlayRoutine();
+      case LifePulseActionKind.openPlanner:
+        onNavigateTab(1);
+      case LifePulseActionKind.openMoney:
+        onNavigateTab(2);
+      case LifePulseActionKind.openVault:
+        onNavigateTab(4);
+      case LifePulseActionKind.openContext:
+        onOpenContext();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final primaryInsight = pulse.insights.first;
+
+    return AppBentoCard(
+      key: const ValueKey('life_pulse_bento_card'),
+      title: 'Daily Life Pulse',
+      subtitle: pulse.statusHeadline,
+      leadingIcon: Icons.insights_rounded,
+      accentColor: AppColors.primary,
+      showAccentWash: true,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppMiniSparkline(
+            values: pulse.sevenDayHabitTrend,
+            color: AppColors.primary,
+            width: 48,
+            height: 18,
+          ),
+          const SizedBox(width: 8),
+          AppCrossLinkChip(
+            icon: Icons.layers_outlined,
+            label: 'Context',
+            accentColor: AppColors.moduleNotes,
+            onTap: onOpenContext,
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          AppPulseGauge(
+            score: pulse.score,
+            segments: pulse.vectors,
+            size: 86,
+            strokeWidth: 7.5,
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 4,
+                  children: pulse.vectors.map((seg) {
+                    return Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: seg.color,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        AppText.caption(seg.label, color: palette.caption),
+                      ],
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: palette.surfaceMuted.withValues(
+                      alpha: palette.isDark ? 0.60 : 0.85,
+                    ),
+                    borderRadius: AppRadius.radiusMd,
+                    border: Border.all(color: palette.divider),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            primaryInsight.icon,
+                            size: 14,
+                            color: primaryInsight.accentColor,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: AppText.captionBold(
+                              primaryInsight.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              color: palette.heading,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      AppText.caption(
+                        primaryInsight.subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        color: palette.caption,
+                      ),
+                      const SizedBox(height: 7),
+                      AppCrossLinkChip(
+                        icon: Icons.arrow_forward_rounded,
+                        label: primaryInsight.actionLabel,
+                        accentColor: primaryInsight.accentColor,
+                        emphasized: true,
+                        onTap: () =>
+                            _triggerInsightAction(primaryInsight.actionKind),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CrossModuleSignalsCard extends StatelessWidget {
+  final List<CrossModuleSignal> signals;
+  final ValueChanged<int>? onNavigateToTab;
+  final VoidCallback onSignalResolved;
+
+  const _CrossModuleSignalsCard({
+    required this.signals,
+    required this.onNavigateToTab,
+    required this.onSignalResolved,
+  });
+
+  Future<void> _completePlannerTask(BuildContext context, int taskId) async {
+    if (!sl.isRegistered<TogglePlannerItemUseCase>()) return;
+    unawaited(HapticFeedback.lightImpact());
+    await sl<TogglePlannerItemUseCase>()(taskId, targetDate: 'all');
+    if (sl.isRegistered<WorkspaceSyncBus>()) {
+      sl<WorkspaceSyncBus>().notify(const {
+        WorkspaceDomain.planner,
+      }, origin: 'today_signal');
+    }
+    onSignalResolved();
+  }
+
+  Future<void> _logBillAndComplete(
+    BuildContext context,
+    CrossModuleSignal signal,
+  ) async {
+    final amount = signal.detectedBillAmount;
+    if (amount == null || amount <= 0) return;
+    unawaited(HapticFeedback.mediumImpact());
+
+    if (sl.isRegistered<AddTransactionUseCase>()) {
+      await sl<AddTransactionUseCase>()(
+        title: signal.title,
+        category: MoneyCategory.bills.key,
+        amount: amount,
+        mode: 'UPI',
+        iconCodePoint: MoneyCategory.bills.icon.codePoint,
+        type: 'expense',
+        date: DateTime.now(),
+        note: 'Logged via Today Cross-Module Bill Bridge',
+      );
+    }
+    if (signal.plannerItemId != null &&
+        sl.isRegistered<TogglePlannerItemUseCase>()) {
+      await sl<TogglePlannerItemUseCase>()(
+        signal.plannerItemId!,
+        targetDate: 'all',
+      );
+    }
+    if (sl.isRegistered<WorkspaceSyncBus>()) {
+      sl<WorkspaceSyncBus>().notify(const {
+        WorkspaceDomain.money,
+        WorkspaceDomain.planner,
+      }, origin: 'today_bill_bridge');
+    }
+    onSignalResolved();
+    if (!context.mounted) return;
+    SnackbarUtils.showSuccess(
+      context,
+      'Paid ${signal.title} (${CurrencyUtils.format(amount, decimals: 0)})',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+
+    return AppBentoCard(
+      title: 'Connected signals',
+      subtitle: 'Due reminders, upcoming renewals & expiring documents',
+      leadingIcon: Icons.hub_outlined,
+      accentColor: AppColors.moduleTime,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        children: [
+          for (var i = 0; i < signals.length; i++) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: signals[i].accentColor.withValues(
+                        alpha: palette.isDark ? 0.22 : 0.12,
+                      ),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Icon(
+                      signals[i].icon,
+                      size: 16,
+                      color: signals[i].accentColor,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AppText.bodySmall(
+                          signals[i].title,
+                          fontWeight: FontWeight.w600,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          color: palette.heading,
+                        ),
+                        AppText.caption(
+                          signals[i].subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          color: palette.caption,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (signals[i].source == CrossModuleSignalSource.planner &&
+                      signals[i].detectedBillAmount != null)
+                    AppCrossLinkChip(
+                      icon: Icons.payments_outlined,
+                      label:
+                          'Log ${CurrencyUtils.format(signals[i].detectedBillAmount!, decimals: 0)}',
+                      accentColor: AppColors.moduleMoney,
+                      emphasized: true,
+                      onTap: () => _logBillAndComplete(context, signals[i]),
+                    )
+                  else if (signals[i].source ==
+                          CrossModuleSignalSource.planner &&
+                      signals[i].plannerItemId != null)
+                    AppCrossLinkChip(
+                      icon: Icons.check_rounded,
+                      label: 'Complete',
+                      accentColor: AppColors.moduleTime,
+                      onTap: () => _completePlannerTask(
+                        context,
+                        signals[i].plannerItemId!,
+                      ),
+                    )
+                  else if (signals[i].source ==
+                      CrossModuleSignalSource.subscription)
+                    AppCrossLinkChip(
+                      icon: Icons.open_in_new_rounded,
+                      label: 'Money',
+                      accentColor: AppColors.moduleMoney,
+                      onTap: () => onNavigateToTab?.call(2),
+                    )
+                  else
+                    AppCrossLinkChip(
+                      icon: Icons.shield_outlined,
+                      label: 'Vault',
+                      accentColor: AppColors.moduleVault,
+                      onTap: () => onNavigateToTab?.call(4),
+                    ),
+                ],
+              ),
+            ),
+            if (i < signals.length - 1)
+              Divider(height: 1, color: palette.divider),
+          ],
         ],
       ),
     );

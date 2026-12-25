@@ -14,6 +14,7 @@ import '../../../../config/theme/app_radius.dart';
 import '../../../../config/theme/app_spacing.dart';
 import '../../../../config/theme/theme_context.dart';
 import '../../../../core/constants/string_constants.dart';
+import '../../../../core/sync/workspace_sync_bus.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/confirmation_dialog.dart';
 import '../../../../core/widgets/feature_scaffold.dart';
@@ -85,6 +86,7 @@ class _VaultViewState extends State<_VaultView>
   final Map<int, String> _customSecrets = {};
   final Set<int> _deletedPasswordIds = {};
   final Set<int> _deletedDocumentIds = {};
+  StreamSubscription<WorkspaceSyncEvent>? _vaultSyncSub;
 
   @override
   void initState() {
@@ -94,6 +96,13 @@ class _VaultViewState extends State<_VaultView>
     _generatedPreviewKey = _generateEntropyKey(_generatorLength);
     _loadPersistedVaultData();
     _checkSecurity();
+    if (sl.isRegistered<WorkspaceSyncBus>()) {
+      _vaultSyncSub = sl<WorkspaceSyncBus>().stream.listen((event) {
+        if (mounted && event.affectsAny(const {WorkspaceDomain.vault})) {
+          unawaited(_loadPersistedVaultData());
+        }
+      });
+    }
   }
 
   String _generateEntropyKey(int length) {
@@ -282,6 +291,7 @@ class _VaultViewState extends State<_VaultView>
 
   @override
   void dispose() {
+    _vaultSyncSub?.cancel();
     _clipboardClearTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _tabController.dispose();

@@ -2,9 +2,11 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 import 'package:local_auth/local_auth.dart';
 
+import '../core/backup/workspace_backup_service.dart';
 import '../core/database/app_database.dart';
 import '../core/monitoring/app_monitor.dart';
 import '../core/notifications/notification_service.dart';
+import '../core/sync/workspace_sync_bus.dart';
 // Command Palette
 import '../features/command_palette/data/datasources/command_palette_local_datasource.dart';
 import '../features/command_palette/data/repositories/command_palette_repository_impl.dart';
@@ -84,6 +86,7 @@ Future<void> initDependencies({
 
   // ── Core Services ─────────────────────────────────────────────────────────
   sl.registerLazySingleton<AppMonitor>(() => AppMonitor.instance);
+  sl.registerLazySingleton<WorkspaceSyncBus>(() => WorkspaceSyncBus());
   sl.registerLazySingleton<FlutterSecureStorage>(
     () => secureStorage ?? const FlutterSecureStorage(),
   );
@@ -93,6 +96,13 @@ Future<void> initDependencies({
 
   // ── Database ─────────────────────────────────────────────────────────────
   sl.registerLazySingleton<AppDatabase>(() => database ?? AppDatabase());
+  sl.registerLazySingleton<WorkspaceBackupService>(
+    () => WorkspaceBackupService(
+      database: sl<AppDatabase>(),
+      syncBus: sl<WorkspaceSyncBus>(),
+      notificationService: sl<NotificationService>(),
+    ),
+  );
 
   // ── Data Sources ─────────────────────────────────────────────────────────
   sl.registerLazySingleton<TodayHubLocalDataSource>(
@@ -304,6 +314,7 @@ Future<void> initDependencies({
       database: sl<AppDatabase>(),
       addHabitUseCase: sl<AddHabitUseCase>(),
       notificationService: sl<NotificationService>(),
+      syncBus: sl<WorkspaceSyncBus>(),
     ),
   );
   sl.registerLazySingleton<QuickCaptureRepository>(
@@ -347,6 +358,7 @@ Future<void> initDependencies({
       updateTimelineItemUseCase: sl<UpdateTimelineItemUseCase>(),
       deleteTimelineItemUseCase: sl<DeleteTimelineItemUseCase>(),
       notificationService: sl<NotificationService>(),
+      syncBus: sl<WorkspaceSyncBus>(),
     ),
   );
 
@@ -377,6 +389,7 @@ Future<void> initDependencies({
       getMoneySettingsUseCase: sl<GetMoneySettingsUseCase>(),
       updateMoneySettingsUseCase: sl<UpdateMoneySettingsUseCase>(),
       notifyBudgetThresholdUseCase: sl<NotifyBudgetThresholdUseCase>(),
+      syncBus: sl<WorkspaceSyncBus>(),
     ),
   );
 
@@ -387,6 +400,7 @@ Future<void> initDependencies({
       updateNoteUseCase: sl<UpdateNoteUseCase>(),
       deleteNoteUseCase: sl<DeleteNoteUseCase>(),
       togglePinNoteUseCase: sl<TogglePinNoteUseCase>(),
+      syncBus: sl<WorkspaceSyncBus>(),
     ),
   );
 
@@ -399,6 +413,8 @@ Future<void> initDependencies({
       updatePlannerItemUseCase: sl<UpdatePlannerItemUseCase>(),
       clearCompletedPlannerItemsUseCase:
           sl<ClearCompletedPlannerItemsUseCase>(),
+      notificationService: sl<NotificationService>(),
+      syncBus: sl<WorkspaceSyncBus>(),
     ),
   );
 
@@ -406,6 +422,7 @@ Future<void> initDependencies({
     () => VaultBloc(
       getVaultPasswordsUseCase: sl<GetVaultPasswordsUseCase>(),
       getVaultDocumentsUseCase: sl<GetVaultDocumentsUseCase>(),
+      syncBus: sl<WorkspaceSyncBus>(),
     ),
   );
 

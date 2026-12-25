@@ -8,6 +8,7 @@ import '../../../../core/constants/string_constants.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/notifications/notification_service.dart';
+import '../../../../core/sync/workspace_sync_bus.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../../today_hub/domain/entities/habit_entity.dart';
 import '../../../today_hub/domain/usecases/manage_habits_usecase.dart';
@@ -52,11 +53,13 @@ class QuickCaptureLocalDataSourceImpl implements QuickCaptureLocalDataSource {
   final AppDatabase _db;
   final AddHabitUseCase _addHabit;
   final NotificationService _notifications;
+  final WorkspaceSyncBus? syncBus;
 
   const QuickCaptureLocalDataSourceImpl({
     required AppDatabase database,
     required AddHabitUseCase addHabitUseCase,
     required NotificationService notificationService,
+    this.syncBus,
   }) : _db = database,
        _addHabit = addHabitUseCase,
        _notifications = notificationService;
@@ -100,6 +103,7 @@ class QuickCaptureLocalDataSourceImpl implements QuickCaptureLocalDataSource {
               note: Value(_sourceNote(source)),
             ),
           );
+      syncBus?.notify(const {WorkspaceDomain.money}, origin: 'quick_capture');
     });
   }
 
@@ -149,6 +153,10 @@ class QuickCaptureLocalDataSourceImpl implements QuickCaptureLocalDataSource {
               );
         }
       });
+      syncBus?.notify({
+        WorkspaceDomain.planner,
+        if (addToTodayTimeline) WorkspaceDomain.timeline,
+      }, origin: 'quick_capture');
     });
 
     // The reminder is already persisted; a notification failure (e.g. OS
@@ -191,6 +199,7 @@ class QuickCaptureLocalDataSourceImpl implements QuickCaptureLocalDataSource {
           scheduleType: 'daily',
         ),
       );
+      syncBus?.notify(const {WorkspaceDomain.habits}, origin: 'quick_capture');
     });
   }
 
@@ -216,6 +225,7 @@ class QuickCaptureLocalDataSourceImpl implements QuickCaptureLocalDataSource {
               updatedAt: nowIso,
             ),
           );
+      syncBus?.notify(const {WorkspaceDomain.notes}, origin: 'quick_capture');
     });
   }
 }

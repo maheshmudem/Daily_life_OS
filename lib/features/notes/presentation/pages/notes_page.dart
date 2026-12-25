@@ -13,6 +13,7 @@ import '../../../../config/theme/theme_context.dart';
 import '../../../../core/constants/string_constants.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/monitoring/app_monitor.dart';
+import '../../../../core/sync/workspace_sync_bus.dart';
 import '../../../../core/utils/currency_utils.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/confirmation_dialog.dart';
@@ -21,6 +22,7 @@ import '../../../../core/widgets/staggered_fade_slide.dart';
 import '../../../../di/injection_container.dart';
 import '../../../money/domain/usecases/manage_transactions_usecase.dart';
 import '../../../quick_capture/presentation/widgets/quick_capture_sheet.dart';
+import '../../../today_hub/presentation/widgets/context_bundle_sheet.dart';
 import '../../domain/entities/note_entity.dart';
 import '../bloc/notes_bloc.dart';
 import '../widgets/note_card_widget.dart';
@@ -277,6 +279,12 @@ class _NotesViewState extends State<_NotesView> {
             ),
           );
 
+      if (sl.isRegistered<WorkspaceSyncBus>()) {
+        sl<WorkspaceSyncBus>().notify(const {
+          WorkspaceDomain.planner,
+        }, origin: 'notes_convert_task');
+      }
+
       if (context.mounted) {
         SnackbarUtils.showSuccess(
           context,
@@ -326,6 +334,12 @@ class _NotesViewState extends State<_NotesView> {
             ),
           );
 
+      if (sl.isRegistered<WorkspaceSyncBus>()) {
+        sl<WorkspaceSyncBus>().notify(const {
+          WorkspaceDomain.timeline,
+        }, origin: 'notes_push_timeline');
+      }
+
       if (context.mounted) {
         SnackbarUtils.showSuccess(
           context,
@@ -367,6 +381,11 @@ class _NotesViewState extends State<_NotesView> {
           date: DateTime.now(),
           note: note.content,
         );
+      }
+      if (sl.isRegistered<WorkspaceSyncBus>()) {
+        sl<WorkspaceSyncBus>().notify(const {
+          WorkspaceDomain.money,
+        }, origin: 'notes_convert_expense');
       }
       if (context.mounted) {
         SnackbarUtils.showSuccess(
@@ -431,6 +450,14 @@ class _NotesViewState extends State<_NotesView> {
         ),
         builder: (_) => _buildContent(context, state as NotesLoaded),
         actions: [
+          FeatureIconButton(
+            key: const ValueKey('notes_context_bundle_button'),
+            tooltip: 'Context Mode Bundle (@Market, @Office)',
+            icon: Icons.layers_outlined,
+            color: AppColors.moduleNotes,
+            onPressed: () => ContextBundleSheet.show(context),
+          ),
+          const SizedBox(width: 6),
           FeatureIconButton(
             tooltip: 'Camera OCR Scan',
             icon: Icons.document_scanner_outlined,

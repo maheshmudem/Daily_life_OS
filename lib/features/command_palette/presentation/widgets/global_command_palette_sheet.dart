@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:daily_life_os/core/widgets/app_text.dart';
 import 'package:flutter/services.dart';
@@ -9,10 +11,25 @@ import '../../../../config/theme/app_spacing.dart';
 import '../../../../config/theme/theme_context.dart';
 import '../../../../core/constants/string_constants.dart';
 import '../../../../core/monitoring/app_monitor.dart';
+import '../../../../core/notifications/notification_service.dart';
+import '../../../../core/sync/workspace_sync_bus.dart';
+import '../../../../core/utils/currency_utils.dart';
+import '../../../../core/utils/snackbar_utils.dart';
+import '../../../../core/widgets/app_cross_link_chip.dart';
 import '../../../../di/injection_container.dart';
+import '../../../money/domain/entities/money_category.dart';
+import '../../../money/domain/usecases/manage_transactions_usecase.dart';
+import '../../../notes/domain/usecases/manage_notes_usecases.dart';
+import '../../../planner/domain/usecases/manage_planner_items_usecase.dart';
+import '../../../planner/presentation/bloc/planner_bloc.dart';
+import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../profile/presentation/widgets/profile_settings_sheet.dart';
 import '../../../quick_capture/domain/entities/quick_capture_entities.dart';
+import '../../../today_hub/domain/usecases/get_habits_usecase.dart';
+import '../../../today_hub/domain/usecases/toggle_habit_usecase.dart';
+import '../../../today_hub/presentation/widgets/context_bundle_sheet.dart';
 import '../../domain/entities/command_palette_entry_entity.dart';
+import '../../domain/services/omnibar_command_evaluator.dart';
 import '../bloc/command_palette_bloc.dart';
 import 'command_palette_filter_bar.dart';
 import 'command_palette_result_tile.dart';
@@ -73,12 +90,192 @@ class _CommandPaletteView extends StatefulWidget {
 }
 
 class _CommandPaletteViewState extends State<_CommandPaletteView> {
+  static const OmnibarCommandEvaluator _evaluator = OmnibarCommandEvaluator();
   final TextEditingController _searchController = TextEditingController();
 
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _prefillSyntax(CommandPaletteBloc bloc, String prefix) {
+    _searchController.text = prefix;
+    _searchController.selection = TextSelection.collapsed(
+      offset: prefix.length,
+    );
+    bloc.add(UpdateCommandPaletteQuery(prefix));
+  }
+
+  Future<void> _executeOmnibarAction(OmnibarActionMatch match) async {
+    unawaited(HapticFeedback.mediumImpact());
+    final rootNav = Navigator.of(context);
+    final hostCtx = rootNav.context;
+
+    switch (match.kind) {
+      case OmnibarIntentKind.mathResult:
+        final val = match.mathFormattedValue ?? '';
+        await Clipboard.setData(ClipboardData(text: val));
+        if (!mounted) return;
+        SnackbarUtils.showSuccess(context, 'Copied $val to clipboard');
+        return;
+
+      case OmnibarIntentKind.switchTheme:
+        if (sl.isRegistered<ProfileBloc>() && match.themeMode != null) {
+          sl<ProfileBloc>().add(ChangeThemeModePreference(match.themeMode!));
+        }
+        rootNav.pop();
+        if (hostCtx.mounted) {
+          SnackbarUtils.showSuccess(
+            hostCtx,
+            'Switched to ${match.themeMode} theme',
+          );
+        }
+        return;
+
+      case OmnibarIntentKind.openContext:
+        final tag = match.contextTag ?? '@Market';
+        rootNav.pop();
+        if (hostCtx.mounted) {
+          unawaited(ContextBundleSheet.show(hostCtx, initialContext: tag));
+        }
+        return;
+
+      case OmnibarIntentKind.startFocus:
+        rootNav.pop();
+        widget.onNavigateTab(1);
+        return;
+
+      case OmnibarIntentKind.logExpense:
+        final amount = match.amount ?? 0;
+        final title = match.itemTitle ?? 'Quick Expense';
+        final cat = MoneyCategory.resolve(match.categoryKey ?? 'other');
+        if (sl.isRegistered<AddTransactionUseCase>() && amount > 0) {
+          await sl<AddTransactionUseCase>()(
+            title: title,
+            category: cat.key,
+            amount: amount,
+            mode: 'UPI',
+            iconCodePoint: cat.icon.codePoint,
+            type: 'expense',
+            date: DateTime.now(),
+            note: 'Logged via ⌘K Omnibar',
+          );
+        }
+        if (sl.isRegistered<WorkspaceSyncBus>()) {
+          sl<WorkspaceSyncBus>().notify(const {
+            WorkspaceDomain.money,
+          }, origin: 'omnibar');
+        }
+        if (!mounted) return;
+        rootNav.pop();
+        if (hostCtx.mounted) {
+          SnackbarUtils.showSuccess(
+            hostCtx,
+            'Logged $title (${CurrencyUtils.format(amount)})',
+          );
+        }
+        return;
+
+      case OmnibarIntentKind.createTask:
+        final title = match.itemTitle ?? 'Reminder';
+        final date = match.targetDate ?? DateTime.now();
+        final isoDate = date.toIso8601String().substring(0, 10);
+        final timeStr = match.timeLabel ?? '09:00 AM';
+        if (sl.isRegistered<AddPlannerItemUseCase>()) {
+          await sl<AddPlannerItemUseCase>()(
+            title: title,
+            date: isoDate,
+            startTime: timeStr,
+            category: 'Personal',
+            colorValue: AppColors.moduleTime.toARGB32(),
+            iconCodePoint: Icons.notifications_active_outlined.codePoint,
+            notes: 'Created via ⌘K Omnibar',
+          );
+        }
+        if (sl.isRegistered<NotificationService>() &&
+            date.isAfter(DateTime.now())) {
+          try {
+            await sl<NotificationService>().scheduleNotification(
+              id: PlannerBloc.reminderNotificationId(
+                title: title,
+                isoDate: isoDate,
+                startTime: timeStr,
+              ),
+              title: 'Reminder: $title',
+              body: 'Scheduled for $timeStr',
+              scheduledDate: date,
+            );
+          } catch (_) {}
+        }
+        if (sl.isRegistered<WorkspaceSyncBus>()) {
+          sl<WorkspaceSyncBus>().notify(const {
+            WorkspaceDomain.planner,
+          }, origin: 'omnibar');
+        }
+        if (!mounted) return;
+        rootNav.pop();
+        if (hostCtx.mounted) {
+          SnackbarUtils.showSuccess(hostCtx, 'Saved reminder "$title"');
+        }
+        return;
+
+      case OmnibarIntentKind.createNote:
+        final body = match.itemTitle ?? '';
+        final tag = match.contextTag ?? '';
+        if (sl.isRegistered<AddNoteUseCase>() && body.isNotEmpty) {
+          await sl<AddNoteUseCase>()(
+            title: body.length > 36 ? '${body.substring(0, 36)}…' : body,
+            content: body,
+            colorValue: AppColors.moduleNotes.toARGB32(),
+            tags: tag,
+          );
+        }
+        if (sl.isRegistered<WorkspaceSyncBus>()) {
+          sl<WorkspaceSyncBus>().notify(const {
+            WorkspaceDomain.notes,
+          }, origin: 'omnibar');
+        }
+        if (!mounted) return;
+        rootNav.pop();
+        if (hostCtx.mounted) {
+          SnackbarUtils.showSuccess(hostCtx, 'Note saved');
+        }
+        return;
+
+      case OmnibarIntentKind.toggleHabit:
+        final keyword = (match.itemTitle ?? '').toLowerCase();
+        String? matchedTitle;
+        if (sl.isRegistered<GetHabitsUseCase>() &&
+            sl.isRegistered<ToggleHabitUseCase>()) {
+          final habits = await sl<GetHabitsUseCase>()();
+          final target = habits
+              .where((h) => h.title.toLowerCase().contains(keyword))
+              .firstOrNull;
+          if (target != null) {
+            await sl<ToggleHabitUseCase>()(target.id);
+            matchedTitle = target.title;
+            if (sl.isRegistered<WorkspaceSyncBus>()) {
+              sl<WorkspaceSyncBus>().notify(const {
+                WorkspaceDomain.habits,
+              }, origin: 'omnibar');
+            }
+          }
+        }
+        if (!mounted) return;
+        if (matchedTitle == null) {
+          SnackbarUtils.showInfo(
+            context,
+            'No habit found matching "${match.itemTitle}"',
+          );
+          return;
+        }
+        rootNav.pop();
+        if (hostCtx.mounted) {
+          SnackbarUtils.showSuccess(hostCtx, 'Updated "$matchedTitle"');
+        }
+        return;
+    }
   }
 
   QuickCaptureMode? _resolveCaptureMode(String? modeName) {
@@ -116,6 +313,7 @@ class _CommandPaletteViewState extends State<_CommandPaletteView> {
     return BlocBuilder<CommandPaletteBloc, CommandPaletteState>(
       builder: (context, state) {
         final filtered = state.filteredEntries;
+        final liveAction = _evaluator.evaluate(state.query);
 
         return ConstrainedBox(
           constraints: BoxConstraints(maxHeight: mediaQuery.size.height * 0.86),
@@ -159,6 +357,13 @@ class _CommandPaletteViewState extends State<_CommandPaletteView> {
                     controller: _searchController,
                     onChanged: (val) =>
                         bloc.add(UpdateCommandPaletteQuery(val)),
+                    onSubmitted: (_) {
+                      if (liveAction != null) {
+                        unawaited(_executeOmnibarAction(liveAction));
+                      } else if (filtered.isNotEmpty) {
+                        _handleSelectEntry(filtered.first);
+                      }
+                    },
                     style: context.text.bodyMedium?.copyWith(
                       color: palette.heading,
                     ),
@@ -196,7 +401,58 @@ class _CommandPaletteViewState extends State<_CommandPaletteView> {
                     ),
                   ),
                 ),
-                AppSpacing.gapH12,
+                AppSpacing.gapH8,
+                if (state.query.trim().isEmpty) ...[
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        AppCrossLinkChip(
+                          icon: Icons.payments_outlined,
+                          label: '/pay',
+                          accentColor: AppColors.moduleMoney,
+                          onTap: () => _prefillSyntax(bloc, '/pay '),
+                        ),
+                        const SizedBox(width: 6),
+                        AppCrossLinkChip(
+                          icon: Icons.add_alert_outlined,
+                          label: '/task',
+                          accentColor: AppColors.moduleTime,
+                          onTap: () => _prefillSyntax(bloc, '/task '),
+                        ),
+                        const SizedBox(width: 6),
+                        AppCrossLinkChip(
+                          icon: Icons.check_circle_outline_rounded,
+                          label: '/habit',
+                          accentColor: AppColors.primary,
+                          onTap: () => _prefillSyntax(bloc, '/habit '),
+                        ),
+                        const SizedBox(width: 6),
+                        AppCrossLinkChip(
+                          icon: Icons.calculate_outlined,
+                          label: '= math',
+                          accentColor: AppColors.primary,
+                          onTap: () => _prefillSyntax(bloc, '= '),
+                        ),
+                        const SizedBox(width: 6),
+                        AppCrossLinkChip(
+                          icon: Icons.layers_outlined,
+                          label: '@Market',
+                          accentColor: AppColors.moduleNotes,
+                          onTap: () => _prefillSyntax(bloc, '@Market'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  AppSpacing.gapH8,
+                ],
+                if (liveAction != null) ...[
+                  _OmnibarActionPreviewCard(
+                    match: liveAction,
+                    onExecute: () => _executeOmnibarAction(liveAction),
+                  ),
+                  AppSpacing.gapH12,
+                ],
 
                 // 36px Module Filter Pills with Counts
                 CommandPaletteFilterBar(
@@ -235,6 +491,8 @@ class _CommandPaletteViewState extends State<_CommandPaletteView> {
                         onAction: () => bloc.add(const LoadCommandPalette()),
                       );
                     }(),
+                    _ when filtered.isEmpty && liveAction != null =>
+                      const SizedBox.shrink(),
                     _ when filtered.isEmpty => const _PaletteMessageCard(
                       icon: Icons.search_off_rounded,
                       iconColor: AppColors.primary,
@@ -418,6 +676,95 @@ class _PaletteMessageCard extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _OmnibarActionPreviewCard extends StatelessWidget {
+  final OmnibarActionMatch match;
+  final VoidCallback onExecute;
+
+  const _OmnibarActionPreviewCard({
+    required this.match,
+    required this.onExecute,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+
+    return Material(
+      key: const ValueKey('omnibar_instant_action_card'),
+      color: AppColors.transparent,
+      child: InkWell(
+        onTap: onExecute,
+        borderRadius: AppRadius.borderMd,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: match.accentColor.withValues(
+              alpha: palette.isDark ? 0.16 : 0.08,
+            ),
+            borderRadius: AppRadius.borderMd,
+            border: Border.all(
+              color: match.accentColor.withValues(
+                alpha: palette.isDark ? 0.45 : 0.30,
+              ),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: match.accentColor.withValues(
+                    alpha: palette.isDark ? 0.24 : 0.14,
+                  ),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(match.icon, size: 18, color: match.accentColor),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppText.titleSmall(
+                      match.title,
+                      color: palette.heading,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    AppText.caption(
+                      match.subtitle,
+                      color: palette.caption,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: match.accentColor,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: AppText.captionBold(
+                  match.actionLabel,
+                  color: AppColors.textWhite,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

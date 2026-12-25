@@ -1,14 +1,21 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:daily_life_os/core/widgets/app_text.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../config/theme/app_colors.dart';
 import '../../../../config/theme/app_radius.dart';
 import '../../../../config/theme/theme_context.dart';
 import '../../../../core/constants/string_constants.dart';
+import '../../../../core/sync/workspace_sync_bus.dart';
 import '../../../../core/utils/currency_utils.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/utils/validators.dart';
+import '../../../../core/widgets/app_cross_link_chip.dart';
+import '../../../../di/injection_container.dart';
 import '../../domain/entities/money_category.dart';
 import '../../domain/entities/transaction_entity.dart';
 import '../bloc/money_bloc.dart';
@@ -331,7 +338,11 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
 
     if (!mounted) return;
     setState(() => _isSubmitting = false);
-    final addMore = await _showAddedDialog(amount: amount, category: cat);
+    final addMore = await _showAddedDialog(
+      title: title,
+      amount: amount,
+      category: cat,
+    );
     if (!mounted) return;
     if (addMore == true) {
       _resetForm();
@@ -340,72 +351,128 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
     }
   }
 
+  Future<void> _saveOneYearWarrantyToVault(String title, double amount) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('vault_custom_documents_v1');
+    final list = raw != null && raw.isNotEmpty
+        ? (jsonDecode(raw) as List<dynamic>).cast<Map<String, dynamic>>()
+        : <Map<String, dynamic>>[];
+    final expiryDate = DateTime(
+      _selectedDate.year + 1,
+      _selectedDate.month,
+      _selectedDate.day,
+    );
+    list.insert(0, {
+      'id': DateTime.now().millisecondsSinceEpoch & 0x7FFFFFFF,
+      'title': '$title (${CurrencyUtils.format(amount, decimals: 0)}) Warranty',
+      'category': 'Warranties',
+      'expiry': DateFormat('dd MMM yyyy').format(expiryDate),
+      'isExpiringSoon': false,
+      'hasReminder': true,
+      'iconCodePoint': Icons.verified_user_outlined.codePoint,
+    });
+    await prefs.setString('vault_custom_documents_v1', jsonEncode(list));
+    if (sl.isRegistered<WorkspaceSyncBus>()) {
+      sl<WorkspaceSyncBus>().notify(const {
+        WorkspaceDomain.vault,
+      }, origin: 'money_warranty_bridge');
+    }
+  }
+
   Future<bool?> _showAddedDialog({
+    required String title,
     required double amount,
     required MoneyCategory category,
   }) {
+    var warrantySaved = false;
     return showDialog<bool>(
       context: context,
       builder: (dialogCtx) {
-        final palette = dialogCtx.palette;
-        final text = dialogCtx.text;
-        return AlertDialog(
-          backgroundColor: palette.card,
-          shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusXl),
-          contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: AppColors.moduleMoney.withValues(alpha: 0.14),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.check_rounded,
-                  color: AppColors.moduleMoney,
-                  size: 30,
-                ),
+        return StatefulBuilder(
+          builder: (dialogCtx, setDialogState) {
+            final palette = dialogCtx.palette;
+            final text = dialogCtx.text;
+            return AlertDialog(
+              backgroundColor: palette.card,
+              shape: const RoundedRectangleBorder(
+                borderRadius: AppRadius.radiusXl,
               ),
-              const SizedBox(height: 14),
-              AppText(
-                _isIncome
-                    ? StringConstants.incomeAdded
-                    : StringConstants.expenseAdded,
-                style: text.headlineSmall?.copyWith(color: palette.heading),
-              ),
-              const SizedBox(height: 6),
-              AppText(
-                '${CurrencyUtils.format(amount, decimals: 2)} in ${category.label} has been logged.',
-                textAlign: TextAlign.center,
-                style: text.bodySmall?.copyWith(color: palette.body),
-              ),
-              const SizedBox(height: 20),
-              Row(
+              contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.of(dialogCtx).pop(true),
-                      child: const AppText(StringConstants.addAnother),
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: AppColors.moduleMoney.withValues(alpha: 0.14),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.check_rounded,
+                      color: AppColors.moduleMoney,
+                      size: 30,
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.moduleMoney,
-                        foregroundColor: AppColors.textWhite,
+                  const SizedBox(height: 14),
+                  AppText(
+                    _isIncome
+                        ? StringConstants.incomeAdded
+                        : StringConstants.expenseAdded,
+                    style: text.headlineSmall?.copyWith(color: palette.heading),
+                  ),
+                  const SizedBox(height: 6),
+                  AppText(
+                    '${CurrencyUtils.format(amount, decimals: 2)} in ${category.label} has been logged.',
+                    textAlign: TextAlign.center,
+                    style: text.bodySmall?.copyWith(color: palette.body),
+                  ),
+                  if (!_isIncome) ...[
+                    const SizedBox(height: 12),
+                    if (warrantySaved)
+                      const AppText.captionBold(
+                        '1-year warranty saved in Vault Locker',
+                        color: AppColors.moduleVault,
+                      )
+                    else
+                      AppCrossLinkChip(
+                        key: const ValueKey('save_warranty_from_expense_chip'),
+                        icon: Icons.verified_user_outlined,
+                        label: 'Save 1-year warranty in Vault',
+                        accentColor: AppColors.moduleVault,
+                        emphasized: true,
+                        onTap: () async {
+                          await _saveOneYearWarrantyToVault(title, amount);
+                          setDialogState(() => warrantySaved = true);
+                        },
                       ),
-                      onPressed: () => Navigator.of(dialogCtx).pop(false),
-                      child: const AppText(StringConstants.done),
-                    ),
+                  ],
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.of(dialogCtx).pop(true),
+                          child: const AppText(StringConstants.addAnother),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: () => Navigator.of(dialogCtx).pop(false),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.moduleMoney,
+                            foregroundColor: AppColors.textWhite,
+                          ),
+                          child: const AppText(StringConstants.done),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
-          ),
+            );
+          },
         );
       },
     );

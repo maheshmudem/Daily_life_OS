@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/sync/workspace_sync_bus.dart';
 import '../../../../core/utils/currency_utils.dart';
 import '../../domain/entities/category_budget_entity.dart';
 import '../../domain/entities/money_account_entity.dart';
@@ -49,6 +52,10 @@ class MoneyBloc extends Bloc<MoneyEvent, MoneyState> {
   final FilterPeriodTransactionsUseCase filterPeriodTransactionsUseCase;
   final BuildCategoryBudgetsUseCase buildCategoryBudgetsUseCase;
   final ComputeMoneyInsightsUseCase computeMoneyInsightsUseCase;
+  final WorkspaceSyncBus? syncBus;
+
+  late final String _instanceOrigin = 'money_bloc_${identityHashCode(this)}';
+  StreamSubscription<WorkspaceSyncEvent>? _syncSub;
 
   /// Month currently shown by Activity / Budgets / Insights.
   DateTime _selectedMonth = _monthOf(DateTime.now());
@@ -88,6 +95,7 @@ class MoneyBloc extends Bloc<MoneyEvent, MoneyState> {
         const FilterPeriodTransactionsUseCase(),
     this.buildCategoryBudgetsUseCase = const BuildCategoryBudgetsUseCase(),
     this.computeMoneyInsightsUseCase = const ComputeMoneyInsightsUseCase(),
+    this.syncBus,
   }) : super(MoneyInitial()) {
     on<LoadMoney>(_onLoad);
     on<AddTransaction>(_onAddTransaction);
@@ -111,6 +119,20 @@ class MoneyBloc extends Bloc<MoneyEvent, MoneyState> {
     on<ResetAllMoneyData>(_onResetAllMoneyData);
     on<TransferBetweenAccounts>(_onTransferBetweenAccounts);
     on<RecordSubscriptionPayment>(_onRecordSubscriptionPayment);
+
+    _syncSub = syncBus?.stream.listen((event) {
+      if (event.origin != _instanceOrigin &&
+          event.affectsAny(const {WorkspaceDomain.money}) &&
+          !isClosed) {
+        add(const LoadMoney());
+      }
+    });
+  }
+
+  @override
+  Future<void> close() async {
+    await _syncSub?.cancel();
+    return super.close();
   }
 
   static DateTime _monthOf(DateTime date) => DateTime(date.year, date.month, 1);
@@ -223,6 +245,7 @@ class MoneyBloc extends Bloc<MoneyEvent, MoneyState> {
       return;
     }
     await _reload(emit);
+    syncBus?.notify(const {WorkspaceDomain.money}, origin: _instanceOrigin);
 
     final current = state;
     if (before != null &&

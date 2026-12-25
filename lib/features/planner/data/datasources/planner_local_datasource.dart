@@ -105,7 +105,17 @@ class PlannerLocalDataSourceImpl implements PlannerLocalDataSource {
         }
       } else if (repeat == 'monthly') {
         final startDt = DateTime.tryParse(row.date);
-        matches = startDt?.day == targetDateTime.day;
+        if (startDt != null) {
+          final lastDayOfTargetMonth = DateTime(
+            targetDateTime.year,
+            targetDateTime.month + 1,
+            0,
+          ).day;
+          final effectiveDay = startDt.day > lastDayOfTargetMonth
+              ? lastDayOfTargetMonth
+              : startDt.day;
+          matches = effectiveDay == targetDateTime.day;
+        }
       }
 
       if (matches) {

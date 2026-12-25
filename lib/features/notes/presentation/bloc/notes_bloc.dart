@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/sync/workspace_sync_bus.dart';
 import '../../domain/usecases/get_notes_usecase.dart';
 import '../../domain/usecases/manage_notes_usecases.dart';
 import 'notes_event.dart';
@@ -13,6 +16,10 @@ class NotesBloc extends Bloc<NotesEvent, NotesState> {
   final UpdateNoteUseCase updateNoteUseCase;
   final DeleteNoteUseCase deleteNoteUseCase;
   final TogglePinNoteUseCase togglePinNoteUseCase;
+  final WorkspaceSyncBus? syncBus;
+
+  late final String _instanceOrigin = 'notes_bloc_${identityHashCode(this)}';
+  StreamSubscription<WorkspaceSyncEvent>? _syncSub;
 
   NotesBloc({
     required this.getNotesUseCase,
@@ -20,12 +27,31 @@ class NotesBloc extends Bloc<NotesEvent, NotesState> {
     required this.updateNoteUseCase,
     required this.deleteNoteUseCase,
     required this.togglePinNoteUseCase,
+    this.syncBus,
   }) : super(NotesInitial()) {
     on<LoadNotes>(_onLoad);
     on<AddNote>(_onAdd);
     on<UpdateNote>(_onUpdate);
     on<DeleteNote>(_onDelete);
     on<TogglePinNote>(_onTogglePin);
+
+    _syncSub = syncBus?.stream.listen((event) {
+      if (event.origin != _instanceOrigin &&
+          event.affectsAny(const {WorkspaceDomain.notes}) &&
+          !isClosed) {
+        add(const LoadNotes());
+      }
+    });
+  }
+
+  @override
+  Future<void> close() async {
+    await _syncSub?.cancel();
+    return super.close();
+  }
+
+  void _broadcastMutation() {
+    syncBus?.notify(const {WorkspaceDomain.notes}, origin: _instanceOrigin);
   }
 
   Future<void> _onLoad(LoadNotes event, Emitter<NotesState> emit) async {
@@ -43,6 +69,7 @@ class NotesBloc extends Bloc<NotesEvent, NotesState> {
   Future<void> _reloadSafely(Emitter<NotesState> emit) async {
     final notes = await getNotesUseCase();
     emit(NotesLoaded(notes));
+    _broadcastMutation();
   }
 
   Future<void> _onAdd(AddNote event, Emitter<NotesState> emit) async {
