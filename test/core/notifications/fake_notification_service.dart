@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:daily_life_os/core/notifications/notification_service.dart';
 
 class ScheduledNotificationRecord {
@@ -41,6 +43,15 @@ class FakeNotificationService implements NotificationService {
   final List<ScheduledNotificationRecord> scheduledNotifications = [];
   final List<int> cancelledIds = [];
   bool allCancelled = false;
+  String? activeFocusBanner;
+  final StreamController<NotificationActionEvent> _actionController =
+      StreamController<NotificationActionEvent>.broadcast();
+
+  @override
+  Stream<NotificationActionEvent> get actionStream => _actionController.stream;
+
+  void emitAction(NotificationActionEvent event) =>
+      _actionController.add(event);
 
   @override
   Future<void> initialize() async {
@@ -94,6 +105,19 @@ class FakeNotificationService implements NotificationService {
   }
 
   @override
+  Future<void> showOngoingFocusNotification({
+    required String title,
+    required String remainingLabel,
+  }) async {
+    activeFocusBanner = '$title: $remainingLabel';
+  }
+
+  @override
+  Future<void> cancelOngoingFocusNotification() async {
+    activeFocusBanner = null;
+  }
+
+  @override
   Future<void> cancelNotification(int id) async {
     cancelledIds.add(id);
     scheduledNotifications.removeWhere((item) => item.id == id);
@@ -105,6 +129,7 @@ class FakeNotificationService implements NotificationService {
     allCancelled = true;
     scheduledNotifications.clear();
     instantNotifications.clear();
+    activeFocusBanner = null;
   }
 
   void reset() {
@@ -114,5 +139,6 @@ class FakeNotificationService implements NotificationService {
     scheduledNotifications.clear();
     cancelledIds.clear();
     allCancelled = false;
+    activeFocusBanner = null;
   }
 }

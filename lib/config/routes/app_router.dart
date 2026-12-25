@@ -13,6 +13,36 @@ GoRouter createRouter({String initialLocation = '/'}) {
         builder: (context, state) => const MainNavigationShell(),
       ),
       GoRoute(
+        path: '/today',
+        name: 'today',
+        builder: (context, state) =>
+            const MainNavigationShell(initialTabIndex: 0),
+      ),
+      GoRoute(
+        path: '/planner',
+        name: 'planner',
+        builder: (context, state) =>
+            const MainNavigationShell(initialTabIndex: 1),
+      ),
+      GoRoute(
+        path: '/money',
+        name: 'money',
+        builder: (context, state) =>
+            const MainNavigationShell(initialTabIndex: 2),
+      ),
+      GoRoute(
+        path: '/notes',
+        name: 'notes',
+        builder: (context, state) =>
+            const MainNavigationShell(initialTabIndex: 3),
+      ),
+      GoRoute(
+        path: '/vault',
+        name: 'vault',
+        builder: (context, state) =>
+            const MainNavigationShell(initialTabIndex: 4),
+      ),
+      GoRoute(
         path: '/onboarding',
         name: 'onboarding',
         builder: (context, state) => OnboardingPage(

@@ -39,6 +39,7 @@ import '../features/planner/data/repositories/planner_repository_impl.dart';
 import '../features/planner/domain/repositories/planner_repository.dart';
 import '../features/planner/domain/usecases/get_planner_items_usecase.dart';
 import '../features/planner/domain/usecases/manage_planner_items_usecase.dart';
+import '../features/planner/domain/usecases/reschedule_all_alarms_usecase.dart';
 import '../features/planner/presentation/bloc/planner_bloc.dart';
 // Quick Capture
 import '../features/quick_capture/data/datasources/quick_capture_local_datasource.dart';
@@ -283,6 +284,12 @@ Future<void> initDependencies({
   );
   sl.registerLazySingleton(
     () => ClearCompletedPlannerItemsUseCase(sl<PlannerRepository>()),
+  );
+  sl.registerLazySingleton(
+    () => RescheduleAllAlarmsUseCase(
+      plannerRepository: sl<PlannerRepository>(),
+      notificationService: sl<NotificationService>(),
+    ),
   );
 
   // Vault

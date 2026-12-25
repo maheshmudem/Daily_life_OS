@@ -6,7 +6,7 @@
     "background_color": "#0F172A",
     "theme_color": "#6366F1",
     "description": "Daily Life OS - Your unified life management operating system.",
-    "orientation": "portrait-primary",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

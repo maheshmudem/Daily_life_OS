@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
@@ -9,9 +11,37 @@ import '../monitoring/app_monitor.dart';
 export 'package:flutter_local_notifications/flutter_local_notifications.dart'
     show DateTimeComponents;
 
+/// Emitted whenever a user taps a notification or one of its lock-screen
+/// action buttons (`mark_done`, `snooze_15m`, `log_payment`).
+@immutable
+class NotificationActionEvent {
+  final String? actionId;
+  final String? payload;
+
+  const NotificationActionEvent({this.actionId, this.payload});
+
+  /// Target tab index inferred from payload prefix (`planner:...`, `money:...`, etc.).
+  int? get targetTabIndex {
+    final p = payload?.toLowerCase() ?? '';
+    if (p.startsWith('planner:') || p.startsWith('countdown:')) return 1;
+    if (p.startsWith('money:') || p.startsWith('sub:')) return 2;
+    if (p.startsWith('note:')) return 3;
+    if (p.startsWith('vault:')) return 4;
+    if (p.startsWith('today:') || p.startsWith('habit:')) return 0;
+    return null;
+  }
+}
+
+class NotificationActionIds {
+  static const String markDone = 'mark_done';
+  static const String snooze15m = 'snooze_15m';
+  static const String logPayment = 'log_payment';
+}
+
 abstract class NotificationService {
   Future<void> initialize();
   Future<bool> requestPermissions();
+  Stream<NotificationActionEvent> get actionStream;
   Future<void> showInstantNotification({
     required int id,
     required String title,
@@ -28,6 +58,11 @@ abstract class NotificationService {
     String channelId = NotificationChannels.reminders,
     DateTimeComponents? matchDateTimeComponents,
   });
+  Future<void> showOngoingFocusNotification({
+    required String title,
+    required String remainingLabel,
+  });
+  Future<void> cancelOngoingFocusNotification();
   Future<void> cancelNotification(int id);
   Future<void> cancelAllNotifications();
 }
@@ -36,35 +71,36 @@ class NotificationChannels {
   static const String reminders = 'daily_life_reminders';
   static const String countdowns = 'daily_life_countdowns';
   static const String focus = 'daily_life_focus';
+  static const int ongoingFocusId = 999001;
 }
 
 class NotificationServiceImpl implements NotificationService {
   final FlutterLocalNotificationsPlugin _plugin;
+  final StreamController<NotificationActionEvent> _actionController =
+      StreamController<NotificationActionEvent>.broadcast();
   bool _isInitialized = false;
 
   NotificationServiceImpl({FlutterLocalNotificationsPlugin? plugin})
     : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   @override
+  Stream<NotificationActionEvent> get actionStream => _actionController.stream;
+
+  @override
   Future<void> initialize() async {
     if (_isInitialized || kIsWeb) return;
 
     try {
-      // 1. Initialize Timezones
       tz.initializeTimeZones();
 
-      // 2. Android Initialization Settings
       const androidSettings = AndroidInitializationSettings(
         '@mipmap/ic_launcher',
       );
-
-      // 3. Darwin / iOS Initialization Settings
       const darwinSettings = DarwinInitializationSettings(
         requestAlertPermission: false,
         requestBadgePermission: false,
         requestSoundPermission: false,
       );
-
       const initSettings = InitializationSettings(
         android: androidSettings,
         iOS: darwinSettings,
@@ -76,12 +112,19 @@ class NotificationServiceImpl implements NotificationService {
         onDidReceiveNotificationResponse: (NotificationResponse response) {
           AppMonitor.instance.recordBreadcrumb(
             category: 'notifications.tap',
-            message: 'Notification opened',
+            message: 'Notification response (${response.actionId ?? "open"})',
           );
+          if (!_actionController.isClosed) {
+            _actionController.add(
+              NotificationActionEvent(
+                actionId: response.actionId,
+                payload: response.payload,
+              ),
+            );
+          }
         },
       );
 
-      // 4. Create Notification Channels for Android
       if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
         final androidImplementation = _plugin
             .resolvePlatformSpecificImplementation<
@@ -100,7 +143,6 @@ class NotificationServiceImpl implements NotificationService {
               playSound: true,
             ),
           );
-
           await androidImplementation.createNotificationChannel(
             const AndroidNotificationChannel(
               NotificationChannels.countdowns,
@@ -112,7 +154,6 @@ class NotificationServiceImpl implements NotificationService {
               playSound: true,
             ),
           );
-
           await androidImplementation.createNotificationChannel(
             const AndroidNotificationChannel(
               NotificationChannels.focus,
@@ -140,15 +181,13 @@ class NotificationServiceImpl implements NotificationService {
   Future<bool> requestPermissions() async {
     try {
       if (kIsWeb) return false;
-
       if (defaultTargetPlatform == TargetPlatform.android) {
         final androidImpl = _plugin
             .resolvePlatformSpecificImplementation<
               AndroidFlutterLocalNotificationsPlugin
             >();
         if (androidImpl != null) {
-          final granted = await androidImpl.requestNotificationsPermission();
-          return granted ?? false;
+          return (await androidImpl.requestNotificationsPermission()) ?? false;
         }
       } else if (defaultTargetPlatform == TargetPlatform.iOS ||
           defaultTargetPlatform == TargetPlatform.macOS) {
@@ -157,12 +196,12 @@ class NotificationServiceImpl implements NotificationService {
               IOSFlutterLocalNotificationsPlugin
             >();
         if (darwinImpl != null) {
-          final granted = await darwinImpl.requestPermissions(
-            alert: true,
-            badge: true,
-            sound: true,
-          );
-          return granted ?? false;
+          return (await darwinImpl.requestPermissions(
+                alert: true,
+                badge: true,
+                sound: true,
+              )) ??
+              false;
         }
       }
     } catch (e, st) {
@@ -184,7 +223,10 @@ class NotificationServiceImpl implements NotificationService {
     String channelId = NotificationChannels.reminders,
   }) async {
     try {
-      final details = _getNotificationDetails(channelId: channelId);
+      final details = _getNotificationDetails(
+        channelId: channelId,
+        includeReminderActions: channelId == NotificationChannels.reminders,
+      );
       await _plugin.show(
         id: id,
         title: title,
@@ -208,7 +250,6 @@ class NotificationServiceImpl implements NotificationService {
     DateTimeComponents? matchDateTimeComponents,
   }) async {
     try {
-      // If the scheduled time is in the past and non-repeating, trigger instantly or ignore
       final now = DateTime.now();
       if (scheduledDate.isBefore(now) && matchDateTimeComponents == null) {
         await showInstantNotification(
@@ -221,7 +262,10 @@ class NotificationServiceImpl implements NotificationService {
         return;
       }
 
-      final details = _getNotificationDetails(channelId: channelId);
+      final details = _getNotificationDetails(
+        channelId: channelId,
+        includeReminderActions: channelId == NotificationChannels.reminders,
+      );
       final tzDateTime = tz.TZDateTime.from(scheduledDate, tz.local);
 
       await _plugin.zonedSchedule(
@@ -236,7 +280,6 @@ class NotificationServiceImpl implements NotificationService {
       );
     } catch (e, st) {
       AppMonitor.instance.recordError(e, st, source: 'notifications.schedule');
-      // Fallback: If exact alarms fail or permission is restricted, show instant confirmation
       await showInstantNotification(
         id: id,
         title: title,
@@ -246,6 +289,47 @@ class NotificationServiceImpl implements NotificationService {
       );
     }
   }
+
+  @override
+  Future<void> showOngoingFocusNotification({
+    required String title,
+    required String remainingLabel,
+  }) async {
+    if (kIsWeb) return;
+    try {
+      const details = NotificationDetails(
+        android: AndroidNotificationDetails(
+          NotificationChannels.focus,
+          'Pomodoro Focus Alerts',
+          channelDescription: 'Live focus sprint progress',
+          importance: Importance.low,
+          priority: Priority.low,
+          ongoing: true,
+          autoCancel: false,
+          onlyAlertOnce: true,
+          color: AppColors.focusPomodoro,
+        ),
+        iOS: DarwinNotificationDetails(presentSound: false),
+      );
+      await _plugin.show(
+        id: NotificationChannels.ongoingFocusId,
+        title: title,
+        body: '$remainingLabel remaining',
+        notificationDetails: details,
+        payload: 'planner:focus',
+      );
+    } catch (e, st) {
+      AppMonitor.instance.recordError(
+        e,
+        st,
+        source: 'notifications.focus_ongoing',
+      );
+    }
+  }
+
+  @override
+  Future<void> cancelOngoingFocusNotification() =>
+      cancelNotification(NotificationChannels.ongoingFocusId);
 
   @override
   Future<void> cancelNotification(int id) async {
@@ -265,7 +349,10 @@ class NotificationServiceImpl implements NotificationService {
     }
   }
 
-  NotificationDetails _getNotificationDetails({required String channelId}) {
+  NotificationDetails _getNotificationDetails({
+    required String channelId,
+    bool includeReminderActions = false,
+  }) {
     String channelName;
     String channelDesc;
 
@@ -285,6 +372,23 @@ class NotificationServiceImpl implements NotificationService {
         break;
     }
 
+    final actions = includeReminderActions
+        ? const <AndroidNotificationAction>[
+            AndroidNotificationAction(
+              NotificationActionIds.markDone,
+              'Mark Done',
+            ),
+            AndroidNotificationAction(
+              NotificationActionIds.snooze15m,
+              'Snooze +15m',
+            ),
+            AndroidNotificationAction(
+              NotificationActionIds.logPayment,
+              'Log Payment',
+            ),
+          ]
+        : null;
+
     final androidDetails = AndroidNotificationDetails(
       channelId,
       channelName,
@@ -297,6 +401,7 @@ class NotificationServiceImpl implements NotificationService {
       ledOffMs: 500,
       showWhen: true,
       category: AndroidNotificationCategory.reminder,
+      actions: actions,
     );
 
     const darwinDetails = DarwinNotificationDetails(

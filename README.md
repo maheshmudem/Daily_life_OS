@@ -3,76 +3,70 @@
 ![CI](https://github.com/maheshmudem/Daily_life_OS/actions/workflows/ci.yml/badge.svg)
 ![Release](https://github.com/maheshmudem/Daily_life_OS/actions/workflows/release.yml/badge.svg)
 
-An intelligent, unified personal operating system for daily routines, productivity, and lifestyle.
+An offline-first personal operating system unifying daily habits, planner reminders, focus sprints, safe-spend budgeting, notes, and encrypted vault storage — powered by **Dual SQLite** (on-device Drift SQLite + optional local Node.js 24 SQLite WAL sync server). Zero PostgreSQL. Zero external cloud databases.
 
-## Features
+## Core Modules
 
-- 🗓️ **Planner** — Reminders, recurring habits, and task management with priority levels
-- ⏱️ **Pomodoro Timer** — Focus sessions with countdown tracking
-- 🔒 **Security** — Biometric authentication and PIN protection
-- 📊 **Productivity Metrics** — Track completion rates and overdue items
+- **Today Hub** — Life Pulse cockpit, guided Routine Stack Player, streak shields, Context Mode bundles, audio briefing, and Safe-to-Spend card
+- **Planner & Focus** — Reminders, recurring schedules, Agenda/Timeline/Matrix views, Pomodoro sprints, countdowns, actionable notifications, and `.ics` export
+- **Money Manager** — Expenses/income linked to account balances (automatic ledger sync), category budgets, subscriptions, IOUs, analytics, and CSV/summary statement export
+- **Notes** — Pinned color notes, checklists, tags, quick capture intent parsing, and cross-module links
+- **Encrypted Vault** — AES-256-GCM encrypted Drift storage (`schemaVersion: 5`), PIN/pattern/biometrics/decoy lock, `FLAG_SECURE`/privacy blur, password generator, and RFC 6238 TOTP helper
+- **Onboarding & Adaptive UI** — 4-step first-run setup (Start clean vs. sample tour), Light/Dark themes, adaptive tablet/desktop `NavigationRail` (`>= 840px`), and `Ctrl+K` / `⌘K` Omnibar
 
 ## Getting Started
 
-### Prerequisites
-
-- Flutter SDK `3.44.6` (stable channel)
-- Dart `3.12.2`
-
-### Installation
+### Flutter App (`3.44.6+` / Dart `3.12.2+`)
 
 ```bash
-# Clone the repository
-git clone https://github.com/maheshmudem/Daily_life_OS.git
-cd Daily_life_OS
-
-# Install dependencies
 flutter pub get
-
-# Run the app
+dart run build_runner build
 flutter run
 ```
 
-### Running Tests
+Pass an optional backend URL without bundling `.env` into app assets:
 
 ```bash
-# Run all tests
-flutter test
-
-# Run tests with coverage
-flutter test --coverage
-
-# Static analysis
-flutter analyze
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080/v1
 ```
 
-## CI/CD Pipeline
+### Local Node.js 24 + SQLite WAL Sync Backend (`/backend`)
 
-This project uses **GitHub Actions** for automated quality checks and releases.
+See [backend/README.md](backend/README.md) for endpoints, pairing info, and measured local benchmarks.
 
-| Workflow | Trigger | What it does |
-|----------|---------|-------------|
-| **CI** | Push to `main`/`dev`, PRs | Format → Analyze → Test |
-| **Release** | Push tag `v*` | CI checks → Build APK/AAB → GitHub Release |
+```powershell
+cd backend
+npm.cmd install
+npm.cmd run build
+npm.cmd test
+npm.cmd start
+```
 
-### Creating a Release
+## Verification Commands
 
 ```bash
-# Tag the current commit
-git tag v1.0.0
+# Flutter
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze --fatal-infos
+flutter test --reporter=compact
 
-# Push the tag to trigger the release pipeline
-git push origin v1.0.0
+# Backend
+cd backend && npm.cmd run typecheck && npm.cmd test
 ```
+
+## CI/CD & Compliance
+
+| Workflow / Doc | Purpose |
+| --- | --- |
+| `.github/workflows/ci.yml` | Runs Flutter Quality Gate + Node 24 SQLite WAL Backend CI on `main`, `dev`, `V_*`, `release/*` |
+| `.github/workflows/release.yml` | Builds APK/AAB and GitHub Release on `v*` tags |
+| `docs/PRIVACY_POLICY.md` | Draft privacy policy for store review |
+| `docs/TERMS_OF_USE.md` | Draft terms of use for store review |
 
 ## Architecture
 
-- **State Management**: BLoC pattern (`flutter_bloc`)
-- **Dependency Injection**: `get_it`
-- **Navigation**: `go_router`
-- **Database**: Drift (SQLite)
-- **Security**: `flutter_secure_storage` + `local_auth`
-
-## License
-
-This project is private and not published to pub.dev.
+- **State Management**: `flutter_bloc` + `WorkspaceSyncBus` cross-module invalidation
+- **DI & Routing**: `get_it` + `go_router` (`/today`, `/planner`, `/money`, `/notes`, `/vault`, `/onboarding`)
+- **On-device Storage**: Drift SQLite (`schemaVersion: 5`) + `cryptography` (AES-256-GCM / PBKDF2-HMAC-SHA256)
+- **Local Sync Server**: Node.js 24 + Fastify + TypeScript + `node:sqlite` (`WAL`)
+- **Observability**: `AppMonitor` with secret redaction and jargon-free user-facing error translation

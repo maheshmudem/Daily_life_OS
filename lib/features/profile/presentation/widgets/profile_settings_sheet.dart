@@ -1257,6 +1257,34 @@ class _ProfileSettingsSheetState extends State<ProfileSettingsSheet> {
                       ),
                       AppSpacing.gapH12,
 
+                      // Your data & local Wi-Fi sync honesty card
+                      _SectionCard(
+                        title: 'Your data & Wi-Fi sync',
+                        icon: Icons.wifi_rounded,
+                        accentColor: AppColors.secondary,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AppText(
+                              'Everything stays privately in SQLite on this device by default. Optional sync runs only when you are on the same Wi-Fi as your Daily Life OS server.',
+                              style: text.bodySmall?.copyWith(
+                                color: palette.caption,
+                                height: 1.4,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            AppText(
+                              'Vault passwords and warranty files are encrypted with AES-256-GCM before saving or syncing. No third-party cloud database or ad tracking is used.',
+                              style: text.bodySmall?.copyWith(
+                                color: palette.caption,
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      AppSpacing.gapH12,
+
                       // Reset Preferences Button
                       Center(
                         child: Wrap(
