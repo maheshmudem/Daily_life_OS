@@ -15,6 +15,8 @@ describe('Clock-Skew-Proof Sync (monotonic server_seq + HLC LWW)', () => {
         email: 'sync@local.test',
         password: 'StrongPassword!99',
         deviceId: 'device-a',
+        joinCode: ctx.joinCode,
+        resetProof: '9'.repeat(64),
       },
     });
     tokenA = (reg.json() as { accessToken: string }).accessToken;

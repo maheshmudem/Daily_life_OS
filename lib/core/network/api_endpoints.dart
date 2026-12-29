@@ -1,15 +1,21 @@
 class ApiEndpoints {
   ApiEndpoints._();
 
+  // Health
+  static const String health = '/health';
+
   // Auth
   static const String login = '/auth/login';
   static const String register = '/auth/register';
-  static const String forgotPassword = '/auth/forgot-password';
-  static const String resendVerification = '/auth/resend-verification';
+  static const String resetPassword = '/auth/reset-password';
+  static const String changePassword = '/auth/change-password';
   static const String refreshToken = '/auth/refresh-token';
   static const String logout = '/auth/logout';
+  static const String sessions = '/auth/sessions';
+  static String sessionDetail(String deviceId) => '/auth/sessions/$deviceId';
 
   // User & Profile
+  static const String me = '/users/me';
   static const String userProfile = '/users/profile';
   static const String preferences = '/users/preferences';
   static const String deleteAccount = '/users/delete-account';
@@ -43,4 +49,5 @@ class ApiEndpoints {
   // Cloud Sync & Backup
   static const String syncPush = '/sync/push';
   static const String syncPull = '/sync/pull';
+  static String fileBlob(String blobUuid) => '/files/$blobUuid';
 }

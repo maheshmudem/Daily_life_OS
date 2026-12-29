@@ -3,25 +3,27 @@ import 'package:intl/intl.dart';
 class AppDateUtils {
   AppDateUtils._();
 
-  static String formatDate(DateTime date) {
-    return DateFormat('MMM dd, yyyy').format(date);
-  }
+  static final DateFormat _dateFmt = DateFormat('MMM dd, yyyy');
+  static final DateFormat _dateShortFmt = DateFormat('dd/MM/yyyy');
+  static final DateFormat _apiDateFmt = DateFormat('yyyy-MM-dd');
+  static final DateFormat _timeFmt = DateFormat('hh:mm a');
+  static final DateFormat _dateTimeFmt = DateFormat('MMM dd, yyyy • hh:mm a');
+  static final DateFormat _txTimeFmt = DateFormat('h:mm a');
+  static final DateFormat _txDateFmt = DateFormat('MMM d');
+  static final DateFormat _dayHeaderFmt = DateFormat('EEE, d MMM');
+  static final DateFormat _longDateFmt = DateFormat('MMMM d, yyyy');
+  static final DateFormat _monthYearFmt = DateFormat('MMMM yyyy');
+  static final DateFormat _monthShortFmt = DateFormat('MMM');
 
-  static String formatDateShort(DateTime date) {
-    return DateFormat('dd/MM/yyyy').format(date);
-  }
+  static String formatDate(DateTime date) => _dateFmt.format(date);
 
-  static String formatApiDate(DateTime date) {
-    return DateFormat('yyyy-MM-dd').format(date);
-  }
+  static String formatDateShort(DateTime date) => _dateShortFmt.format(date);
 
-  static String formatTime(DateTime date) {
-    return DateFormat('hh:mm a').format(date);
-  }
+  static String formatApiDate(DateTime date) => _apiDateFmt.format(date);
 
-  static String formatDateTime(DateTime date) {
-    return DateFormat('MMM dd, yyyy • hh:mm a').format(date);
-  }
+  static String formatTime(DateTime date) => _timeFmt.format(date);
+
+  static String formatDateTime(DateTime date) => _dateTimeFmt.format(date);
 
   static String formatRelativeDate(DateTime date) {
     final now = DateTime.now();
@@ -44,10 +46,10 @@ class AppDateUtils {
     final today = DateTime(now.year, now.month, now.day);
     final day = DateTime(date.year, date.month, date.day);
     final diffDays = today.difference(day).inDays;
-    final time = DateFormat('h:mm a').format(date);
+    final time = _txTimeFmt.format(date);
     if (diffDays == 0) return 'Today · $time';
     if (diffDays == 1) return 'Yesterday · $time';
-    return '${DateFormat('MMM d').format(date)} · $time';
+    return '${_txDateFmt.format(date)} · $time';
   }
 
   /// Day group header for lists: `Today`, `Yesterday`, `Mon, 24 Jul`.
@@ -58,23 +60,17 @@ class AppDateUtils {
     final diffDays = today.difference(day).inDays;
     if (diffDays == 0) return 'Today';
     if (diffDays == 1) return 'Yesterday';
-    return DateFormat('EEE, d MMM').format(date);
+    return _dayHeaderFmt.format(date);
   }
 
   /// Long form date for pickers: `July 26, 2026`.
-  static String formatLongDate(DateTime date) {
-    return DateFormat('MMMM d, yyyy').format(date);
-  }
+  static String formatLongDate(DateTime date) => _longDateFmt.format(date);
 
   /// `July 2026`.
-  static String formatMonthYear(DateTime date) {
-    return DateFormat('MMMM yyyy').format(date);
-  }
+  static String formatMonthYear(DateTime date) => _monthYearFmt.format(date);
 
   /// `Jul`.
-  static String formatMonthShort(DateTime date) {
-    return DateFormat('MMM').format(date);
-  }
+  static String formatMonthShort(DateTime date) => _monthShortFmt.format(date);
 
   static DateTime startOfMonth(DateTime date) =>
       DateTime(date.year, date.month, 1);

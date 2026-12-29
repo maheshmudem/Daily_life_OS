@@ -6,13 +6,15 @@ import '../../../../config/theme/app_colors.dart';
 import '../../../../config/theme/app_radius.dart';
 import '../../../../config/theme/theme_context.dart';
 import '../../../../core/constants/string_constants.dart';
+import '../../../../core/widgets/horizontal_fade_strip.dart';
 
-/// Inline "quick add" card at the top of the Reminders tab.
+/// Compact, auto-expanding inline quick-add card for the Reminders tab.
 ///
-/// Three rows on an 8pt grid: a header row (with optional active date target
-/// badge + "Full options" link), a 40dp borderless input, and an adaptive
-/// 32dp control row (time · category · priority · submit).
-class SetReminderCard extends StatelessWidget {
+/// When [initiallyExpanded] is `false` (default on PlannerPage mobile), it stays
+/// as a sleek ~82dp card so real tasks remain immediately visible above the fold.
+/// Focusing or typing smoothly expands the time, category, and priority chips
+/// plus any optional [expandedFooter] (e.g. quick templates).
+class SetReminderCard extends StatefulWidget {
   static const double _controlHeight = 32;
 
   final TextEditingController controller;
@@ -23,6 +25,8 @@ class SetReminderCard extends StatelessWidget {
   final String selectedPriority;
   final String? targetDateLabel;
   final bool isDark;
+  final bool initiallyExpanded;
+  final Widget? expandedFooter;
   final VoidCallback onPickTime;
   final VoidCallback onCycleCategory;
   final VoidCallback? onCyclePriority;
@@ -40,6 +44,8 @@ class SetReminderCard extends StatelessWidget {
     this.selectedPriority = 'medium',
     this.targetDateLabel,
     required this.isDark,
+    this.initiallyExpanded = true,
+    this.expandedFooter,
     required this.onPickTime,
     required this.onCycleCategory,
     this.onCyclePriority,
@@ -47,6 +53,43 @@ class SetReminderCard extends StatelessWidget {
     required this.onSubmit,
     required this.onOpenFullOptions,
   });
+
+  @override
+  State<SetReminderCard> createState() => _SetReminderCardState();
+}
+
+class _SetReminderCardState extends State<SetReminderCard> {
+  final FocusNode _focusNode = FocusNode();
+  late bool _isExpanded;
+
+  @override
+  void initState() {
+    super.initState();
+    _isExpanded = widget.initiallyExpanded || widget.controller.text.isNotEmpty;
+    _focusNode.addListener(_handleFocusChange);
+    widget.controller.addListener(_handleTextChange);
+  }
+
+  void _handleFocusChange() {
+    if (_focusNode.hasFocus && !_isExpanded && mounted) {
+      setState(() => _isExpanded = true);
+    }
+  }
+
+  void _handleTextChange() {
+    if (widget.controller.text.isNotEmpty && !_isExpanded && mounted) {
+      setState(() => _isExpanded = true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _focusNode
+      ..removeListener(_handleFocusChange)
+      ..dispose();
+    widget.controller.removeListener(_handleTextChange);
+    super.dispose();
+  }
 
   String _formatTimeOfDay(TimeOfDay time) {
     final hour = time.hourOfPeriod == 0 ? 12 : time.hourOfPeriod;
@@ -77,10 +120,33 @@ class SetReminderCard extends StatelessWidget {
     final captionColor = palette.caption;
     final borderColor = palette.divider;
     final fieldFill = palette.surfaceMuted;
-    final prio = _priorityVisual(selectedPriority);
+    final prio = _priorityVisual(widget.selectedPriority);
+
+    final submitBtn = FilledButton(
+      onPressed: widget.onSubmit,
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.moduleTime.withValues(
+          alpha: palette.isDark ? 0.24 : 0.14,
+        ),
+        foregroundColor: palette.isDark
+            ? AppColors.moduleTimeLight
+            : AppColors.moduleTimeDark,
+        elevation: 0,
+        minimumSize: const Size(0, SetReminderCard._controlHeight),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.compact,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+        textStyle: context.text.captionBold.copyWith(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      child: const AppText(StringConstants.setReminder),
+    );
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
         color: palette.card,
         borderRadius: AppRadius.radiusLg,
@@ -89,7 +155,7 @@ class SetReminderCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // ── Title · Active Date Pill · Full options ──────────────────────
+          // ── Compact Header: Quick reminder · Date Badge · Full options ───
           Row(
             children: [
               Expanded(
@@ -97,23 +163,22 @@ class SetReminderCard extends StatelessWidget {
                   children: [
                     Flexible(
                       child: AppText(
-                        StringConstants.setReminder,
+                        'Quick reminder',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: textTheme.bodyMedium?.copyWith(
-                          fontSize: 14.5,
+                        style: textTheme.labelMedium?.copyWith(
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w700,
-                          letterSpacing: -0.2,
                           color: headingColor,
                         ),
                       ),
                     ),
-                    if (targetDateLabel != null) ...[
+                    if (widget.targetDateLabel != null) ...[
                       const SizedBox(width: 8),
                       Flexible(
                         child: InkWell(
                           borderRadius: AppRadius.radiusFull,
-                          onTap: onClearTargetDate,
+                          onTap: widget.onClearTargetDate,
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 7,
@@ -124,11 +189,6 @@ class SetReminderCard extends StatelessWidget {
                                 alpha: palette.isDark ? 0.22 : 0.12,
                               ),
                               borderRadius: AppRadius.radiusFull,
-                              border: Border.all(
-                                color: AppColors.moduleTime.withValues(
-                                  alpha: 0.4,
-                                ),
-                              ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -141,7 +201,7 @@ class SetReminderCard extends StatelessWidget {
                                 const SizedBox(width: 4),
                                 Flexible(
                                   child: AppText.captionBold(
-                                    targetDateLabel!,
+                                    widget.targetDateLabel!,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     fontSize: 10.5,
@@ -158,10 +218,9 @@ class SetReminderCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 6),
               InkWell(
                 borderRadius: AppRadius.radiusXs,
-                onTap: onOpenFullOptions,
+                onTap: widget.onOpenFullOptions,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(6, 2, 2, 2),
                   child: Row(
@@ -169,14 +228,14 @@ class SetReminderCard extends StatelessWidget {
                     children: [
                       const AppText.captionBold(
                         'Full options',
-                        fontSize: 12.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: AppColors.moduleTime,
                       ),
                       const SizedBox(width: 1),
                       Icon(
                         Icons.chevron_right_rounded,
-                        size: 17,
+                        size: 16,
                         color: AppColors.moduleTime.withValues(alpha: 0.9),
                       ),
                     ],
@@ -185,128 +244,181 @@ class SetReminderCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
 
-          // ── Input ────────────────────────────────────────────────────────
-          Container(
-            height: 40,
-            decoration: BoxDecoration(
-              color: fieldFill,
-              borderRadius: AppRadius.radiusSm,
-              border: Border.all(color: borderColor.withValues(alpha: 0.7)),
-            ),
-            alignment: Alignment.center,
-            child: TextField(
-              controller: controller,
-              textInputAction: TextInputAction.done,
-              style: textTheme.bodySmall?.copyWith(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w500,
-                color: headingColor,
-              ),
-              decoration: InputDecoration(
-                isDense: true,
-                filled: false,
-                hintText: StringConstants.reminderHint,
-                hintStyle: textTheme.bodySmall?.copyWith(
-                  fontSize: 13,
-                  color: captionColor,
-                ),
-                prefixIcon: const Icon(
-                  Icons.alarm_add_rounded,
-                  size: 17,
-                  color: AppColors.moduleTime,
-                ),
-                prefixIconConstraints: const BoxConstraints(
-                  minWidth: 38,
-                  minHeight: 38,
-                ),
-                contentPadding: const EdgeInsets.fromLTRB(0, 9, 12, 9),
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-              ),
-              onSubmitted: (_) => onSubmit(),
-            ),
-          ),
-          const SizedBox(height: 10),
-
-          // ── Time · Category · Priority · Submit (Narrow-Safe) ────────────
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final chipsScroll = SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _OptionChip(
-                      icon: Icons.schedule_rounded,
-                      label: _formatTimeOfDay(selectedTime),
-                      color: AppColors.moduleTime,
-                      isDark: palette.isDark,
-                      onTap: onPickTime,
+          // ── Input Row (inline Set Reminder button when collapsed) ────────
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: fieldFill,
+                    borderRadius: AppRadius.radiusSm,
+                  ),
+                  alignment: Alignment.center,
+                  child: TextField(
+                    focusNode: _focusNode,
+                    controller: widget.controller,
+                    textInputAction: TextInputAction.done,
+                    onTap: () {
+                      if (!_isExpanded) setState(() => _isExpanded = true);
+                    },
+                    style: textTheme.bodySmall?.copyWith(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: headingColor,
                     ),
-                    const SizedBox(width: 8),
-                    _OptionChip(
-                      icon: categoryIcon,
-                      label: selectedCategory,
-                      color: categoryColor,
-                      isDark: palette.isDark,
-                      onTap: onCycleCategory,
-                    ),
-                    if (onCyclePriority != null) ...[
-                      const SizedBox(width: 8),
-                      _OptionChip(
-                        icon: Icons.flag_rounded,
-                        label: prio.label,
-                        color: prio.color,
-                        isDark: palette.isDark,
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          onCyclePriority!();
-                        },
+                    decoration: InputDecoration(
+                      isDense: true,
+                      filled: false,
+                      hintText: StringConstants.reminderHint,
+                      hintStyle: textTheme.bodySmall?.copyWith(
+                        fontSize: 12.5,
+                        color: captionColor,
                       ),
-                    ],
-                  ],
-                ),
-              );
-
-              final submitBtn = FilledButton(
-                onPressed: onSubmit,
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.moduleTime,
-                  foregroundColor: AppColors.textWhite,
-                  elevation: 0,
-                  minimumSize: const Size(0, _controlHeight),
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  visualDensity: VisualDensity.compact,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  textStyle: context.text.captionBold.copyWith(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
+                      prefixIcon: const Icon(
+                        Icons.alarm_add_rounded,
+                        size: 16,
+                        color: AppColors.moduleTime,
+                      ),
+                      prefixIconConstraints: const BoxConstraints(
+                        minWidth: 34,
+                        minHeight: 36,
+                      ),
+                      contentPadding: const EdgeInsets.fromLTRB(0, 8, 10, 8),
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                    ),
+                    onSubmitted: (_) => widget.onSubmit(),
                   ),
                 ),
-                child: const AppText(StringConstants.setReminder),
-              );
+              ),
+              if (!_isExpanded) ...[const SizedBox(width: 8), submitBtn],
+            ],
+          ),
 
-              if (constraints.maxWidth < 300) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [chipsScroll, const SizedBox(height: 8), submitBtn],
-                );
-              }
+          // ── Expandable Options (Time · Category · Priority · Templates) ──
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: !_isExpanded
+                ? const SizedBox.shrink()
+                : Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final optionChips = <Widget>[
+                              _OptionChip(
+                                icon: Icons.schedule_rounded,
+                                label: _formatTimeOfDay(widget.selectedTime),
+                                color: AppColors.moduleTime,
+                                isDark: palette.isDark,
+                                onTap: widget.onPickTime,
+                              ),
+                              _OptionChip(
+                                icon: widget.categoryIcon,
+                                label: widget.selectedCategory,
+                                color: widget.categoryColor,
+                                isDark: palette.isDark,
+                                onTap: widget.onCycleCategory,
+                              ),
+                              if (widget.onCyclePriority != null)
+                                _OptionChip(
+                                  icon: Icons.flag_rounded,
+                                  label: prio.label,
+                                  color: prio.color,
+                                  isDark: palette.isDark,
+                                  onTap: () {
+                                    HapticFeedback.selectionClick();
+                                    widget.onCyclePriority!();
+                                  },
+                                ),
+                            ];
 
-              return Row(
-                children: [
-                  Expanded(child: chipsScroll),
-                  const SizedBox(width: 8),
-                  submitBtn,
-                ],
-              );
-            },
+                            if (constraints.maxWidth < 430) {
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 6,
+                                    children: optionChips,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      if (!widget.initiallyExpanded)
+                                        TextButton(
+                                          onPressed: () {
+                                            _focusNode.unfocus();
+                                            setState(() => _isExpanded = false);
+                                          },
+                                          style: TextButton.styleFrom(
+                                            foregroundColor: palette.caption,
+                                            minimumSize: const Size(0, 28),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                            ),
+                                            tapTargetSize: MaterialTapTargetSize
+                                                .shrinkWrap,
+                                          ),
+                                          child: const AppText('Collapse'),
+                                        )
+                                      else
+                                        const SizedBox.shrink(),
+                                      submitBtn,
+                                    ],
+                                  ),
+                                ],
+                              );
+                            }
+
+                            return Row(
+                              children: [
+                                Expanded(
+                                  child: HorizontalFadeStrip(
+                                    fadeStart: 0.88,
+                                    fadeColor: palette.card,
+                                    child: SingleChildScrollView(
+                                      scrollDirection: Axis.horizontal,
+                                      padding: const EdgeInsets.only(right: 14),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          for (
+                                            var i = 0;
+                                            i < optionChips.length;
+                                            i++
+                                          ) ...[
+                                            if (i > 0) const SizedBox(width: 6),
+                                            optionChips[i],
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                submitBtn,
+                              ],
+                            );
+                          },
+                        ),
+                        if (widget.expandedFooter != null) ...[
+                          const SizedBox(height: 8),
+                          widget.expandedFooter!,
+                        ],
+                      ],
+                    ),
+                  ),
           ),
         ],
       ),

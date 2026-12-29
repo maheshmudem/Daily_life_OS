@@ -3,6 +3,7 @@ import 'package:daily_life_os/core/widgets/app_text.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -18,9 +19,11 @@ import '../../../../core/notifications/notification_service.dart';
 import '../../../../core/sync/workspace_sync_bus.dart';
 import '../../../../core/services/tts/tts_service.dart';
 import '../../../../core/widgets/app_empty_state.dart';
+import '../../../../core/widgets/app_segmented_control.dart';
 import '../../../../core/widgets/app_shimmer_loader.dart';
 import '../../../../core/widgets/confirmation_dialog.dart';
 import '../../../../core/widgets/feature_scaffold.dart';
+import '../../../../core/widgets/horizontal_fade_strip.dart';
 import '../../../../core/widgets/staggered_fade_slide.dart';
 import '../../../../di/injection_container.dart';
 import '../../domain/entities/countdown_item_entity.dart';
@@ -252,9 +255,6 @@ class _PlannerViewState extends State<_PlannerView>
     _secondsRemaining = _workMinutes * 60;
     _sessionInitialTotalSeconds = _secondsRemaining;
     _tabController = TabController(length: 3, vsync: this);
-    _tabController.addListener(() {
-      if (mounted) setState(() {});
-    });
     _loadCountdowns();
     _loadPomodoroState();
   }
@@ -695,7 +695,12 @@ class _PlannerViewState extends State<_PlannerView>
         },
       ),
       actionsEndPadding: AppSpacing.pageGutter,
-      actions: [_buildAppBarAction(context, isDark)],
+      actions: [
+        ListenableBuilder(
+          listenable: _tabController,
+          builder: (ctx, _) => _buildAppBarAction(ctx, isDark),
+        ),
+      ],
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(48),
         child: Center(
@@ -771,9 +776,9 @@ class _PlannerViewState extends State<_PlannerView>
       builder: (context) => TabBarView(
         controller: _tabController,
         children: [
-          _buildRemindersTab(context, isDark),
-          _buildFocusTimerTab(context, isDark),
-          _buildCountdownsTab(context, isDark),
+          RepaintBoundary(child: _buildRemindersTab(context, isDark)),
+          RepaintBoundary(child: _buildFocusTimerTab(context, isDark)),
+          RepaintBoundary(child: _buildCountdownsTab(context, isDark)),
         ],
       ),
     );
@@ -791,7 +796,7 @@ class _PlannerViewState extends State<_PlannerView>
       onTap = () => _openCustomDurationSheet(context, isDark);
     } else if (tabIndex == 2) {
       icon = Icons.add_rounded;
-      label = 'New Event';
+      label = 'Add Event';
       onTap = () => _openCountdownSheet(context, isDark);
     } else {
       icon = Icons.add_rounded;
@@ -975,6 +980,20 @@ class _PlannerViewState extends State<_PlannerView>
           onFocusNext: _startFocusOnTask,
         );
 
+        final templatesStrip = SizedBox(
+          height: 30,
+          child: HorizontalFadeStrip(
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(right: 16),
+              itemCount: _quickTemplates.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 6),
+              itemBuilder: (context, index) =>
+                  _buildTemplateChip(_quickTemplates[index], isDark),
+            ),
+          ),
+        );
+
         final quickAddCard = SetReminderCard(
           controller: _quickReminderController,
           selectedTime: _selectedTime,
@@ -984,6 +1003,8 @@ class _PlannerViewState extends State<_PlannerView>
           selectedPriority: _quickPriority,
           targetDateLabel: targetDateLabel,
           isDark: isDark,
+          initiallyExpanded: false,
+          expandedFooter: templatesStrip,
           onPickTime: () => _pickQuickTime(context),
           onCycleCategory: _cycleCategory,
           onCyclePriority: _cycleQuickPriority,
@@ -1265,7 +1286,7 @@ class _PlannerViewState extends State<_PlannerView>
 
               if (isWideDesktop) {
                 return ListView(
-                  padding: const EdgeInsets.only(top: 6, bottom: 88),
+                  padding: const EdgeInsets.only(top: 6, bottom: 112),
                   children: [
                     Center(
                       child: ConstrainedBox(
@@ -1337,7 +1358,8 @@ class _PlannerViewState extends State<_PlannerView>
               }
 
               return ListView(
-                padding: const EdgeInsets.only(top: 6, bottom: 88),
+                scrollCacheExtent: const ScrollCacheExtent.pixels(600),
+                padding: const EdgeInsets.only(top: 6, bottom: 112),
                 children: [
                   Center(
                     child: ConstrainedBox(
@@ -1351,32 +1373,9 @@ class _PlannerViewState extends State<_PlannerView>
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 heroCard,
-                                const SizedBox(height: AppSpacing.sm),
+                                const SizedBox(height: AppSpacing.xs),
                                 quickAddCard,
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          SizedBox(
-                            height: 32,
-                            child: ListView.separated(
-                              scrollDirection: Axis.horizontal,
-                              padding: gutter,
-                              itemCount: _quickTemplates.length,
-                              separatorBuilder: (_, _) =>
-                                  const SizedBox(width: AppSpacing.xs),
-                              itemBuilder: (context, index) {
-                                final tmpl = _quickTemplates[index];
-                                return _buildTemplateChip(tmpl, isDark);
-                              },
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          Padding(
-                            padding: gutter,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
+                                const SizedBox(height: AppSpacing.xs),
                                 _buildWorkspaceToolbar(
                                   totalCount: totalCount,
                                   pendingCount: pendingCount,
@@ -1451,101 +1450,33 @@ class _PlannerViewState extends State<_PlannerView>
     );
   }
 
-  /// 3-mode workspace lens switcher (`Agenda` · `Day Flow` · `Priority Matrix`)
-  /// styled with the Daily Life OS `surfaceMuted` + `card` segmented token system.
+  /// 3-mode workspace lens switcher (`Agenda` | `Day Flow` | `Matrix`)
   Widget _buildWorkspaceViewSwitcher(bool isDark) {
-    final palette = context.palette;
-
-    Widget buildModePill({
-      required Key key,
-      required PlannerViewMode mode,
-      required IconData icon,
-      required String label,
-    }) {
-      final isSelected = _viewMode == mode;
-      return Expanded(
-        child: GestureDetector(
-          key: key,
-          behavior: HitTestBehavior.opaque,
-          onTap: () {
-            HapticFeedback.selectionClick();
-            setState(() => _viewMode = mode);
-          },
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            decoration: BoxDecoration(
-              color: isSelected ? palette.card : AppColors.transparent,
-              borderRadius: BorderRadius.circular(7),
-              boxShadow: isSelected && !palette.isDark
-                  ? [
-                      BoxShadow(
-                        color: AppColors.black.withValues(alpha: 0.05),
-                        blurRadius: 4,
-                        offset: const Offset(0, 1),
-                      ),
-                    ]
-                  : null,
-            ),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    icon,
-                    size: 13.5,
-                    color: isSelected ? AppColors.moduleTime : palette.caption,
-                  ),
-                  const SizedBox(width: 4.5),
-                  AppText(
-                    label,
-                    style: context.text.labelMedium?.copyWith(
-                      fontSize: 12,
-                      fontWeight: isSelected
-                          ? FontWeight.w700
-                          : FontWeight.w500,
-                      color: isSelected ? palette.heading : palette.caption,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Container(
+    return AppSegmentedControl<PlannerViewMode>(
+      selected: _viewMode,
+      accentColor: AppColors.moduleTime,
       height: 36,
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: palette.surfaceMuted,
-        borderRadius: AppRadius.radiusSm,
-      ),
-      child: Row(
-        children: [
-          buildModePill(
-            key: const ValueKey('planner_view_agenda'),
-            mode: PlannerViewMode.agenda,
-            icon: Icons.view_agenda_outlined,
-            label: 'Agenda',
-          ),
-          buildModePill(
-            key: const ValueKey('planner_view_timeline'),
-            mode: PlannerViewMode.timeline,
-            icon: Icons.timeline_rounded,
-            label: 'Day Flow',
-          ),
-          buildModePill(
-            key: const ValueKey('planner_view_matrix'),
-            mode: PlannerViewMode.matrix,
-            icon: Icons.grid_view_rounded,
-            label: 'Priority Matrix',
-          ),
-        ],
-      ),
+      onChanged: (mode) => setState(() => _viewMode = mode),
+      options: const [
+        AppSegmentOption(
+          segmentKey: ValueKey('planner_view_agenda'),
+          value: PlannerViewMode.agenda,
+          icon: Icons.view_agenda_outlined,
+          label: 'Agenda',
+        ),
+        AppSegmentOption(
+          segmentKey: ValueKey('planner_view_timeline'),
+          value: PlannerViewMode.timeline,
+          icon: Icons.timeline_rounded,
+          label: 'Day Flow',
+        ),
+        AppSegmentOption(
+          segmentKey: ValueKey('planner_view_matrix'),
+          value: PlannerViewMode.matrix,
+          icon: Icons.grid_view_rounded,
+          label: 'Matrix',
+        ),
+      ],
     );
   }
 
@@ -1592,14 +1523,12 @@ class _PlannerViewState extends State<_PlannerView>
       height: 40,
       decoration: BoxDecoration(
         color: isActive
-            ? AppColors.moduleTime.withValues(alpha: 0.12)
-            : palette.card,
+            ? AppColors.moduleTime.withValues(alpha: 0.14)
+            : palette.surfaceMuted,
         borderRadius: AppRadius.radiusSm,
-        border: Border.all(
-          color: isActive
-              ? AppColors.moduleTime.withValues(alpha: 0.5)
-              : palette.divider,
-        ),
+        border: isActive
+            ? Border.all(color: AppColors.moduleTime.withValues(alpha: 0.45))
+            : null,
       ),
       child: Stack(
         alignment: Alignment.center,
@@ -1641,9 +1570,8 @@ class _PlannerViewState extends State<_PlannerView>
             height: 40,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: palette.card,
+                color: palette.surfaceMuted,
                 borderRadius: AppRadius.radiusSm,
-                border: Border.all(color: palette.divider),
               ),
               child: TextField(
                 controller: _searchController,
@@ -1715,7 +1643,7 @@ class _PlannerViewState extends State<_PlannerView>
           },
           items: [
             const AppDropdownHeader(
-              title: 'FILTER BY CATEGORY',
+              title: 'Filter by category',
               subtitle: 'Select category focus',
             ),
             AppDropdownItem(
@@ -1747,7 +1675,7 @@ class _PlannerViewState extends State<_PlannerView>
             ),
             const AppDropdownDivider(),
             const AppDropdownHeader(
-              title: 'FILTER BY TYPE',
+              title: 'Filter by type',
               subtitle: 'Filter habits vs one-offs',
             ),
             AppDropdownItem(
@@ -1824,7 +1752,7 @@ class _PlannerViewState extends State<_PlannerView>
           onSelected: (option) => setState(() => _sortOption = option),
           items: [
             const AppDropdownHeader(
-              title: 'SORT REMINDERS',
+              title: 'Sort reminders',
               subtitle: 'Select order preference',
             ),
             AppDropdownItem(
@@ -1894,10 +1822,8 @@ class _PlannerViewState extends State<_PlannerView>
     final palette = context.palette;
     return Container(
       height: 36,
-      padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: palette.surfaceMuted,
-        borderRadius: AppRadius.radiusSm,
+        border: Border(bottom: BorderSide(color: palette.divider)),
       ),
       child: Row(
         children: [
@@ -1953,21 +1879,17 @@ class _PlannerViewState extends State<_PlannerView>
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => setState(() => _selectedStatusFilter = title),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
+        child: Container(
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: isSelected ? palette.card : AppColors.transparent,
-            borderRadius: BorderRadius.circular(7),
-            boxShadow: isSelected && !palette.isDark
-                ? [
-                    BoxShadow(
-                      color: AppColors.black.withValues(alpha: 0.05),
-                      blurRadius: 4,
-                      offset: const Offset(0, 1),
-                    ),
-                  ]
-                : null,
+            border: Border(
+              bottom: BorderSide(
+                color: isSelected
+                    ? AppColors.moduleTime
+                    : AppColors.transparent,
+                width: 2,
+              ),
+            ),
           ),
           child: FittedBox(
             fit: BoxFit.scaleDown,
@@ -1988,7 +1910,7 @@ class _PlannerViewState extends State<_PlannerView>
                 ],
               ),
               style: context.text.labelMedium?.copyWith(
-                fontSize: 12,
+                fontSize: 12.5,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 color: textColor,
               ),
@@ -2921,7 +2843,8 @@ class _PlannerViewState extends State<_PlannerView>
 
             if (isWideDesktop) {
               return ListView(
-                padding: const EdgeInsets.only(top: 6, bottom: 88),
+                scrollCacheExtent: const ScrollCacheExtent.pixels(600),
+                padding: const EdgeInsets.only(top: 6, bottom: 112),
                 children: [
                   Center(
                     child: ConstrainedBox(
@@ -2990,7 +2913,8 @@ class _PlannerViewState extends State<_PlannerView>
             }
 
             return ListView(
-              padding: const EdgeInsets.only(top: 6, bottom: 88),
+              scrollCacheExtent: const ScrollCacheExtent.pixels(600),
+              padding: const EdgeInsets.only(top: 6, bottom: 112),
               children: [
                 Center(
                   child: ConstrainedBox(
@@ -3230,21 +3154,26 @@ class _PlannerViewState extends State<_PlannerView>
     );
   }
 
-  /// Horizontal chip row that scrolls edge-to-edge (or flush inside a column).
+  /// Horizontal chip row that scrolls edge-to-edge with a subtle right fade.
   Widget _buildChipStrip({
     required List<Widget> children,
-    EdgeInsetsGeometry padding = const EdgeInsets.symmetric(
-      horizontal: AppSpacing.pageGutter,
+    EdgeInsetsGeometry padding = const EdgeInsets.fromLTRB(
+      AppSpacing.pageGutter,
+      0,
+      AppSpacing.xl,
+      0,
     ),
   }) {
     return SizedBox(
       height: 32,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: padding,
-        itemCount: children.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (_, i) => children[i],
+      child: HorizontalFadeStrip(
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: padding,
+          itemCount: children.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 8),
+          itemBuilder: (_, i) => children[i],
+        ),
       ),
     );
   }
@@ -3260,13 +3189,13 @@ class _PlannerViewState extends State<_PlannerView>
     final fg = isSelected ? AppColors.moduleTime : palette.heading;
     return Material(
       color: isSelected
-          ? AppColors.moduleTime.withValues(alpha: 0.12)
-          : palette.card,
+          ? AppColors.moduleTime.withValues(alpha: 0.14)
+          : palette.surfaceMuted,
       shape: StadiumBorder(
         side: BorderSide(
           color: isSelected
-              ? AppColors.moduleTime.withValues(alpha: 0.5)
-              : palette.divider,
+              ? AppColors.moduleTime.withValues(alpha: 0.45)
+              : AppColors.transparent,
         ),
       ),
       child: InkWell(
@@ -3474,7 +3403,8 @@ class _PlannerViewState extends State<_PlannerView>
         final isTwoColumn = constraints.maxWidth >= 880;
 
         return ListView(
-          padding: const EdgeInsets.only(top: 6, bottom: 88),
+          scrollCacheExtent: const ScrollCacheExtent.pixels(600),
+          padding: const EdgeInsets.only(top: 6, bottom: 112),
           children: [
             Center(
               child: ConstrainedBox(
@@ -3484,63 +3414,30 @@ class _PlannerViewState extends State<_PlannerView>
                   children: [
                     Padding(
                       padding: gutter,
-                      child: Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                AppText(
-                                  'Important Countdowns',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.text.titleMedium?.copyWith(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: -0.3,
-                                    color: palette.heading,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                AppText(
-                                  '${_countdowns.length} upcoming events & milestones',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.text.bodySmall?.copyWith(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w500,
-                                    color: palette.caption,
-                                  ),
-                                ),
-                              ],
+                          AppText(
+                            'Important Countdowns',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.text.titleMedium?.copyWith(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.3,
+                              color: palette.heading,
                             ),
                           ),
-                          const SizedBox(width: 12),
-                          FilledButton.icon(
-                            onPressed: () =>
-                                _openCountdownSheet(context, isDark),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.moduleTime.withValues(
-                                alpha: palette.isDark ? 0.22 : 0.14,
-                              ),
-                              foregroundColor: palette.isDark
-                                  ? AppColors.moduleTimeLight
-                                  : AppColors.moduleTime,
-                              elevation: 0,
-                              minimumSize: const Size(0, 32),
-                              padding: const EdgeInsets.fromLTRB(10, 0, 12, 0),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              visualDensity: VisualDensity.compact,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(9),
-                              ),
-                              textStyle: context.text.labelMedium?.copyWith(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                              ),
+                          const SizedBox(height: 2),
+                          AppText(
+                            '${_countdowns.length} upcoming events & milestones',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.text.bodySmall?.copyWith(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                              color: palette.caption,
                             ),
-                            icon: const Icon(Icons.add_rounded, size: 16),
-                            label: const AppText('Add Event'),
                           ),
                         ],
                       ),
@@ -3565,49 +3462,61 @@ class _PlannerViewState extends State<_PlannerView>
                       const SizedBox(height: 12),
                     ],
 
-                    // Category filter strip
+                    // Category filter strip with right-edge fade
                     SizedBox(
                       height: 32,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        padding: gutter,
-                        itemCount: _countdownCategories.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 8),
-                        itemBuilder: (context, index) {
-                          final cat = _countdownCategories[index];
-                          final isSelected = _selectedCountdownCategory == cat;
-                          return FilterChip(
-                            label: AppText(cat),
-                            selected: isSelected,
-                            showCheckmark: false,
-                            visualDensity: VisualDensity.compact,
-                            onSelected: (_) => setState(
-                              () => _selectedCountdownCategory = cat,
-                            ),
-                            materialTapTargetSize:
-                                MaterialTapTargetSize.shrinkWrap,
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            shape: const StadiumBorder(),
-                            backgroundColor: palette.card,
-                            selectedColor: AppColors.moduleTime.withValues(
-                              alpha: 0.12,
-                            ),
-                            side: BorderSide(
-                              color: isSelected
-                                  ? AppColors.moduleTime.withValues(alpha: 0.5)
-                                  : palette.divider,
-                            ),
-                            labelStyle: context.text.labelMedium?.copyWith(
-                              fontSize: 12,
-                              fontWeight: isSelected
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
-                              color: isSelected
-                                  ? AppColors.moduleTime
-                                  : palette.heading,
-                            ),
-                          );
-                        },
+                      child: HorizontalFadeStrip(
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.pageGutter,
+                            0,
+                            AppSpacing.xl,
+                            0,
+                          ),
+                          itemCount: _countdownCategories.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 8),
+                          itemBuilder: (context, index) {
+                            final cat = _countdownCategories[index];
+                            final isSelected =
+                                _selectedCountdownCategory == cat;
+                            return FilterChip(
+                              label: AppText(cat),
+                              selected: isSelected,
+                              showCheckmark: false,
+                              visualDensity: VisualDensity.compact,
+                              onSelected: (_) => setState(
+                                () => _selectedCountdownCategory = cat,
+                              ),
+                              materialTapTargetSize:
+                                  MaterialTapTargetSize.shrinkWrap,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
+                              shape: const StadiumBorder(),
+                              backgroundColor: palette.surfaceMuted,
+                              selectedColor: AppColors.moduleTime.withValues(
+                                alpha: 0.14,
+                              ),
+                              side: BorderSide(
+                                color: isSelected
+                                    ? AppColors.moduleTime.withValues(
+                                        alpha: 0.45,
+                                      )
+                                    : AppColors.transparent,
+                              ),
+                              labelStyle: context.text.labelMedium?.copyWith(
+                                fontSize: 12,
+                                fontWeight: isSelected
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                                color: isSelected
+                                    ? AppColors.moduleTime
+                                    : palette.heading,
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ),
                     const SizedBox(height: 12),

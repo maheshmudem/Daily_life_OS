@@ -88,27 +88,25 @@ class AppColors {
   static const Color accentDark = Color(0xFF059669);
 
   // ==========================================
-  // SURFACES & BACKGROUNDS (LIGHT THEME)
+  // SURFACES & BACKGROUNDS (LIGHT THEME — Warm Pearl Editorial)
   // ==========================================
-  static const Color scaffoldBackground = Color(0xFFF8FAFC); // Slate-50
+  static const Color scaffoldBackground = Color(0xFFF5F6FA); // Warm Pearl
   static const Color cardBackground = Color(0xFFFFFFFF);
   static const Color surfaceColor = Color(0xFFFFFFFF);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color surfaceSecondary = Color(0xFFF1F5F9); // Slate-100
-  static const Color surfaceElevated = Color(0xFFF1F5F9); // Slate-100
-  static const Color surfaceMuted = Color(0xFFE2E8F0); // Slate-200
+  static const Color surfaceSecondary = Color(0xFFEEF1F6); // Soft Alabaster
+  static const Color surfaceElevated = Color(0xFFEEF1F6);
+  static const Color surfaceMuted = Color(0xFFE2E7F0);
 
   // ==========================================
-  // SURFACES & BACKGROUNDS (DARK THEME)
+  // SURFACES & BACKGROUNDS (DARK THEME — Linear/Copilot Obsidian Ladder)
   // ==========================================
-  static const Color darkScaffoldBackground = Color(
-    0xFF0B0F19,
-  ); // Ultra-deep Slate
-  static const Color darkCardBackground = Color(0xFF151D2C); // Elevation 1
-  static const Color darkSurfaceColor = Color(0xFF151D2C);
-  static const Color darkSurface = Color(0xFF151D2C);
-  static const Color darkSurfaceSecondary = Color(0xFF1E293B); // Elevation 2
-  static const Color darkSurfaceMuted = Color(0xFF334155); // Slate-700
+  static const Color darkScaffoldBackground = Color(0xFF0B0E14);
+  static const Color darkCardBackground = Color(0xFF141923);
+  static const Color darkSurfaceColor = Color(0xFF141923);
+  static const Color darkSurface = Color(0xFF141923);
+  static const Color darkSurfaceSecondary = Color(0xFF1C2331);
+  static const Color darkSurfaceMuted = Color(0xFF252E3F);
 
   // ==========================================
   // TYPOGRAPHY & TEXT COLORS
@@ -141,8 +139,8 @@ class AppColors {
   // ==========================================
   static const Color divider = Color(0xFFE2E8F0);
   static const Color border = Color(0xFFCBD5E1);
-  static const Color darkDivider = Color(0xFF1E293B);
-  static const Color darkBorder = Color(0xFF334155);
+  static const Color darkDivider = Color(0xFF242D3D);
+  static const Color darkBorder = Color(0xFF313C52);
   static const Color iconColor = Color(0xFF475569);
   static const Color darkIconColor = Color(0xFF94A3B8);
   static const Color shadowColor = Color(0x140F172A);
@@ -152,12 +150,30 @@ class AppColors {
   static const Color floatingBarSurface = Color(0xF20F172A);
   static const Color floatingBarGlassBorder = Color(0x33FFFFFF);
 
-  // Hero Card Gradient Stops
+  // Hero Card Gradient Stops (Brushed Obsidian Metal & Luxury Accents)
   static const Color primaryDeep = Color(0xFF4F46E5);
   static const Color moduleMoneyDeep = Color(0xFF047857);
   static const Color moduleMoneyDarkest = Color(0xFF065F46);
   static const Color moduleTimeDarkest = Color(0xFFB45309);
   static const Color moduleVaultDarkest = Color(0xFF5B21B6);
+
+  // Signature Midnight Metallic Obsidian Surfaces (Revolut Metal / Apple Card)
+  static const Color obsidianIndigoStart = Color(0xFF141736);
+  static const Color obsidianIndigoMid = Color(0xFF23256B);
+  static const Color obsidianIndigoEnd = Color(0xFF0E1026);
+  static const Color obsidianEmeraldStart = Color(0xFF0B191B);
+  static const Color obsidianEmeraldMid = Color(0xFF0F2D2A);
+  static const Color obsidianEmeraldEnd = Color(0xFF071113);
+  static const Color obsidianAmberStart = Color(0xFF1E170F);
+  static const Color obsidianAmberMid = Color(0xFF2D2113);
+  static const Color obsidianAmberEnd = Color(0xFF130F0A);
+  static const Color obsidianVaultStart = Color(0xFF17112B);
+  static const Color obsidianVaultMid = Color(0xFF281B4D);
+  static const Color obsidianVaultEnd = Color(0xFF0F0B1D);
+  static const Color goldMetallic = Color(0xFFEAB308);
+  static const Color emeraldGlow = Color(0xFF2DD4BF);
+  static const Color glassFrostLight = Color(0xF5FFFFFF);
+  static const Color glassFrostDark = Color(0xF2141923);
 
   // Routines Time of Day
   static const Color routineMorning = Color(0xFFF59E0B);

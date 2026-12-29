@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:daily_life_os/core/widgets/app_text.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../config/theme/app_colors.dart';
@@ -14,6 +15,7 @@ import '../../../../core/utils/date_utils.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/app_empty_state.dart';
 import '../../../../core/widgets/confirmation_dialog.dart';
+import '../../../../core/widgets/horizontal_fade_strip.dart';
 import '../../../../core/widgets/search_bar_widget.dart';
 import '../../domain/entities/money_category.dart';
 import '../../domain/entities/transaction_entity.dart';
@@ -108,13 +110,15 @@ class _MoneyActivityPageState extends State<MoneyActivityPage> {
         accentColor: AppColors.moduleMoney,
         actionsEndPadding: AppSpacing.pageGutter,
         actions: [
-          if (moneyState is MoneyLoaded)
+          if (moneyState is MoneyLoaded) ...[
             FeatureIconButton(
               tooltip: StringConstants.exportCsvTooltip,
               icon: Icons.download_rounded,
               onPressed: () =>
                   unawaited(_exportCsv(context, _applyFilters(moneyState))),
             ),
+            const SizedBox(width: 8),
+          ],
           FeatureIconButton(
             tooltip: StringConstants.addExpense,
             icon: Icons.add_rounded,
@@ -164,88 +168,96 @@ class _MoneyActivityPageState extends State<MoneyActivityPage> {
                 ),
               ),
 
-              // Unified horizontal filter bar: Time window + Type + Category
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.pageGutter,
-                ),
-                child: Row(
-                  children: [
-                    FilterChip(
-                      label: const AppText('All time'),
-                      selected: _allMonths,
-                      showCheckmark: false,
-                      visualDensity: VisualDensity.compact,
-                      selectedColor: AppColors.primary.withValues(alpha: 0.16),
-                      onSelected: (v) => setState(() => _allMonths = v),
-                    ),
-                    if (!_allMonths) ...[
-                      const SizedBox(width: 6),
-                      MonthSelectorChip(
-                        selectedMonth: state.selectedMonth,
-                        onChanged: (m) =>
-                            context.read<MoneyBloc>().add(ChangeMonth(m)),
-                      ),
-                    ],
-                    AppSpacing.gapW8,
-                    Container(width: 1, height: 18, color: p.divider),
-                    AppSpacing.gapW8,
-                    _buildTypeChip(StringConstants.allTypes, 'all', p, text),
-                    const SizedBox(width: 6),
-                    _buildTypeChip(
-                      StringConstants.expenses,
-                      'expense',
-                      p,
-                      text,
-                    ),
-                    const SizedBox(width: 6),
-                    _buildTypeChip(StringConstants.income, 'income', p, text),
-                    const SizedBox(width: 6),
-                    _buildTypeChip(
-                      StringConstants.transfer,
-                      'transfer',
-                      p,
-                      text,
-                    ),
-                    AppSpacing.gapW8,
-                    Container(width: 1, height: 18, color: p.divider),
-                    AppSpacing.gapW8,
-                    ...MoneyCategory.all.map((cat) {
-                      final selected = _categoryFilter == cat.key;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: ChoiceChip(
-                          visualDensity: VisualDensity.compact,
-                          avatar: Icon(
-                            cat.icon,
-                            size: 13,
-                            color: selected ? AppColors.textWhite : cat.color,
-                          ),
-                          label: AppText(cat.shortLabel),
-                          selected: selected,
-                          showCheckmark: false,
-                          selectedColor: cat.color,
-                          labelStyle: text.labelSmall?.copyWith(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: selected ? AppColors.textWhite : p.heading,
-                          ),
-                          onSelected: (_) => setState(
-                            () => _categoryFilter = selected ? 'all' : cat.key,
-                          ),
+              // Unified horizontal filter bar with right-edge fade
+              HorizontalFadeStrip(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.pageGutter,
+                    0,
+                    AppSpacing.xl,
+                    0,
+                  ),
+                  child: Row(
+                    children: [
+                      FilterChip(
+                        label: const AppText('All time'),
+                        selected: _allMonths,
+                        showCheckmark: false,
+                        visualDensity: VisualDensity.compact,
+                        selectedColor: AppColors.primary.withValues(
+                          alpha: 0.16,
                         ),
-                      );
-                    }),
-                  ],
+                        onSelected: (v) => setState(() => _allMonths = v),
+                      ),
+                      if (!_allMonths) ...[
+                        const SizedBox(width: 6),
+                        MonthSelectorChip(
+                          selectedMonth: state.selectedMonth,
+                          onChanged: (m) =>
+                              context.read<MoneyBloc>().add(ChangeMonth(m)),
+                        ),
+                      ],
+                      AppSpacing.gapW8,
+                      Container(width: 1, height: 18, color: p.divider),
+                      AppSpacing.gapW8,
+                      _buildTypeChip(StringConstants.allTypes, 'all', p, text),
+                      const SizedBox(width: 6),
+                      _buildTypeChip(
+                        StringConstants.expenses,
+                        'expense',
+                        p,
+                        text,
+                      ),
+                      const SizedBox(width: 6),
+                      _buildTypeChip(StringConstants.income, 'income', p, text),
+                      const SizedBox(width: 6),
+                      _buildTypeChip(
+                        StringConstants.transfer,
+                        'transfer',
+                        p,
+                        text,
+                      ),
+                      AppSpacing.gapW8,
+                      Container(width: 1, height: 18, color: p.divider),
+                      AppSpacing.gapW8,
+                      ...MoneyCategory.all.map((cat) {
+                        final selected = _categoryFilter == cat.key;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: ChoiceChip(
+                            visualDensity: VisualDensity.compact,
+                            avatar: Icon(
+                              cat.icon,
+                              size: 13,
+                              color: selected ? AppColors.textWhite : cat.color,
+                            ),
+                            label: AppText(cat.shortLabel),
+                            selected: selected,
+                            showCheckmark: false,
+                            selectedColor: cat.color,
+                            labelStyle: text.labelSmall?.copyWith(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: selected ? AppColors.textWhite : p.heading,
+                            ),
+                            onSelected: (_) => setState(
+                              () =>
+                                  _categoryFilter = selected ? 'all' : cat.key,
+                            ),
+                          ),
+                        );
+                      }),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 6),
 
-              // Cashflow Summary Card with Visual Income-vs-Expense Bar
+              // Cashflow Summary Card aligned to pageGutter with whisper divider
               Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.xl,
+                  horizontal: AppSpacing.pageGutter,
                   vertical: AppSpacing.xs,
                 ),
                 child: Container(
@@ -253,7 +265,7 @@ class _MoneyActivityPageState extends State<MoneyActivityPage> {
                   decoration: BoxDecoration(
                     color: p.card,
                     borderRadius: AppRadius.borderLg,
-                    border: Border.all(color: p.border),
+                    border: Border.all(color: p.divider),
                   ),
                   child: Column(
                     children: [
@@ -266,7 +278,7 @@ class _MoneyActivityPageState extends State<MoneyActivityPage> {
                               color: AppColors.success,
                             ),
                           ),
-                          Container(width: 1, height: 26, color: p.border),
+                          Container(width: 1, height: 26, color: p.divider),
                           Expanded(
                             child: _SummaryPair(
                               label: StringConstants.expenses,
@@ -274,7 +286,7 @@ class _MoneyActivityPageState extends State<MoneyActivityPage> {
                               color: AppColors.error,
                             ),
                           ),
-                          Container(width: 1, height: 26, color: p.border),
+                          Container(width: 1, height: 26, color: p.divider),
                           Expanded(
                             child: _SummaryPair(
                               label: StringConstants.netCashflow,
@@ -338,11 +350,12 @@ class _MoneyActivityPageState extends State<MoneyActivityPage> {
                         onAction: () => AddTransactionSheet.show(context),
                       )
                     : ListView.builder(
+                        scrollCacheExtent: const ScrollCacheExtent.pixels(600),
                         padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.xl,
+                          AppSpacing.pageGutter,
                           6,
-                          AppSpacing.xl,
-                          AppSpacing.xxl,
+                          AppSpacing.pageGutter,
+                          112,
                         ),
                         itemCount: days.length,
                         itemBuilder: (context, dayIdx) {

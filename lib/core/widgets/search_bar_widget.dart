@@ -53,39 +53,56 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
     final p = context.palette;
     final text = context.text;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: p.isDark ? p.surfaceMuted : p.card,
-        borderRadius: AppRadius.radiusMd,
-        border: Border.all(color: p.border),
-      ),
-      child: TextField(
-        controller: _controller,
-        onChanged: _onSearchChanged,
-        style: text.bodyMedium?.copyWith(color: p.heading),
-        decoration: InputDecoration(
-          hintText: widget.hintText,
-          hintStyle: text.bodyMedium?.copyWith(color: p.caption),
-          prefixIcon: Icon(Icons.search, color: p.icon, size: 20),
-          suffixIcon: ValueListenableBuilder<TextEditingValue>(
-            valueListenable: _controller,
-            builder: (context, value, child) {
-              if (value.text.isEmpty) return const SizedBox.shrink();
-              return IconButton(
-                icon: Icon(Icons.close, size: 18, color: p.icon),
-                onPressed: () {
-                  _controller.clear();
-                  widget.onChanged('');
-                  widget.onClear?.call();
-                },
-              );
-            },
-          ),
-          filled: false,
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.md,
+    return SizedBox(
+      height: 40,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: p.surfaceMuted,
+          borderRadius: AppRadius.radiusSm,
+        ),
+        child: TextField(
+          controller: _controller,
+          onChanged: _onSearchChanged,
+          style: text.bodyMedium?.copyWith(fontSize: 13.5, color: p.heading),
+          decoration: InputDecoration(
+            isDense: true,
+            hintText: widget.hintText,
+            hintStyle: text.bodyMedium?.copyWith(
+              fontSize: 13,
+              color: p.caption,
+            ),
+            prefixIcon: Icon(Icons.search_rounded, color: p.icon, size: 18),
+            prefixIconConstraints: const BoxConstraints(
+              minWidth: 38,
+              minHeight: 38,
+            ),
+            suffixIcon: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _controller,
+              builder: (context, value, child) {
+                if (value.text.isEmpty) return const SizedBox.shrink();
+                return IconButton(
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 34,
+                    minHeight: 34,
+                  ),
+                  icon: Icon(Icons.close_rounded, size: 16, color: p.caption),
+                  onPressed: () {
+                    _controller.clear();
+                    widget.onChanged('');
+                    widget.onClear?.call();
+                  },
+                );
+              },
+            ),
+            filled: false,
+            border: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.xs,
+              vertical: 10,
+            ),
           ),
         ),
       ),

@@ -143,7 +143,7 @@ void main() {
 
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        expect(find.text('STRICT'), findsOneWidget);
+        expect(find.text('Strict'), findsOneWidget);
         expect(find.text('Round 4/8'), findsOneWidget);
       },
     );
@@ -211,7 +211,7 @@ void main() {
 
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        expect(find.text('SAFE-TO-SPEND TODAY'), findsOneWidget);
+        expect(find.text('Safe to spend today'), findsOneWidget);
       },
     );
   });

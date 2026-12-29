@@ -63,7 +63,7 @@ void main() {
         find.byKey(const ValueKey('money_bottom_nav_bar')),
         findsOneWidget,
       );
-      expect(find.text('SAFE-TO-SPEND TODAY'), findsOneWidget);
+      expect(find.text('Safe to spend today'), findsOneWidget);
       expect(find.text('Total Balance'), findsOneWidget);
       expect(find.text('Subscriptions'), findsOneWidget);
 

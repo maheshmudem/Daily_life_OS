@@ -59,13 +59,15 @@ class ErrorInterceptor extends Interceptor {
           );
 
         case 401:
-          if (errorCode == 'INVALID_CREDENTIALS') {
+          if (errorCode == 'INVALID_CREDENTIALS' ||
+              errorCode == 'WRONG_PASSWORD' ||
+              errorCode == 'INVALID_RECOVERY_CODE') {
             return handler.reject(
               DioException(
                 requestOptions: err.requestOptions,
-                error: const ServerException(
-                  message: 'Invalid email or password.',
-                  code: 'INVALID_CREDENTIALS',
+                error: ServerException(
+                  message: errorMessage,
+                  code: errorCode,
                   statusCode: 401,
                 ),
                 response: err.response,
@@ -73,15 +75,17 @@ class ErrorInterceptor extends Interceptor {
               ),
             );
           }
-          // UNAUTHORIZED - clear token and redirect
+          // UNAUTHORIZED / SESSION_REVOKED - clear legacy token and notify
           await _secureStorage.delete(key: AppConstants.jwtTokenKey);
           onUnauthorized?.call();
           return handler.reject(
             DioException(
               requestOptions: err.requestOptions,
-              error: const ServerException(
-                message: 'Your session has expired. Please log in again.',
-                code: 'UNAUTHORIZED',
+              error: ServerException(
+                message: errorCode == 'SESSION_REVOKED'
+                    ? "You've been signed out. Sign in again to keep backing up."
+                    : 'Your session has expired. Sign in again.',
+                code: errorCode ?? 'UNAUTHORIZED',
                 statusCode: 401,
               ),
               response: err.response,
@@ -147,13 +151,31 @@ class ErrorInterceptor extends Interceptor {
             ),
           );
 
+        case 409:
+          return handler.reject(
+            DioException(
+              requestOptions: err.requestOptions,
+              error: ServerException(
+                message: errorMessage.isNotEmpty
+                    ? errorMessage
+                    : 'This record already exists.',
+                code: errorCode ?? 'CONFLICT',
+                statusCode: 409,
+              ),
+              response: err.response,
+              type: err.type,
+            ),
+          );
+
         case 423:
           return handler.reject(
             DioException(
               requestOptions: err.requestOptions,
-              error: const ServerException(
-                message: 'Account locked. Please contact support.',
-                code: 'ACCOUNT_LOCKED',
+              error: ServerException(
+                message: errorMessage.isNotEmpty
+                    ? errorMessage
+                    : 'Too many failed attempts. Try again in 15 minutes.',
+                code: errorCode ?? 'ACCOUNT_LOCKED',
                 statusCode: 423,
               ),
               response: err.response,

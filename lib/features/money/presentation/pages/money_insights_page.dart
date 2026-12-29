@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:daily_life_os/core/widgets/app_text.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../config/theme/app_colors.dart';
@@ -68,7 +69,7 @@ class MoneyInsightsPage extends StatelessWidget {
                     Expanded(
                       flex: 6,
                       child: ListView(
-                        padding: const EdgeInsets.fromLTRB(20, 8, 10, 32),
+                        padding: const EdgeInsets.fromLTRB(20, 8, 10, 112),
                         children: [
                           _buildPeriodHeader(
                             context,
@@ -90,7 +91,7 @@ class MoneyInsightsPage extends StatelessWidget {
                     Expanded(
                       flex: 4,
                       child: ListView(
-                        padding: const EdgeInsets.fromLTRB(10, 8, 20, 32),
+                        padding: const EdgeInsets.fromLTRB(10, 8, 20, 112),
                         children: [
                           TotalAssetsCard(
                             insights: insights,
@@ -116,11 +117,12 @@ class MoneyInsightsPage extends StatelessWidget {
               }
 
               return ListView(
+                scrollCacheExtent: const ScrollCacheExtent.pixels(600),
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.pageGutter,
                   8,
                   AppSpacing.pageGutter,
-                  32,
+                  112,
                 ),
                 children: [
                   _buildPeriodHeader(context, state, useShortLabels: false),

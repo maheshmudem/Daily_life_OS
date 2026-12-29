@@ -41,7 +41,7 @@ class StringConstants {
   static const String audioBriefStatusPaused = 'Briefing Paused';
   static const String audioBriefStatusReady = 'Ready to Play';
   static const String timelineFeed = "Today's Timeline";
-  static const String habitsAndRoutines = 'Habits & Micro-Routines';
+  static const String habitsAndRoutines = "Today's Habits";
   static const String dailySpendMeter = 'Daily Safe-to-Spend';
   static const String eveningWrapUpTitle = '60-Second Evening Wrap-Up';
   static const String eveningWrapUpSubtitle =
@@ -370,9 +370,9 @@ class StringConstants {
   static const String appearanceAndDarkModeSection = 'Appearance & Dark Mode';
   static const String darkModeToggleTitle = 'Dark Mode';
   static const String darkModeActiveSubtitle =
-      'Dark theme active • Comfortable low-glare surfaces';
+      'Dark theme active for low-glare reading';
   static const String lightModeActiveSubtitle =
-      'Light theme active • Crisp daylight contrast';
+      'Light theme active for bright daylight';
   static const String systemDarkSubtitle =
       'Following system appearance (Currently Dark)';
   static const String systemLightSubtitle =
@@ -437,4 +437,52 @@ class StringConstants {
   static const String copyWorkspaceBackupLabel = 'Copy Full OS Backup Summary';
   static const String workspaceBackupCopiedMessage =
       'Workspace backup summary copied to clipboard';
+
+  // Account System & Encrypted Local-Server Backup
+  static const String accountBackUpAndSyncTitle = 'Back up and sync';
+  static const String accountBackUpAndSyncSubtitle =
+      'Keep a private encrypted copy of your data on your own computer.';
+  static const String accountSignInAction = 'Sign in';
+  static const String accountManageAction = 'Manage account';
+  static const String accountConnectTitle = 'Connect to your server';
+  static const String accountConnectSubtitle =
+      'Runs on your computer over the same Wi-Fi. No cloud account needed.';
+  static const String accountServerAddressLabel = 'Server address';
+  static const String accountServerAddressHint = 'e.g. 192.168.1.5:8080';
+  static const String accountJoinCodeLabel = 'Join code';
+  static const String accountJoinCodeHint = 'Shown when the server starts';
+  static const String accountContinueAction = 'Continue';
+  static const String accountCreateAccountTitle = 'Create account';
+  static const String accountCreateAccountAction = 'Create account';
+  static const String accountSignInTitle = 'Sign in';
+  static const String accountForgotPasswordLink = 'Forgot password?';
+  static const String accountResetPasswordTitle = 'Reset password';
+  static const String accountResetPasswordSubtitle =
+      'Enter your email, recovery code, and a new password.';
+  static const String accountResetPasswordAction = 'Reset password';
+  static const String accountSaveRecoveryTitle = 'Save your recovery code';
+  static const String accountSaveRecoverySubtitle =
+      'You will need this code to reset your password or restore backups on a new phone. It is shown only once.';
+  static const String accountRecoverySavedCheckbox =
+      "I've saved my recovery code in a safe place";
+  static const String accountCopyCodeAction = 'Copy code';
+  static const String accountSaveFileAction = 'Save file';
+  static const String accountCodeCopiedMessage = 'Recovery code copied';
+  static const String accountTitle = 'Account';
+  static const String accountBackupSectionTitle = 'Encrypted backup';
+  static const String accountBackUpNowAction = 'Back up now';
+  static const String accountRestoreAction = 'Restore';
+  static const String accountBackedUpToast = 'Backed up';
+  static const String accountRestoredToast = 'Workspace restored from backup';
+  static const String accountSecuritySectionTitle = 'Security';
+  static const String accountChangePasswordTitle = 'Change password';
+  static const String accountSignedInDevicesTitle = 'Signed-in devices';
+  static const String accountSignOutAction = 'Sign out';
+  static const String accountSignedOutToast =
+      'Signed out. Your local data stays on this device.';
+  static const String accountSessionExpiredMessage =
+      "You've been signed out. Sign in again to keep backing up.";
+  static const String accountDeleteAccountAction = 'Delete account';
+  static const String accountDeletedToast =
+      'Account deleted from server. Your local data stays on this device.';
 }

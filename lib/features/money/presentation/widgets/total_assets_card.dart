@@ -32,11 +32,11 @@ class TotalAssetsCard extends StatelessWidget {
     final invest = insights.assetsByType[MoneyAccountType.investment] ?? 0;
 
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: p.card,
         borderRadius: AppRadius.borderLg,
-        border: Border.all(color: p.border),
+        border: Border.all(color: p.divider),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

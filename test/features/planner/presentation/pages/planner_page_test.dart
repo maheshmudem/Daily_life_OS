@@ -96,14 +96,19 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Prepare Architecture Deck'), findsOneWidget);
 
-        // 3. Test Snooze Sheet on the newly created task
+        // 3. Test Snooze Sheet via the card's More actions menu
         final targetCard = find.ancestor(
           of: find.text('Prepare Architecture Deck'),
           matching: find.byType(PlannerItemCard),
         );
         await tester.tap(
-          find.descendant(of: targetCard, matching: find.text('Snooze +15m')),
+          find.descendant(
+            of: targetCard,
+            matching: find.byTooltip('More actions'),
+          ),
         );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Snooze...'));
         await tester.pumpAndSettle();
 
         expect(find.text('Snooze Reminder'), findsOneWidget);
@@ -246,10 +251,7 @@ void main() {
         expect(find.text('DAYS'), findsOneWidget);
         expect(find.text('HRS'), findsOneWidget);
         expect(find.text('MIN'), findsOneWidget);
-        expect(
-          find.textContaining("Next Up · Sarah's 28th Birthday"),
-          findsOneWidget,
-        );
+        expect(find.text("Sarah's 28th Birthday"), findsNWidgets(2));
       },
     );
 

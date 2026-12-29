@@ -8,7 +8,9 @@ import '../../../../config/theme/app_colors.dart';
 import '../../../../config/theme/theme_context.dart';
 import '../../../../core/constants/string_constants.dart';
 import '../../../../core/notifications/notification_service.dart';
+import '../../../../core/services/screen_security_service.dart';
 import '../../../../core/utils/snackbar_utils.dart';
+import '../../../../core/widgets/app_premium_hero_card.dart';
 import '../../../../core/widgets/app_text.dart';
 import '../../../../di/injection_container.dart';
 import '../../../command_palette/presentation/widgets/global_command_palette_sheet.dart';
@@ -47,14 +49,19 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   late final Set<int> _visitedTabs = {widget.initialTabIndex.clamp(0, 4)};
   StreamSubscription<NotificationActionEvent>? _notifSub;
 
+  void _syncScreenSecurity(int tabIndex) {
+    if (!sl.isRegistered<ScreenSecurityService>()) return;
+    unawaited(sl<ScreenSecurityService>().setSecure(tabIndex == 4));
+  }
+
   @override
   void initState() {
     super.initState();
     _navigationBloc = sl<NavigationBloc>();
+    final initialTab = widget.initialTabIndex.clamp(0, 4);
+    _syncScreenSecurity(initialTab);
     if (widget.initialTabIndex != 0) {
-      _navigationBloc.add(
-        SelectNavigationTab(widget.initialTabIndex.clamp(0, 4)),
-      );
+      _navigationBloc.add(SelectNavigationTab(initialTab));
     }
     if (sl.isRegistered<NotificationService>()) {
       _notifSub = sl<NotificationService>().actionStream.listen((event) {
@@ -71,6 +78,9 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
 
   @override
   void dispose() {
+    if (sl.isRegistered<ScreenSecurityService>()) {
+      unawaited(sl<ScreenSecurityService>().setSecure(false));
+    }
     _notifSub?.cancel();
     _navigationBloc.close();
     super.dispose();
@@ -115,7 +125,10 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
 
     return BlocProvider<NavigationBloc>.value(
       value: _navigationBloc,
-      child: BlocBuilder<NavigationBloc, NavigationState>(
+      child: BlocConsumer<NavigationBloc, NavigationState>(
+        listenWhen: (prev, curr) => prev.currentIndex != curr.currentIndex,
+        listener: (context, navState) =>
+            _syncScreenSecurity(navState.currentIndex),
         builder: (context, navState) {
           final gen = navState.captureRefreshGeneration;
           final currentIndex = navState.currentIndex;
@@ -123,37 +136,51 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
           _visitedTabs.add(currentIndex);
 
           final pages = <Widget>[
-            TodayHubPage(
-              key: ValueKey('today_$gen'),
-              onNavigateToTab: (index) =>
-                  _navigationBloc.add(SelectNavigationTab(index)),
-              onOpenQuickCapture: (mode) => _openQuickCapture(context, mode),
+            RepaintBoundary(
+              child: TodayHubPage(
+                key: ValueKey('today_$gen'),
+                onNavigateToTab: (index) =>
+                    _navigationBloc.add(SelectNavigationTab(index)),
+                onOpenQuickCapture: (mode) => _openQuickCapture(context, mode),
+              ),
             ),
-            _visitedTabs.contains(1)
-                ? PlannerPage(key: ValueKey('planner_$gen'))
-                : const SizedBox.shrink(),
-            _visitedTabs.contains(2)
-                ? MoneyManagerPage(
-                    key: ValueKey('money_$gen'),
-                    onExitMoney: () =>
-                        _navigationBloc.add(const ExitMoneyNavigationMode()),
-                  )
-                : const SizedBox.shrink(),
-            _visitedTabs.contains(3)
-                ? NotesPage(key: ValueKey('notes_$gen'))
-                : const SizedBox.shrink(),
-            _visitedTabs.contains(4)
-                ? const VaultPage()
-                : const SizedBox.shrink(),
+            RepaintBoundary(
+              child: _visitedTabs.contains(1)
+                  ? PlannerPage(key: ValueKey('planner_$gen'))
+                  : const SizedBox.shrink(),
+            ),
+            RepaintBoundary(
+              child: _visitedTabs.contains(2)
+                  ? MoneyManagerPage(
+                      key: ValueKey('money_$gen'),
+                      onExitMoney: () =>
+                          _navigationBloc.add(const ExitMoneyNavigationMode()),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+            RepaintBoundary(
+              child: _visitedTabs.contains(3)
+                  ? NotesPage(key: ValueKey('notes_$gen'))
+                  : const SizedBox.shrink(),
+            ),
+            RepaintBoundary(
+              child: _visitedTabs.contains(4)
+                  ? const VaultPage(manageScreenSecurity: false)
+                  : const SizedBox.shrink(),
+            ),
           ];
 
           final contentStack = Stack(
             children: [
-              RepaintBoundary(
-                child: IndexedStack(index: currentIndex, children: pages),
-              ),
+              IndexedStack(index: currentIndex, children: pages),
               if (!isInMoneyMode)
-                Positioned.fill(
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: useRail
+                      ? 0
+                      : MediaQuery.paddingOf(context).bottom + 84,
                   child: RepaintBoundary(
                     child: BlocBuilder<ProfileBloc, ProfileState>(
                       bloc: sl.isRegistered<ProfileBloc>()
@@ -180,6 +207,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
 
           final scaffold = Scaffold(
             backgroundColor: palette.scaffold,
+            extendBody: !useRail && !isInMoneyMode,
             body: useRail && !isInMoneyMode
                 ? Row(
                     children: [
@@ -248,19 +276,9 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                 : contentStack,
             bottomNavigationBar: isInMoneyMode || useRail
                 ? null
-                : Container(
-                    decoration: BoxDecoration(
-                      color: palette.card,
-                      border: Border(top: BorderSide(color: palette.divider)),
-                      boxShadow: palette.isDark
-                          ? null
-                          : [
-                              BoxShadow(
-                                color: AppColors.black.withValues(alpha: 0.04),
-                                blurRadius: 14,
-                                offset: const Offset(0, -3),
-                              ),
-                            ],
+                : AppFloatingGlassDock(
+                    accentBorderColor: NavigationTabEntity.activeColorFor(
+                      currentIndex,
                     ),
                     child: BottomNavigationBar(
                       key: const ValueKey('main_bottom_nav_bar'),
@@ -271,16 +289,18 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                       },
                       type: BottomNavigationBarType.fixed,
                       elevation: 0,
-                      backgroundColor: palette.card,
+                      backgroundColor: AppColors.transparent,
                       selectedItemColor: NavigationTabEntity.activeColorFor(
                         currentIndex,
                       ),
                       unselectedItemColor: palette.caption,
                       selectedLabelStyle: context.text.labelSmall?.copyWith(
                         fontWeight: FontWeight.w700,
+                        fontSize: 11,
                       ),
                       unselectedLabelStyle: context.text.labelSmall?.copyWith(
                         fontWeight: FontWeight.w500,
+                        fontSize: 11,
                       ),
                       items: NavigationTabEntity.tabs.map((tab) {
                         final activeColor = NavigationTabEntity.activeColorFor(
@@ -292,14 +312,14 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                             child: Icon(tab.icon, size: 22),
                           ),
                           activeIcon: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
+                            duration: const Duration(milliseconds: 220),
                             curve: Curves.easeOutCubic,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 14,
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: activeColor.withValues(alpha: 0.14),
+                              color: activeColor.withValues(alpha: 0.16),
                               borderRadius: BorderRadius.circular(14),
                             ),
                             child: Icon(

@@ -14,17 +14,23 @@ import 'security_setup_wizard.dart';
 class SecuritySettingsSheet extends StatefulWidget {
   final SecurityRepository securityRepository;
   final VoidCallback onLockNow;
+  final bool isDecoyMode;
+  final VoidCallback? onToggleDecoy;
 
   const SecuritySettingsSheet({
     super.key,
     required this.securityRepository,
     required this.onLockNow,
+    this.isDecoyMode = false,
+    this.onToggleDecoy,
   });
 
   static Future<void> show(
     BuildContext context, {
     required SecurityRepository securityRepository,
     required VoidCallback onLockNow,
+    bool isDecoyMode = false,
+    VoidCallback? onToggleDecoy,
   }) {
     return showModalBottomSheet(
       context: context,
@@ -33,6 +39,8 @@ class SecuritySettingsSheet extends StatefulWidget {
       builder: (_) => SecuritySettingsSheet(
         securityRepository: securityRepository,
         onLockNow: onLockNow,
+        isDecoyMode: isDecoyMode,
+        onToggleDecoy: onToggleDecoy,
       ),
     );
   }
@@ -89,6 +97,63 @@ class _SecuritySettingsSheetState extends State<SecuritySettingsSheet> {
                 ),
               ),
               AppSpacing.gapH16,
+              if (widget.onToggleDecoy != null) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.xs,
+                  ),
+                  decoration: BoxDecoration(
+                    color: widget.isDecoyMode
+                        ? AppColors.error.withValues(alpha: 0.12)
+                        : palette.surfaceMuted,
+                    borderRadius: AppRadius.radiusMd,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.theater_comedy_outlined,
+                        size: 18,
+                        color: widget.isDecoyMode
+                            ? AppColors.error
+                            : palette.secondary,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AppText(
+                              'Decoy Mode',
+                              style: context.text.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: palette.heading,
+                              ),
+                            ),
+                            AppText(
+                              widget.isDecoyMode
+                                  ? 'Showing safe dummy items'
+                                  : 'Hide real items behind dummy vault data',
+                              style: context.text.caption.copyWith(
+                                color: palette.caption,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Switch.adaptive(
+                        value: widget.isDecoyMode,
+                        activeTrackColor: AppColors.error,
+                        onChanged: (_) {
+                          Navigator.pop(context);
+                          widget.onToggleDecoy!();
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                AppSpacing.gapH12,
+              ],
 
               // Title Header
               Row(

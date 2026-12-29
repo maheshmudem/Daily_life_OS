@@ -92,10 +92,10 @@ class PlannerHeroCard extends StatelessWidget {
       subtitle = 'Add a reminder or pick a quick template below';
     } else if (pendingCount == 0) {
       headline = 'All $totalCount reminders completed';
-      subtitle = 'Schedule clear — great consistency today';
+      subtitle = 'Schedule clear for today';
     } else if (overdueCount > 0) {
       headline =
-          '$pendingCount active · $overdueCount overdue ${overdueCount == 1 ? 'task' : 'tasks'}';
+          '$pendingCount active, $overdueCount overdue ${overdueCount == 1 ? 'task' : 'tasks'}';
       subtitle = '$completedCount of $totalCount completed so far';
     } else {
       headline =
@@ -106,168 +106,88 @@ class PlannerHeroCard extends StatelessWidget {
     return Container(
       decoration: AppDecorations.card(context),
       clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          // Subtle Sunrise Amber top wash matching Module 2 (Planner & Focus)
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 84,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      AppColors.moduleTime.withValues(
-                        alpha: isDark ? 0.12 : 0.07,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          12,
+          AppSpacing.md,
+          10,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // ── 1. Compact Ring + Concise Summary + Inline Up-Next Pill ─────
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                _PlannerCompletionRing(
+                  progress: progress,
+                  percentage: completionPct,
+                  isDark: isDark,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AppText(
+                        selectedDateIso == null ? headline : targetDateLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.titleSmall?.copyWith(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.25,
+                          color: palette.heading,
+                        ),
                       ),
-                      AppColors.focusPomodoro.withValues(
-                        alpha: isDark ? 0.04 : 0.02,
+                      const SizedBox(height: 1),
+                      AppText(
+                        selectedDateIso == null ? subtitle : headline,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall?.copyWith(
+                          fontSize: 11.5,
+                          color: palette.caption,
+                        ),
                       ),
-                      AppColors.transparent,
                     ],
                   ),
                 ),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              14,
-              AppSpacing.md,
-              AppSpacing.sm,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // ── 1. Compact Ring + Data-Driven Summary + Next Focus ──────
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    _PlannerCompletionRing(
-                      progress: progress,
-                      percentage: completionPct,
-                      isDark: isDark,
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: AppText.overline(
-                                  selectedDateIso == null
-                                      ? 'PLANNER HORIZON'
-                                      : 'HORIZON · ${targetDateLabel.toUpperCase()}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.5,
-                                  color: amberAccent,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          AppText(
-                            headline,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.titleMedium?.copyWith(
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.25,
-                              color: palette.heading,
-                            ),
-                          ),
-                          const SizedBox(height: 1.5),
-                          AppText(
-                            subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.bodySmall?.copyWith(
-                              fontSize: 12,
-                              color: palette.caption,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-
-                // Optional 1-Tap "Up Next" Focus Pill (only when data exists)
                 if (nextPendingItem != null && onFocusNext != null) ...[
-                  const SizedBox(height: 10),
+                  const SizedBox(width: 8),
                   Material(
                     color: AppColors.moduleTime.withValues(
-                      alpha: isDark ? 0.14 : 0.08,
+                      alpha: isDark ? 0.18 : 0.11,
                     ),
-                    borderRadius: AppRadius.radiusSm,
+                    borderRadius: AppRadius.radiusFull,
                     child: InkWell(
-                      borderRadius: AppRadius.radiusSm,
+                      borderRadius: AppRadius.radiusFull,
                       onTap: () {
                         HapticFeedback.selectionClick();
                         onFocusNext!(nextPendingItem!);
                       },
-                      child: Container(
+                      child: Padding(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6.5,
-                        ),
-                        decoration: BoxDecoration(
-                          borderRadius: AppRadius.radiusSm,
-                          border: Border.all(
-                            color: AppColors.moduleTime.withValues(
-                              alpha: isDark ? 0.30 : 0.22,
-                            ),
-                          ),
+                          horizontal: 9,
+                          vertical: 5,
                         ),
                         child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             const Icon(
                               Icons.bolt_rounded,
-                              size: 14,
+                              size: 13,
                               color: AppColors.moduleTime,
                             ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: AppText(
-                                'Up Next · ${nextPendingItem!.title}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: textTheme.labelMedium?.copyWith(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: palette.heading,
-                                ),
-                              ),
-                            ),
-                            if ((nextPendingItem!.startTime ?? '')
-                                .isNotEmpty) ...[
-                              const SizedBox(width: 6),
-                              AppText.labelSmall(
-                                nextPendingItem!.startTime!,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: amberAccent,
-                                tabularFigures: true,
-                              ),
-                            ],
-                            const SizedBox(width: 4),
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              size: 15,
-                              color: palette.caption,
+                            const SizedBox(width: 3),
+                            AppText.labelSmall(
+                              'Focus',
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: amberAccent,
                             ),
                           ],
                         ),
@@ -275,95 +195,85 @@ class PlannerHeroCard extends StatelessWidget {
                     ),
                   ),
                 ],
-
-                const SizedBox(height: AppSpacing.sm),
-
-                // ── 2. Theme-Matched 4-Metric Interactive Filter Strip ──────
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 5,
-                    horizontal: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: palette.surfaceMuted,
-                    borderRadius: AppRadius.radiusMd,
-                    border: Border.all(
-                      color: palette.divider.withValues(alpha: 0.8),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _HeroMetricTile(
-                          key: const ValueKey('planner_metric_active'),
-                          icon: Icons.pending_actions_rounded,
-                          accentColor: AppColors.primary,
-                          label: 'Active',
-                          value: '$pendingCount',
-                          isActive: isActiveMetricSelected,
-                          onTap: onTapActiveMetric,
-                        ),
-                      ),
-                      _metricDivider(palette.divider),
-                      Expanded(
-                        child: _HeroMetricTile(
-                          key: const ValueKey('planner_metric_today'),
-                          icon: Icons.today_rounded,
-                          accentColor: AppColors.moduleTime,
-                          label: 'Today',
-                          value: '$todayCount',
-                          isActive: isTodayMetricSelected,
-                          onTap: onTapTodayMetric,
-                        ),
-                      ),
-                      _metricDivider(palette.divider),
-                      Expanded(
-                        child: _HeroMetricTile(
-                          key: const ValueKey('planner_metric_overdue'),
-                          icon: Icons.warning_amber_rounded,
-                          accentColor: overdueCount > 0
-                              ? AppColors.error
-                              : palette.caption,
-                          label: 'Overdue',
-                          value: '$overdueCount',
-                          highlightError: overdueCount > 0,
-                          isActive: isOverdueMetricSelected,
-                          onTap: onTapOverdueMetric,
-                        ),
-                      ),
-                      _metricDivider(palette.divider),
-                      Expanded(
-                        child: _HeroMetricTile(
-                          key: const ValueKey('planner_metric_done'),
-                          icon: Icons.check_circle_outline_rounded,
-                          accentColor: AppColors.success,
-                          label: 'Done',
-                          value: '$completionPct%',
-                          isActive: isDoneMetricSelected,
-                          onTap: onTapDoneMetric,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: AppSpacing.sm),
-                Divider(height: 1, thickness: 1, color: palette.divider),
-                const SizedBox(height: 10),
-
-                // ── 3. Embedded 7-Day Week Horizon ──────────────────────────
-                PlannerWeekStrip(
-                  selectedDateIso: selectedDateIso,
-                  weekOffset: weekOffset,
-                  allItems: allItems,
-                  embeddedInHero: true,
-                  onSelectDate: onSelectDate,
-                  onChangeWeekOffset: onChangeWeekOffset,
-                ),
               ],
             ),
-          ),
-        ],
+
+            const SizedBox(height: 10),
+
+            // ── 2. Open hairline-divided 4-Metric Interactive Strip ─────────
+            Divider(height: 1, thickness: 1, color: palette.divider),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _HeroMetricTile(
+                      key: const ValueKey('planner_metric_active'),
+                      icon: Icons.pending_actions_rounded,
+                      accentColor: AppColors.primary,
+                      label: 'Active',
+                      value: '$pendingCount',
+                      isActive: isActiveMetricSelected,
+                      onTap: onTapActiveMetric,
+                    ),
+                  ),
+                  _metricDivider(palette.divider),
+                  Expanded(
+                    child: _HeroMetricTile(
+                      key: const ValueKey('planner_metric_today'),
+                      icon: Icons.today_rounded,
+                      accentColor: AppColors.moduleTime,
+                      label: 'Today',
+                      value: '$todayCount',
+                      isActive: isTodayMetricSelected,
+                      onTap: onTapTodayMetric,
+                    ),
+                  ),
+                  _metricDivider(palette.divider),
+                  Expanded(
+                    child: _HeroMetricTile(
+                      key: const ValueKey('planner_metric_overdue'),
+                      icon: Icons.warning_amber_rounded,
+                      accentColor: overdueCount > 0
+                          ? AppColors.error
+                          : palette.caption,
+                      label: 'Overdue',
+                      value: '$overdueCount',
+                      highlightError: overdueCount > 0,
+                      isActive: isOverdueMetricSelected,
+                      onTap: onTapOverdueMetric,
+                    ),
+                  ),
+                  _metricDivider(palette.divider),
+                  Expanded(
+                    child: _HeroMetricTile(
+                      key: const ValueKey('planner_metric_done'),
+                      icon: Icons.check_circle_outline_rounded,
+                      accentColor: AppColors.success,
+                      label: 'Done',
+                      value: '$completionPct%',
+                      isActive: isDoneMetricSelected,
+                      onTap: onTapDoneMetric,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            Divider(height: 1, thickness: 1, color: palette.divider),
+            const SizedBox(height: 8),
+
+            // ── 3. Embedded 7-Day Week Horizon ──────────────────────────────
+            PlannerWeekStrip(
+              selectedDateIso: selectedDateIso,
+              weekOffset: weekOffset,
+              allItems: allItems,
+              embeddedInHero: true,
+              onSelectDate: onSelectDate,
+              onChangeWeekOffset: onChangeWeekOffset,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -391,35 +301,37 @@ class _PlannerCompletionRing extends StatelessWidget {
         ? AppColors.success
         : AppColors.moduleTime;
 
-    return SizedBox(
-      width: 50,
-      height: 50,
-      child: TweenAnimationBuilder<double>(
-        tween: Tween<double>(begin: 0, end: progress),
-        duration: const Duration(milliseconds: 450),
-        curve: Curves.easeOutCubic,
-        builder: (context, animatedValue, child) {
-          return CustomPaint(
-            painter: _RingPainter(
-              progress: animatedValue,
-              color: ringColor,
-              trackColor: palette.surfaceSubtle,
-            ),
-            child: child,
-          );
-        },
-        child: Center(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Padding(
-              padding: const EdgeInsets.all(6),
-              child: AppText(
-                '$percentage%',
-                style: textTheme.labelMedium?.copyWith(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: palette.heading,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+    return RepaintBoundary(
+      child: SizedBox(
+        width: 40,
+        height: 40,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween<double>(begin: 0, end: progress),
+          duration: const Duration(milliseconds: 450),
+          curve: Curves.easeOutCubic,
+          builder: (context, animatedValue, child) {
+            return CustomPaint(
+              painter: _RingPainter(
+                progress: animatedValue,
+                color: ringColor,
+                trackColor: palette.surfaceSubtle,
+              ),
+              child: child,
+            );
+          },
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: AppText(
+                  '$percentage%',
+                  style: textTheme.labelMedium?.copyWith(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: palette.heading,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
             ),
@@ -453,18 +365,30 @@ class _RingPainter extends CustomPainter {
     canvas.drawCircle(center, radius, trackPaint);
 
     if (progress > 0.005) {
+      final rect = Rect.fromCircle(center: center, radius: radius);
+      final sweep = 2 * math.pi * progress;
+
+      // Zero-blur layered halo (avoids costly per-frame MaskFilter.blur passes)
+      final outerHaloPaint = Paint()
+        ..color = color.withValues(alpha: 0.14)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 9.5
+        ..strokeCap = StrokeCap.round;
+      canvas.drawArc(rect, -math.pi / 2, sweep, false, outerHaloPaint);
+
+      final innerHaloPaint = Paint()
+        ..color = color.withValues(alpha: 0.24)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 6.8
+        ..strokeCap = StrokeCap.round;
+      canvas.drawArc(rect, -math.pi / 2, sweep, false, innerHaloPaint);
+
       final arcPaint = Paint()
         ..color = color
         ..style = PaintingStyle.stroke
         ..strokeWidth = 4.5
         ..strokeCap = StrokeCap.round;
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius),
-        -math.pi / 2,
-        2 * math.pi * progress,
-        false,
-        arcPaint,
-      );
+      canvas.drawArc(rect, -math.pi / 2, sweep, false, arcPaint);
     }
   }
 

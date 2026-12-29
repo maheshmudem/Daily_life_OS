@@ -76,6 +76,9 @@ class NoteCardWidget extends StatelessWidget {
     return Icons.sticky_note_2_outlined;
   }
 
+  static final DateFormat _sameYearDateFmt = DateFormat('d MMM');
+  static final DateFormat _otherYearDateFmt = DateFormat('d MMM yy');
+
   static String _formatRelativeDate(String isoString) {
     final parsed = DateTime.tryParse(isoString);
     if (parsed == null) return '';
@@ -86,8 +89,8 @@ class NoteCardWidget extends StatelessWidget {
 
     if (diff == 0) return 'Today';
     if (diff == 1) return 'Yesterday';
-    if (parsed.year == now.year) return DateFormat('d MMM').format(parsed);
-    return DateFormat('d MMM yy').format(parsed);
+    if (parsed.year == now.year) return _sameYearDateFmt.format(parsed);
+    return _otherYearDateFmt.format(parsed);
   }
 
   @override
@@ -118,231 +121,286 @@ class NoteCardWidget extends StatelessWidget {
     final horizontalPad = isCompactGrid ? 12.0 : 15.0;
     final verticalPad = isCompactGrid ? 12.0 : 14.0;
 
-    final borderColor = note.isPinned
-        ? noteColor.withValues(alpha: palette.isDark ? 0.50 : 0.42)
-        : palette.divider;
+    final borderColor = palette.divider;
 
     final dateText = _formatRelativeDate(note.updatedAt);
     final metaDetail = checklistIndices.isNotEmpty
         ? '${note.checklistDoneCount}/${note.checklistTotalCount} done'
         : '${note.wordCount} ${note.wordCount == 1 ? 'word' : 'words'}';
     final footerMeta = dateText.isNotEmpty
-        ? '$dateText · $metaDetail'
+        ? '$dateText, $metaDetail'
         : metaDetail;
 
-    return Material(
-      color: palette.card,
-      shape: RoundedRectangleBorder(
-        borderRadius: AppRadius.radiusLg,
-        side: BorderSide(color: borderColor),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: horizontalPad,
-            vertical: verticalPad,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // ── 1. Header: Contextual Badge + Title + Pin + Menu ───────────
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: isCompactGrid ? 26 : 28,
-                    height: isCompactGrid ? 26 : 28,
-                    decoration: BoxDecoration(
-                      color: noteColor.withValues(
-                        alpha: palette.isDark ? 0.20 : 0.12,
-                      ),
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    child: Icon(
-                      _resolveContextualIcon(),
-                      size: isCompactGrid ? 14 : 15,
-                      color: noteColor,
-                    ),
+    return RepaintBoundary(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: AppRadius.radiusLg,
+          boxShadow: palette.isDark
+              ? null
+              : [
+                  BoxShadow(
+                    color: AppColors.black.withValues(alpha: 0.028),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
                   ),
-                  SizedBox(width: isCompactGrid ? 8 : 10),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: AppText(
-                        note.title.trim().isNotEmpty
-                            ? note.title.trim()
-                            : 'Untitled Note',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.titleSmall?.copyWith(
-                          fontSize: isCompactGrid ? 14 : 15,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.25,
-                          height: 1.25,
-                          color: note.title.trim().isNotEmpty
-                              ? palette.heading
-                              : palette.secondary,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  if (!isCompactGrid || note.isPinned)
-                    Tooltip(
-                      message: note.isPinned ? 'Unpin note' : 'Pin note',
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(7),
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          onTogglePin();
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.all(4),
-                          child: Icon(
-                            note.isPinned
-                                ? Icons.push_pin_rounded
-                                : Icons.push_pin_outlined,
-                            size: 15,
-                            color: note.isPinned
-                                ? noteColor
-                                : palette.caption.withValues(alpha: 0.75),
-                          ),
-                        ),
-                      ),
-                    ),
-                  _buildOverflowMenu(context),
                 ],
-              ),
-
-              // ── 2. Prose Preview ───────────────────────────────────────────
-              if (proseContent.isNotEmpty) ...[
-                const SizedBox(height: 9),
-                ExpandableTextWidget(
-                  text: proseContent,
-                  collapsedMaxLines: isCompactGrid ? 4 : 3,
-                  toggleColor: noteColor,
-                  style: textTheme.bodyMedium?.copyWith(
-                    fontSize: isCompactGrid ? 12.5 : 13.5,
-                    height: 1.45,
-                    color: palette.body,
+        ),
+        child: Material(
+          color: palette.card,
+          shape: RoundedRectangleBorder(
+            borderRadius: AppRadius.radiusLg,
+            side: BorderSide(color: borderColor),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Stack(
+              children: [
+                if (note.isPinned) ...[
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            stops: const [0.0, 0.45, 1.0],
+                            colors: [
+                              noteColor.withValues(
+                                alpha: palette.isDark ? 0.11 : 0.06,
+                              ),
+                              noteColor.withValues(alpha: 0.0),
+                              AppColors.transparent,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-              ],
-
-              // ── 3. Interactive Checklist Block ─────────────────────────────
-              if (checklistIndices.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                _buildChecklistContainer(
-                  context,
-                  lines: lines,
-                  checklistIndices: checklistIndices,
-                  noteColor: noteColor,
-                ),
-              ],
-
-              // ── 4. Tappable @Tag Pills ─────────────────────────────────────
-              if (visibleTags.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 5,
-                  children: [
-                    for (final tag in visibleTags)
-                      InkWell(
-                        borderRadius: BorderRadius.circular(6),
-                        onTap: onSelectTag != null
-                            ? () {
-                                HapticFeedback.selectionClick();
-                                onSelectTag!(tag);
-                              }
-                            : null,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 2.5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: noteColor.withValues(
-                              alpha: palette.isDark ? 0.16 : 0.10,
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: 3,
+                    child: ColoredBox(color: noteColor),
+                  ),
+                ],
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    note.isPinned ? horizontalPad + 2 : horizontalPad,
+                    verticalPad,
+                    horizontalPad,
+                    verticalPad,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // ── 1. Header: Contextual Badge + Title + Pin + Menu ───────────
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: isCompactGrid ? 26 : 28,
+                            height: isCompactGrid ? 26 : 28,
+                            decoration: BoxDecoration(
+                              color: noteColor.withValues(
+                                alpha: palette.isDark ? 0.20 : 0.12,
+                              ),
+                              borderRadius: BorderRadius.circular(9),
                             ),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: AppText(
-                            tag,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.labelSmall?.copyWith(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
+                            child: Icon(
+                              _resolveContextualIcon(),
+                              size: isCompactGrid ? 14 : 15,
                               color: noteColor,
                             ),
                           ),
-                        ),
+                          SizedBox(width: isCompactGrid ? 8 : 10),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: AppText(
+                                note.title.trim().isNotEmpty
+                                    ? note.title.trim()
+                                    : 'Untitled Note',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.titleSmall?.copyWith(
+                                  fontSize: isCompactGrid ? 14 : 15,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -0.25,
+                                  height: 1.25,
+                                  color: note.title.trim().isNotEmpty
+                                      ? palette.heading
+                                      : palette.secondary,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          if (!isCompactGrid || note.isPinned)
+                            Tooltip(
+                              message: note.isPinned
+                                  ? 'Unpin note'
+                                  : 'Pin note',
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(7),
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  onTogglePin();
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.all(4),
+                                  child: Icon(
+                                    note.isPinned
+                                        ? Icons.push_pin_rounded
+                                        : Icons.push_pin_outlined,
+                                    size: 15,
+                                    color: note.isPinned
+                                        ? noteColor
+                                        : palette.caption.withValues(
+                                            alpha: 0.75,
+                                          ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          _buildOverflowMenu(context),
+                        ],
                       ),
-                    if (hiddenTagCount > 0)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2.5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: palette.surfaceMuted,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: AppText(
-                          '+$hiddenTagCount',
-                          style: textTheme.labelSmall?.copyWith(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            color: palette.caption,
+
+                      // ── 2. Prose Preview ───────────────────────────────────────────
+                      if (proseContent.isNotEmpty) ...[
+                        const SizedBox(height: 9),
+                        ExpandableTextWidget(
+                          text: proseContent,
+                          collapsedMaxLines: isCompactGrid ? 4 : 3,
+                          toggleColor: noteColor,
+                          style: textTheme.bodyMedium?.copyWith(
+                            fontSize: isCompactGrid ? 12.5 : 13.5,
+                            height: 1.45,
+                            color: palette.body,
                           ),
                         ),
+                      ],
+
+                      // ── 3. Interactive Checklist Block ─────────────────────────────
+                      if (checklistIndices.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        _buildChecklistContainer(
+                          context,
+                          lines: lines,
+                          checklistIndices: checklistIndices,
+                          noteColor: noteColor,
+                        ),
+                      ],
+
+                      // ── 4. Tappable @Tag Pills ─────────────────────────────────────
+                      if (visibleTags.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 5,
+                          children: [
+                            for (final tag in visibleTags)
+                              InkWell(
+                                borderRadius: BorderRadius.circular(6),
+                                onTap: onSelectTag != null
+                                    ? () {
+                                        HapticFeedback.selectionClick();
+                                        onSelectTag!(tag);
+                                      }
+                                    : null,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 2.5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: noteColor.withValues(
+                                      alpha: palette.isDark ? 0.16 : 0.10,
+                                    ),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: AppText(
+                                    tag,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: textTheme.labelSmall?.copyWith(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: noteColor,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            if (hiddenTagCount > 0)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: palette.surfaceMuted,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: AppText(
+                                  '+$hiddenTagCount',
+                                  style: textTheme.labelSmall?.copyWith(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: palette.caption,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+
+                      // ── 5. Quiet Editorial Footer ──────────────────────────────────
+                      const SizedBox(height: 11),
+                      Divider(height: 1, thickness: 1, color: palette.divider),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: AppText(
+                              footerMeta,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.labelSmall?.copyWith(
+                                fontSize: 11,
+                                color: palette.caption,
+                                fontWeight: FontWeight.w500,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          _FooterGhostAction(
+                            icon: Icons.add_task_rounded,
+                            label: isCompactGrid ? 'Task' : '+ Task',
+                            color: AppColors.moduleTime,
+                            onTap: onConvertToTask,
+                          ),
+                          if (!isCompactGrid) ...[
+                            const SizedBox(width: 4),
+                            _FooterGhostAction(
+                              icon: Icons.payments_outlined,
+                              label: 'Expense',
+                              color: AppColors.moduleMoney,
+                              onTap: onConvertToExpense,
+                            ),
+                          ],
+                        ],
                       ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
-
-              // ── 5. Quiet Editorial Footer ──────────────────────────────────
-              const SizedBox(height: 11),
-              Divider(height: 1, thickness: 1, color: palette.divider),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: AppText(
-                      footerMeta,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.labelSmall?.copyWith(
-                        fontSize: 11,
-                        color: palette.caption,
-                        fontWeight: FontWeight.w500,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  _FooterGhostAction(
-                    icon: Icons.add_task_rounded,
-                    label: isCompactGrid ? 'Task' : '+ Task',
-                    color: AppColors.moduleTime,
-                    onTap: onConvertToTask,
-                  ),
-                  if (!isCompactGrid) ...[
-                    const SizedBox(width: 4),
-                    _FooterGhostAction(
-                      icon: Icons.payments_outlined,
-                      label: 'Expense',
-                      color: AppColors.moduleMoney,
-                      onTap: onConvertToExpense,
-                    ),
-                  ],
-                ],
-              ),
-            ],
+            ),
           ),
         ),
       ),

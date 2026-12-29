@@ -17,9 +17,9 @@ class AppDecorations {
       boxShadow: [
         BoxShadow(
           color: (palette.isDark ? AppColors.black : AppColors.shadowColor)
-              .withValues(alpha: palette.isDark ? 0.35 : 0.05),
-          blurRadius: 16,
-          offset: const Offset(0, 4),
+              .withValues(alpha: palette.isDark ? 0.22 : 0.03),
+          blurRadius: 10,
+          offset: const Offset(0, 2),
         ),
       ],
     );
@@ -35,10 +35,10 @@ class AppDecorations {
       boxShadow: [
         BoxShadow(
           color: AppColors.black.withValues(
-            alpha: palette.isDark ? 0.45 : 0.08,
+            alpha: palette.isDark ? 0.32 : 0.05,
           ),
-          blurRadius: 24,
-          offset: const Offset(0, 8),
+          blurRadius: 16,
+          offset: const Offset(0, 4),
         ),
       ],
     );
@@ -71,9 +71,9 @@ class AppDecorations {
     borderRadius: AppRadius.radiusXl,
     boxShadow: [
       BoxShadow(
-        color: AppColors.primary.withValues(alpha: 0.32),
-        blurRadius: 20,
-        offset: const Offset(0, 8),
+        color: AppColors.primary.withValues(alpha: 0.22),
+        blurRadius: 14,
+        offset: const Offset(0, 5),
       ),
     ],
   );
@@ -92,9 +92,9 @@ class AppDecorations {
     borderRadius: AppRadius.radiusXl,
     boxShadow: [
       BoxShadow(
-        color: AppColors.moduleMoney.withValues(alpha: 0.28),
-        blurRadius: 20,
-        offset: const Offset(0, 8),
+        color: AppColors.moduleMoney.withValues(alpha: 0.20),
+        blurRadius: 14,
+        offset: const Offset(0, 5),
       ),
     ],
   );

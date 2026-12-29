@@ -32,17 +32,18 @@ class FloatingQuickBall extends StatefulWidget {
 
 class _FloatingQuickBallState extends State<FloatingQuickBall>
     with SingleTickerProviderStateMixin {
-  static const String _prefKeyXRatio = 'quick_ball_x_ratio_v1';
-  static const String _prefKeyYRatio = 'quick_ball_y_ratio_v1';
+  static const String _prefKeyXRatio = 'quick_ball_x_ratio_v2';
+  static const String _prefKeyYRatio = 'quick_ball_y_ratio_v2';
 
-  static const double _ballSize = AppSpacing.huge + AppSpacing.xxs + 2.0;
+  static const double _ballSize = AppSpacing.huge;
+  static const double _dockedTabWidth = 16.0;
   static const double _edgeMargin = AppSpacing.sm;
 
   late final AnimationController _expandController;
   late final Animation<double> _expandAnimation;
 
   final ValueNotifier<Offset> _ratioNotifier = ValueNotifier<Offset>(
-    const Offset(1.0, 0.96),
+    const Offset(1.0, 1.0),
   );
 
   bool _isExpanded = false;
@@ -207,10 +208,19 @@ class _FloatingQuickBallState extends State<FloatingQuickBall>
         return ValueListenableBuilder<Offset>(
           valueListenable: _ratioNotifier,
           builder: (context, ratio, _) {
-            final ballX = minX + (ratio.dx.clamp(0.0, 1.0) * usableW);
+            final clampedDx = ratio.dx.clamp(0.0, 1.0);
+            final ballX = minX + (clampedDx * usableW);
             final ballY = minY + (ratio.dy.clamp(0.0, 1.0) * usableH);
 
-            final isRightHalf = ratio.dx >= 0.5;
+            final isDockedRight = !_isDragging && clampedDx >= 0.96;
+            final isDockedLeft = !_isDragging && clampedDx <= 0.04;
+            final isEdgeDocked = isDockedRight || isDockedLeft;
+            final collapsedWidth = isEdgeDocked ? _dockedTabWidth : _ballSize;
+            final collapsedLeft = isDockedRight
+                ? math.max(0.0, viewport.width - _dockedTabWidth)
+                : (isDockedLeft ? 0.0 : ballX);
+
+            final isRightHalf = clampedDx >= 0.5;
             final rawExpandedLeft = isRightHalf
                 ? (ballX + _ballSize - expandedWidth)
                 : ballX;
@@ -222,20 +232,33 @@ class _FloatingQuickBallState extends State<FloatingQuickBall>
               ),
             );
 
+            final collapsedBorderRadius = isDockedRight
+                ? const BorderRadius.horizontal(left: Radius.circular(24))
+                : isDockedLeft
+                ? const BorderRadius.horizontal(right: Radius.circular(24))
+                : AppRadius.radiusFull;
+
             return AnimatedBuilder(
               animation: _expandAnimation,
               builder: (context, _) {
                 final t = _expandAnimation.value;
                 final currentWidth = ui.lerpDouble(
-                  _ballSize,
+                  collapsedWidth,
                   expandedWidth,
                   t,
                 )!;
                 final currentLeft = ui.lerpDouble(
-                  ballX,
+                  collapsedLeft,
                   clampedExpandedLeft,
                   t,
                 )!;
+                final currentRadius =
+                    BorderRadius.lerp(
+                      collapsedBorderRadius,
+                      AppRadius.radiusFull,
+                      t,
+                    ) ??
+                    AppRadius.radiusFull;
 
                 final collapsedOpacity = (1.0 - (t * 2.2)).clamp(0.0, 1.0);
                 final expandedOpacity = ((t - 0.2) / 0.8).clamp(0.0, 1.0);
@@ -256,7 +279,7 @@ class _FloatingQuickBallState extends State<FloatingQuickBall>
                           onPanEnd: _onPanEnd,
                           child: AnimatedOpacity(
                             duration: const Duration(milliseconds: 180),
-                            opacity: (_isExpanded || _isDragging) ? 1.0 : 0.92,
+                            opacity: (_isExpanded || _isDragging) ? 1.0 : 0.55,
                             child: DecoratedBox(
                               decoration: BoxDecoration(
                                 gradient: const LinearGradient(
@@ -268,7 +291,7 @@ class _FloatingQuickBallState extends State<FloatingQuickBall>
                                     AppColors.floatingBarBackground,
                                   ],
                                 ),
-                                borderRadius: AppRadius.radiusFull,
+                                borderRadius: currentRadius,
                                 border: Border.all(
                                   color: _isDragging
                                       ? AppColors.voiceWaveform.withValues(
@@ -283,23 +306,24 @@ class _FloatingQuickBallState extends State<FloatingQuickBall>
                                   BoxShadow(
                                     color: AppColors.floatingBarBackground
                                         .withValues(
-                                          alpha: _isDragging ? 0.55 : 0.38,
+                                          alpha: _isDragging ? 0.45 : 0.18,
                                         ),
                                     blurRadius: _isDragging
-                                        ? AppSpacing.xl
-                                        : AppSpacing.md,
-                                    offset: const Offset(0, AppSpacing.xxs),
+                                        ? AppSpacing.lg
+                                        : AppSpacing.xs,
+                                    offset: const Offset(0, AppSpacing.xxxs),
                                   ),
-                                  BoxShadow(
-                                    color: AppColors.primary.withValues(
-                                      alpha: _isExpanded ? 0.22 : 0.16,
+                                  if (_isExpanded || _isDragging)
+                                    BoxShadow(
+                                      color: AppColors.primary.withValues(
+                                        alpha: 0.18,
+                                      ),
+                                      blurRadius: AppSpacing.sm,
                                     ),
-                                    blurRadius: AppSpacing.sm,
-                                  ),
                                 ],
                               ),
                               child: ClipRRect(
-                                borderRadius: AppRadius.radiusFull,
+                                borderRadius: currentRadius,
                                 child: Stack(
                                   alignment: Alignment.center,
                                   children: [
@@ -308,7 +332,9 @@ class _FloatingQuickBallState extends State<FloatingQuickBall>
                                         ignoring: _isExpanded,
                                         child: Opacity(
                                           opacity: collapsedOpacity,
-                                          child: _buildCollapsedBallContent(),
+                                          child: _buildCollapsedBallContent(
+                                            isEdgeDocked: isEdgeDocked,
+                                          ),
                                         ),
                                       ),
                                     if (expandedOpacity > 0)
@@ -349,7 +375,7 @@ class _FloatingQuickBallState extends State<FloatingQuickBall>
     );
   }
 
-  Widget _buildCollapsedBallContent() {
+  Widget _buildCollapsedBallContent({bool isEdgeDocked = false}) {
     return Tooltip(
       message: StringConstants.quickCaptureTitle,
       child: Material(
@@ -360,57 +386,65 @@ class _FloatingQuickBallState extends State<FloatingQuickBall>
           onTap: _toggleExpanded,
           onLongPress: () => _triggerModeAndCollapse(QuickCaptureMode.voice),
           child: SizedBox(
-            width: _ballSize,
+            width: isEdgeDocked ? _dockedTabWidth : _ballSize,
             height: _ballSize,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Container(
-                  width: AppSpacing.xxl + AppSpacing.xs,
-                  height: AppSpacing.xxl + AppSpacing.xs,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        AppColors.primary.withValues(alpha: 0.32),
-                        AppColors.voiceWaveform.withValues(alpha: 0.26),
-                      ],
+            child: isEdgeDocked
+                ? const Center(
+                    child: Icon(
+                      Icons.bolt_rounded,
+                      color: AppColors.textWhite,
+                      size: 19,
                     ),
+                  )
+                : Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Container(
+                        width: AppSpacing.xxl + AppSpacing.xs,
+                        height: AppSpacing.xxl + AppSpacing.xs,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              AppColors.primary.withValues(alpha: 0.32),
+                              AppColors.voiceWaveform.withValues(alpha: 0.26),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const Icon(
+                        Icons.bolt_rounded,
+                        color: AppColors.textWhite,
+                        size: AppSpacing.lg + AppSpacing.xxxs,
+                      ),
+                      Positioned(
+                        top: AppSpacing.xs,
+                        right: AppSpacing.sm - AppSpacing.xxxs,
+                        child: Container(
+                          width: AppSpacing.xxs + 1,
+                          height: AppSpacing.xxs + 1,
+                          decoration: const BoxDecoration(
+                            color: AppColors.voiceWaveform,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        bottom: AppSpacing.xs,
+                        left: AppSpacing.sm - AppSpacing.xxxs,
+                        child: Container(
+                          width: AppSpacing.xxs,
+                          height: AppSpacing.xxs,
+                          decoration: const BoxDecoration(
+                            color: AppColors.moduleMoneyLight,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                const Icon(
-                  Icons.bolt_rounded,
-                  color: AppColors.textWhite,
-                  size: AppSpacing.lg + AppSpacing.xxxs,
-                ),
-                Positioned(
-                  top: AppSpacing.xs,
-                  right: AppSpacing.sm - AppSpacing.xxxs,
-                  child: Container(
-                    width: AppSpacing.xxs + 1,
-                    height: AppSpacing.xxs + 1,
-                    decoration: const BoxDecoration(
-                      color: AppColors.voiceWaveform,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-                Positioned(
-                  bottom: AppSpacing.xs,
-                  left: AppSpacing.sm - AppSpacing.xxxs,
-                  child: Container(
-                    width: AppSpacing.xxs,
-                    height: AppSpacing.xxs,
-                    decoration: const BoxDecoration(
-                      color: AppColors.moduleMoneyLight,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-              ],
-            ),
           ),
         ),
       ),

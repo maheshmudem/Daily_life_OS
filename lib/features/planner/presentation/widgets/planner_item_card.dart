@@ -58,28 +58,11 @@ class _PlannerItemCardState extends State<PlannerItemCard> {
   static const double _checkSize = 21;
   static const double _titleLineHeight = 20;
   static const double _contentInset = _checkSize + 10;
-  static const double _actionHeight = 28;
 
   late bool _isExpanded =
       !widget.item.isDone &&
       widget.item.checklist.isNotEmpty &&
       widget.item.checklist.length <= 3;
-
-  ({String label, Color color})? _dayPartInfo(String? rawTime) {
-    if (rawTime == null || rawTime.trim().isEmpty) return null;
-    final clean = rawTime.trim().toUpperCase();
-    final match = RegExp(
-      r'^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$',
-    ).firstMatch(clean);
-    if (match == null) return null;
-    var h = int.tryParse(match.group(1)!) ?? 0;
-    final period = match.group(3);
-    if (period == 'PM' && h < 12) h += 12;
-    if (period == 'AM' && h == 12) h = 0;
-    if (h < 12) return (label: 'Morning', color: AppColors.routineMorning);
-    if (h < 17) return (label: 'Afternoon', color: AppColors.routineAfternoon);
-    return (label: 'Evening', color: AppColors.routineEvening);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -90,141 +73,132 @@ class _PlannerItemCardState extends State<PlannerItemCard> {
         ? AppColors.error
         : (item.isDone ? AppColors.success : item.color);
 
-    final Color borderColor;
-    if (item.isOverdue) {
-      borderColor = AppColors.error.withValues(alpha: 0.45);
-    } else if (item.isDone) {
-      borderColor = AppColors.success.withValues(alpha: 0.32);
-    } else {
-      borderColor = palette.divider;
-    }
+    final Color borderColor = palette.divider;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppSpacing.xs),
-      decoration: BoxDecoration(
-        color: palette.card,
-        borderRadius: AppRadius.radiusMd,
-        border: Border.all(color: borderColor),
-        boxShadow: palette.isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: AppColors.black.withValues(alpha: 0.025),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          Positioned(
-            left: 0,
-            top: 0,
-            bottom: 0,
-            width: 3.5,
-            child: ColoredBox(
-              color: item.isDone
-                  ? spineColor.withValues(alpha: 0.55)
-                  : spineColor,
+    return RepaintBoundary(
+      child: Container(
+        margin: const EdgeInsets.only(bottom: AppSpacing.xs),
+        decoration: BoxDecoration(
+          color: palette.card,
+          borderRadius: AppRadius.radiusMd,
+          border: Border.all(color: borderColor),
+          boxShadow: palette.isDark
+              ? null
+              : [
+                  BoxShadow(
+                    color: AppColors.black.withValues(alpha: 0.025),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          children: [
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: 3.5,
+              child: ColoredBox(
+                color: item.isDone
+                    ? spineColor.withValues(alpha: 0.55)
+                    : spineColor,
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 12, 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildCheck(palette, item),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: InkWell(
-                        onTap: widget.onEdit,
-                        borderRadius: AppRadius.radiusXs,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildTitleRow(palette, item),
-                            const SizedBox(height: 4),
-                            _buildMeta(palette, item),
-                            if (item.notes.trim().isNotEmpty) ...[
-                              const SizedBox(height: 5),
-                              ExpandableTextWidget(
-                                text: item.notes.trim(),
-                                collapsedMaxLines: 2,
-                                characterThreshold: 65,
-                                toggleColor: AppColors.moduleTime,
-                                style: context.text.bodySmall?.copyWith(
-                                  fontSize: 13,
-                                  height: 1.38,
-                                  color: palette.body,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildCheck(palette, item),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: InkWell(
+                          onTap: widget.onEdit,
+                          borderRadius: AppRadius.radiusXs,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildTitleRow(palette, item),
+                              const SizedBox(height: 4),
+                              _buildMeta(palette, item),
+                              if (item.notes.trim().isNotEmpty) ...[
+                                const SizedBox(height: 5),
+                                ExpandableTextWidget(
+                                  text: item.notes.trim(),
+                                  collapsedMaxLines: 2,
+                                  characterThreshold: 65,
+                                  toggleColor: AppColors.moduleTime,
+                                  style: context.text.bodySmall?.copyWith(
+                                    fontSize: 13,
+                                    height: 1.38,
+                                    color: palette.body,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (!item.isDone && widget.onStartFocus != null) ...[
+                        const SizedBox(width: 4),
+                        Tooltip(
+                          message: 'Start Focus Sprint',
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(7),
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              widget.onStartFocus!();
+                            },
+                            child: Container(
+                              width: 26,
+                              height: _titleLineHeight + 2,
+                              decoration: BoxDecoration(
+                                color: AppColors.moduleTime.withValues(
+                                  alpha: palette.isDark ? 0.18 : 0.11,
+                                ),
+                                borderRadius: BorderRadius.circular(7),
+                              ),
+                              child: const Center(
+                                child: Icon(
+                                  Icons.bolt_rounded,
+                                  size: 15.5,
+                                  color: AppColors.moduleTime,
                                 ),
                               ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (!item.isDone && widget.onStartFocus != null) ...[
-                      const SizedBox(width: 4),
-                      Tooltip(
-                        message: 'Start Focus Sprint',
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(7),
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            widget.onStartFocus!();
-                          },
-                          child: Container(
-                            width: 26,
-                            height: _titleLineHeight + 2,
-                            decoration: BoxDecoration(
-                              color: AppColors.moduleTime.withValues(
-                                alpha: palette.isDark ? 0.18 : 0.11,
-                              ),
-                              borderRadius: BorderRadius.circular(7),
-                            ),
-                            child: const Center(
-                              child: Icon(
-                                Icons.bolt_rounded,
-                                size: 15.5,
-                                color: AppColors.moduleTime,
-                              ),
                             ),
                           ),
                         ),
-                      ),
+                      ],
+                      const SizedBox(width: 2),
+                      _buildMenu(palette, item),
                     ],
-                    const SizedBox(width: 2),
-                    _buildMenu(palette, item),
-                  ],
-                ),
+                  ),
 
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  alignment: Alignment.topCenter,
-                  child: (_isExpanded && item.checklist.isNotEmpty)
-                      ? Padding(
-                          padding: const EdgeInsets.only(
-                            top: AppSpacing.xs,
-                            left: _contentInset,
-                          ),
-                          child: _buildChecklist(palette, item),
-                        )
-                      : const SizedBox.shrink(),
-                ),
-
-                const SizedBox(height: AppSpacing.xs),
-                Divider(height: 1, thickness: 1, color: palette.divider),
-                const SizedBox(height: 4),
-                _buildActions(palette, item),
-              ],
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: (_isExpanded && item.checklist.isNotEmpty)
+                        ? Padding(
+                            padding: const EdgeInsets.only(
+                              top: AppSpacing.xs,
+                              left: _contentInset,
+                            ),
+                            child: _buildChecklist(palette, item),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                  _buildContextualBillAction(item),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -245,7 +219,8 @@ class _PlannerItemCardState extends State<PlannerItemCard> {
           height: _titleLineHeight,
           child: Center(
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
               width: _checkSize,
               height: _checkSize,
               decoration: BoxDecoration(
@@ -257,14 +232,31 @@ class _PlannerItemCardState extends State<PlannerItemCard> {
                       : (item.isOverdue ? AppColors.error : palette.border),
                   width: 1.8,
                 ),
+                boxShadow: isDone
+                    ? [
+                        BoxShadow(
+                          color: AppColors.moduleTime.withValues(alpha: 0.34),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ]
+                    : null,
               ),
-              child: isDone
-                  ? const Icon(
-                      Icons.check_rounded,
-                      size: 13.5,
-                      color: AppColors.textWhite,
-                    )
-                  : null,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                switchInCurve: Curves.easeOutBack,
+                switchOutCurve: Curves.easeIn,
+                transitionBuilder: (child, animation) =>
+                    ScaleTransition(scale: animation, child: child),
+                child: isDone
+                    ? const Icon(
+                        Icons.check_rounded,
+                        key: ValueKey('planner_checked'),
+                        size: 13.5,
+                        color: AppColors.textWhite,
+                      )
+                    : const SizedBox.shrink(key: ValueKey('planner_unchecked')),
+              ),
             ),
           ),
         ),
@@ -312,10 +304,9 @@ class _PlannerItemCardState extends State<PlannerItemCard> {
     );
   }
 
-  // ── Metadata line ─────────────────────────────────────────────────────────
+  // ── Metadata line (Things-3 compact: date/time + single status/category) ──
   Widget _buildMeta(AppPalette palette, PlannerItemEntity item) {
     final metaColor = item.isOverdue ? AppColors.error : palette.caption;
-    final dayPart = _dayPartInfo(item.startTime);
     return Wrap(
       spacing: 8,
       runSpacing: 4,
@@ -333,8 +324,6 @@ class _PlannerItemCardState extends State<PlannerItemCard> {
             label: item.timeRange,
             color: metaColor,
           ),
-        if (dayPart != null && !item.isDone)
-          _Pill(label: dayPart.label, color: dayPart.color),
         if (item.isRecurring)
           _MetaItem(
             icon: Icons.repeat_rounded,
@@ -474,105 +463,22 @@ class _PlannerItemCardState extends State<PlannerItemCard> {
     );
   }
 
-  // ── Footer actions ────────────────────────────────────────────────────────
-  Widget _buildActions(AppPalette palette, PlannerItemEntity item) {
-    final quietStyle = TextButton.styleFrom(
-      foregroundColor: palette.body,
-      minimumSize: const Size(0, _actionHeight),
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      visualDensity: VisualDensity.compact,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      textStyle: context.text.captionBold.copyWith(
-        fontSize: 12,
-        fontWeight: FontWeight.w600,
+  // ── Contextual Bill Action (shown only when a bill amount is detected) ──
+  Widget _buildContextualBillAction(PlannerItemEntity item) {
+    if (item.isDone || widget.onLogBillPayment == null) {
+      return const SizedBox.shrink();
+    }
+    final billAmt = LifePulseEngine.detectBillAmount(item.title, item.notes);
+    if (billAmt == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.xs, left: _contentInset),
+      child: AppCrossLinkChip(
+        icon: Icons.payments_outlined,
+        label: 'Log ${CurrencyUtils.format(billAmt, decimals: 0)}',
+        accentColor: AppColors.moduleMoney,
+        emphasized: true,
+        onTap: () => widget.onLogBillPayment!(billAmt),
       ),
-    );
-
-    return Row(
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(width: _contentInset - 8),
-                if (widget.onEdit != null)
-                  TextButton.icon(
-                    onPressed: widget.onEdit,
-                    style: quietStyle,
-                    icon: const Icon(Icons.edit_outlined, size: 13.5),
-                    label: const AppText('Edit'),
-                  ),
-                TextButton.icon(
-                  onPressed: widget.onSnooze,
-                  style: quietStyle,
-                  icon: const Icon(Icons.snooze_rounded, size: 13.5),
-                  label: const AppText('Snooze +15m', maxLines: 1),
-                ),
-                if (!item.isDone && widget.onLogBillPayment != null)
-                  Builder(
-                    builder: (context) {
-                      final billAmt = LifePulseEngine.detectBillAmount(
-                        item.title,
-                        item.notes,
-                      );
-                      if (billAmt == null) return const SizedBox.shrink();
-                      return Padding(
-                        padding: const EdgeInsets.only(left: 4),
-                        child: AppCrossLinkChip(
-                          icon: Icons.payments_outlined,
-                          label:
-                              'Log ${CurrencyUtils.format(billAmt, decimals: 0)}',
-                          accentColor: AppColors.moduleMoney,
-                          emphasized: true,
-                          onTap: () => widget.onLogBillPayment!(billAmt),
-                        ),
-                      );
-                    },
-                  ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.xs),
-        FilledButton.icon(
-          onPressed: () {
-            HapticFeedback.selectionClick();
-            widget.onToggle(!item.isDone);
-          },
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(0, _actionHeight),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            visualDensity: VisualDensity.compact,
-            padding: const EdgeInsets.fromLTRB(9, 0, 11, 0),
-            elevation: 0,
-            backgroundColor: item.isDone
-                ? palette.surfaceMuted
-                : AppColors.moduleTime.withValues(
-                    alpha: palette.isDark ? 0.22 : 0.13,
-                  ),
-            foregroundColor: item.isDone
-                ? palette.caption
-                : (palette.isDark
-                      ? AppColors.moduleTimeLight
-                      : AppColors.moduleTimeDark),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-            textStyle: context.text.captionBold.copyWith(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          icon: Icon(
-            item.isDone ? Icons.undo_rounded : Icons.check_rounded,
-            size: 14.5,
-          ),
-          label: AppText(item.isDone ? 'Undo' : 'Mark Done'),
-        ),
-      ],
     );
   }
 
@@ -621,12 +527,13 @@ class _PlannerItemCardState extends State<PlannerItemCard> {
             label: 'Focus Sprint',
             tintColor: AppColors.moduleTime,
           ),
-        AppDropdownItem(
-          value: 'snooze',
-          icon: Icons.snooze_rounded,
-          label: 'Snooze...',
-          tintColor: AppColors.moduleTime,
-        ),
+        if (!item.isDone)
+          AppDropdownItem(
+            value: 'snooze',
+            icon: Icons.snooze_rounded,
+            label: 'Snooze...',
+            tintColor: AppColors.moduleTime,
+          ),
         if (widget.onDuplicate != null)
           AppDropdownItem(
             value: 'duplicate',

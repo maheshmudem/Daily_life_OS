@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -17,6 +18,7 @@ import '../../../../core/constants/string_constants.dart';
 import '../../../../core/services/screen_security_service.dart';
 import '../../../../core/sync/workspace_sync_bus.dart';
 import '../../../../core/utils/snackbar_utils.dart';
+import '../../../../core/widgets/app_premium_hero_card.dart';
 import '../../../../core/widgets/confirmation_dialog.dart';
 import '../../../../core/widgets/feature_scaffold.dart';
 import '../../../../di/injection_container.dart';
@@ -28,19 +30,23 @@ import 'package:daily_life_os/features/security/presentation/widgets/security_se
 import 'package:daily_life_os/features/security/presentation/widgets/vault_lock_screen.dart';
 
 class VaultPage extends StatelessWidget {
-  const VaultPage({super.key});
+  final bool manageScreenSecurity;
+
+  const VaultPage({super.key, this.manageScreenSecurity = true});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => sl<VaultBloc>()..add(const LoadVault()),
-      child: const _VaultView(),
+      child: _VaultView(manageScreenSecurity: manageScreenSecurity),
     );
   }
 }
 
 class _VaultView extends StatefulWidget {
-  const _VaultView();
+  final bool manageScreenSecurity;
+
+  const _VaultView({this.manageScreenSecurity = true});
 
   @override
   State<_VaultView> createState() => _VaultViewState();
@@ -95,7 +101,8 @@ class _VaultViewState extends State<_VaultView>
     WidgetsBinding.instance.addObserver(this);
     _tabController = TabController(length: 2, vsync: this);
     _generatedPreviewKey = _generateEntropyKey(_generatorLength);
-    if (sl.isRegistered<ScreenSecurityService>()) {
+    if (widget.manageScreenSecurity &&
+        sl.isRegistered<ScreenSecurityService>()) {
       unawaited(sl<ScreenSecurityService>().setSecure(true));
     }
     _loadPersistedVaultData();
@@ -295,7 +302,8 @@ class _VaultViewState extends State<_VaultView>
 
   @override
   void dispose() {
-    if (sl.isRegistered<ScreenSecurityService>()) {
+    if (widget.manageScreenSecurity &&
+        sl.isRegistered<ScreenSecurityService>()) {
       unawaited(sl<ScreenSecurityService>().setSecure(false));
     }
     _vaultSyncSub?.cancel();
@@ -450,72 +458,30 @@ class _VaultViewState extends State<_VaultView>
           ),
           actionsEndPadding: AppSpacing.pageGutter,
           actions: [
-            // Compact Decoy Pill Toggle (PRD Feature)
-            GestureDetector(
-              onTap: () {
-                HapticFeedback.selectionClick();
-                final nextDecoy = !isDecoy;
-                if (nextDecoy) {
-                  sl<SecurityRepository>().lockSession();
-                }
-                context.read<VaultBloc>().add(const ToggleDecoyMode());
-                SnackbarUtils.showMessage(
-                  context,
-                  nextDecoy
-                      ? 'Decoy Mode active! Safe dummy data shown.'
-                      : 'Standard Secure Vault active.',
-                  duration: const Duration(seconds: 2),
-                );
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                height: AppSpacing.xxl + AppSpacing.xxs,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.xs + AppSpacing.xxxs,
-                ),
-                decoration: BoxDecoration(
-                  color: isDecoy
-                      ? AppColors.error.withValues(alpha: 0.14)
-                      : palette.card,
-                  borderRadius: BorderRadius.circular(11),
-                  border: Border.all(
-                    color: isDecoy
-                        ? AppColors.error.withValues(alpha: 0.5)
-                        : palette.border,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: AppSpacing.xs - AppSpacing.xxxs,
-                      height: AppSpacing.xs - AppSpacing.xxxs,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: isDecoy ? AppColors.error : palette.caption,
-                      ),
-                    ),
-                    AppSpacing.gapW4,
-                    AppText(
-                      'Decoy',
-                      style: context.text.labelSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: isDecoy ? AppColors.error : palette.body,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.xs - AppSpacing.xxxs),
             FeatureIconButton(
               tooltip: 'Security Settings',
               icon: Icons.shield_outlined,
-              color: AppColors.moduleVault,
+              color: isDecoy ? AppColors.error : AppColors.moduleVault,
               onPressed: () {
                 SecuritySettingsSheet.show(
                   context,
                   securityRepository: sl<SecurityRepository>(),
+                  isDecoyMode: isDecoy,
+                  onToggleDecoy: () {
+                    HapticFeedback.selectionClick();
+                    final nextDecoy = !isDecoy;
+                    if (nextDecoy) {
+                      sl<SecurityRepository>().lockSession();
+                    }
+                    context.read<VaultBloc>().add(const ToggleDecoyMode());
+                    SnackbarUtils.showMessage(
+                      context,
+                      nextDecoy
+                          ? 'Decoy Mode active! Safe dummy data shown.'
+                          : 'Standard Secure Vault active.',
+                      duration: const Duration(seconds: 2),
+                    );
+                  },
                   onLockNow: () {
                     setState(() => _isUnlocked = false);
                     sl<SecurityRepository>().lockSession();
@@ -526,7 +492,7 @@ class _VaultViewState extends State<_VaultView>
                 });
               },
             ),
-            const SizedBox(width: AppSpacing.xs - AppSpacing.xxxs),
+            const SizedBox(width: 8),
             FeatureIconButton(
               tooltip: !_isSecurityEnabled
                   ? 'Set Up Security'
@@ -558,13 +524,12 @@ class _VaultViewState extends State<_VaultView>
               },
             ),
             if (_isUnlocked) ...[
-              const SizedBox(width: AppSpacing.xs - AppSpacing.xxxs),
+              const SizedBox(width: 8),
               FeatureIconButton(
                 tooltip: 'Add Vault Item',
                 icon: Icons.add_rounded,
                 color: AppColors.textWhite,
                 backgroundColor: AppColors.moduleVault,
-                borderColor: AppColors.moduleVault,
                 onPressed: () => _showAddVaultItemSheet(context),
               ),
             ],
@@ -614,17 +579,21 @@ class _VaultViewState extends State<_VaultView>
               ? TabBarView(
                   controller: _tabController,
                   children: [
-                    _buildPasswordsTab(
-                      context,
-                      _mergedPasswords(state.passwords),
-                      _mergedDocuments(state.documents),
-                      isDecoy,
+                    RepaintBoundary(
+                      child: _buildPasswordsTab(
+                        context,
+                        _mergedPasswords(state.passwords),
+                        _mergedDocuments(state.documents),
+                        isDecoy,
+                      ),
                     ),
-                    _buildDocumentsTab(
-                      context,
-                      _mergedDocuments(state.documents),
-                      _mergedPasswords(state.passwords),
-                      isDecoy,
+                    RepaintBoundary(
+                      child: _buildDocumentsTab(
+                        context,
+                        _mergedDocuments(state.documents),
+                        _mergedPasswords(state.passwords),
+                        isDecoy,
+                      ),
                     ),
                   ],
                 )
@@ -662,39 +631,34 @@ class _VaultViewState extends State<_VaultView>
     required int expiringCount,
     int weakPasswordCount = 0,
   }) {
-    final palette = context.palette;
+    final badgeAccent = isDecoy ? AppColors.error : AppColors.moduleVaultLight;
+    final statusAccent = _isSecurityEnabled
+        ? AppColors.emeraldGlow
+        : AppColors.warning;
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: palette.card,
-        borderRadius: AppRadius.borderLg,
-        border: Border.all(
-          color: !_isSecurityEnabled
-              ? AppColors.warning.withValues(alpha: 0.45)
-              : palette.border,
-        ),
-      ),
+    return AppPremiumHeroCard.vault(
+      padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Container(
-                width: AppSpacing.xxxl,
-                height: AppSpacing.xxxl,
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [AppColors.moduleVault, AppColors.secondary],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: badgeAccent.withValues(alpha: 0.18),
+                  borderRadius: AppRadius.radiusSm,
+                  border: Border.all(
+                    color: badgeAccent.withValues(alpha: 0.35),
                   ),
-                  borderRadius: AppRadius.borderMd,
                 ),
-                child: const Icon(
-                  Icons.security_rounded,
-                  color: AppColors.textWhite,
-                  size: AppSpacing.lg,
+                child: Icon(
+                  isDecoy
+                      ? Icons.theater_comedy_outlined
+                      : Icons.security_rounded,
+                  color: badgeAccent,
+                  size: 20,
                 ),
               ),
               AppSpacing.gapW12,
@@ -712,10 +676,10 @@ class _VaultViewState extends State<_VaultView>
                             : 'Zero-Knowledge Encrypted',
                         maxLines: 1,
                         style: context.text.titleSmall?.copyWith(
-                          fontSize: 14.5,
+                          fontSize: 15,
                           fontWeight: FontWeight.w700,
                           letterSpacing: -0.25,
-                          color: palette.heading,
+                          color: AppColors.textWhite,
                         ),
                       ),
                     ),
@@ -732,21 +696,18 @@ class _VaultViewState extends State<_VaultView>
                               vertical: 1.5,
                             ),
                             decoration: BoxDecoration(
-                              color:
-                                  (_isSecurityEnabled
-                                          ? AppColors.success
-                                          : AppColors.warning)
-                                      .withValues(alpha: 0.14),
+                              color: statusAccent.withValues(alpha: 0.18),
                               borderRadius: AppRadius.radiusFull,
+                              border: Border.all(
+                                color: statusAccent.withValues(alpha: 0.35),
+                              ),
                             ),
                             child: AppText(
                               _isSecurityEnabled ? 'Protected' : 'Unsecured',
                               style: context.text.labelSmall?.copyWith(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w700,
-                                color: _isSecurityEnabled
-                                    ? AppColors.success
-                                    : AppColors.warning,
+                                color: statusAccent,
                               ),
                             ),
                           ),
@@ -759,7 +720,9 @@ class _VaultViewState extends State<_VaultView>
                                 : 'Encrypted on device',
                             maxLines: 1,
                             style: context.text.labelSmall?.copyWith(
-                              color: palette.caption,
+                              color: AppColors.textWhite.withValues(
+                                alpha: 0.72,
+                              ),
                             ),
                           ),
                         ],
@@ -768,26 +731,27 @@ class _VaultViewState extends State<_VaultView>
                   ],
                 ),
               ),
-              AppSpacing.gapW8,
-              if (!_isSecurityEnabled)
+              if (!_isSecurityEnabled) ...[
+                AppSpacing.gapW8,
                 InkWell(
                   borderRadius: AppRadius.borderSm,
                   onTap: () => _openSecuritySetup(context),
                   child: Container(
-                    height: AppSpacing.xxl + AppSpacing.xxxs,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.xs + AppSpacing.xxxs,
-                    ),
-                    decoration: const BoxDecoration(
-                      color: AppColors.moduleVault,
+                    height: 32,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: BoxDecoration(
+                      color: AppColors.textWhite.withValues(alpha: 0.16),
                       borderRadius: AppRadius.borderSm,
+                      border: Border.all(
+                        color: AppColors.textWhite.withValues(alpha: 0.24),
+                      ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const Icon(
                           Icons.shield_rounded,
-                          size: AppSpacing.sm + 1,
+                          size: 13,
                           color: AppColors.textWhite,
                         ),
                         AppSpacing.gapW4,
@@ -801,85 +765,49 @@ class _VaultViewState extends State<_VaultView>
                       ],
                     ),
                   ),
-                )
-              else
-                InkWell(
-                  borderRadius: AppRadius.borderSm,
-                  onTap: () {
-                    setState(() => _isUnlocked = false);
-                    context.read<VaultBloc>().add(const LockVault());
-                  },
-                  child: Container(
-                    height: AppSpacing.xxl + AppSpacing.xxxs,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.xs + AppSpacing.xxxs,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.moduleVault.withValues(alpha: 0.12),
-                      borderRadius: AppRadius.borderSm,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.lock_outline_rounded,
-                          size: AppSpacing.sm + 1,
-                          color: AppColors.moduleVault,
-                        ),
-                        AppSpacing.gapW4,
-                        AppText(
-                          'Lock',
-                          style: context.text.labelSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.moduleVault,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 ),
+              ],
             ],
           ),
           AppSpacing.gapH12,
-          Container(
-            padding: const EdgeInsets.symmetric(
-              vertical: AppSpacing.xs,
-              horizontal: AppSpacing.xs,
-            ),
-            decoration: BoxDecoration(
-              color: palette.surfaceMuted,
-              borderRadius: AppRadius.borderMd,
-              border: Border.all(color: palette.border),
-            ),
+          Divider(
+            height: 1,
+            thickness: 1,
+            color: AppColors.textWhite.withValues(alpha: 0.14),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.xs),
             child: Row(
               children: [
                 Expanded(
                   child: _buildMiniVaultStat(
                     context: context,
                     icon: Icons.key_rounded,
-                    color: AppColors.moduleVault,
+                    color: AppColors.moduleVaultLight,
                     label: 'Logins',
                     value: '$passwordCount Saved',
+                    onDarkSurface: true,
                   ),
                 ),
                 Container(
                   width: 1,
                   height: AppSpacing.xl,
-                  color: palette.border,
+                  color: AppColors.textWhite.withValues(alpha: 0.14),
                 ),
                 Expanded(
                   child: _buildMiniVaultStat(
                     context: context,
                     icon: Icons.verified_outlined,
-                    color: AppColors.secondary,
+                    color: AppColors.primaryLight,
                     label: 'Warranties',
                     value: '$documentCount Docs',
+                    onDarkSurface: true,
                   ),
                 ),
                 Container(
                   width: 1,
                   height: AppSpacing.xl,
-                  color: palette.border,
+                  color: AppColors.textWhite.withValues(alpha: 0.14),
                 ),
                 Expanded(
                   child: InkWell(
@@ -899,13 +827,14 @@ class _VaultViewState extends State<_VaultView>
                           : Icons.check_circle_outline_rounded,
                       color: (expiringCount > 0 || weakPasswordCount > 0)
                           ? AppColors.warning
-                          : AppColors.success,
+                          : AppColors.emeraldGlow,
                       label: StringConstants.vaultExpiringDocsLabel,
                       value: expiringCount > 0
                           ? '$expiringCount Expiring'
                           : (weakPasswordCount > 0
                                 ? '$weakPasswordCount Weak'
                                 : 'All Clear'),
+                      onDarkSurface: true,
                     ),
                   ),
                 ),
@@ -923,6 +852,7 @@ class _VaultViewState extends State<_VaultView>
     required Color color,
     required String label,
     required String value,
+    bool onDarkSurface = false,
   }) {
     final palette = context.palette;
 
@@ -944,7 +874,9 @@ class _VaultViewState extends State<_VaultView>
                     label,
                     style: context.text.labelSmall?.copyWith(
                       fontSize: 11,
-                      color: palette.caption,
+                      color: onDarkSurface
+                          ? AppColors.textWhite.withValues(alpha: 0.68)
+                          : palette.caption,
                     ),
                   ),
                 ),
@@ -956,7 +888,9 @@ class _VaultViewState extends State<_VaultView>
                     style: context.text.labelMedium?.copyWith(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
-                      color: palette.heading,
+                      color: onDarkSurface
+                          ? AppColors.textWhite
+                          : palette.heading,
                     ),
                   ),
                 ),
@@ -1013,11 +947,12 @@ class _VaultViewState extends State<_VaultView>
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1080),
         child: ListView(
+          scrollCacheExtent: const ScrollCacheExtent.pixels(600),
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.pageGutter,
             AppSpacing.sm,
             AppSpacing.pageGutter,
-            AppSpacing.huge * 2,
+            112,
           ),
           children: [
             // 1. Unified Watchtower Overview Card
@@ -1137,7 +1072,6 @@ class _VaultViewState extends State<_VaultView>
               decoration: BoxDecoration(
                 color: accent.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(11),
-                border: Border.all(color: accent.withValues(alpha: 0.25)),
               ),
               child: Icon(
                 item.icon,
@@ -1205,7 +1139,7 @@ class _VaultViewState extends State<_VaultView>
                           ),
                         ),
                         AppText(
-                          '  •  ',
+                          ', ',
                           style: context.text.bodySmall?.copyWith(
                             fontSize: 12,
                             color: palette.caption,
@@ -1494,11 +1428,12 @@ class _VaultViewState extends State<_VaultView>
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1080),
         child: ListView(
+          scrollCacheExtent: const ScrollCacheExtent.pixels(600),
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.pageGutter,
             AppSpacing.sm,
             AppSpacing.pageGutter,
-            AppSpacing.huge * 2,
+            112,
           ),
           children: [
             // 1. Unified Watchtower Overview Card

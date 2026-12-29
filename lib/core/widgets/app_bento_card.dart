@@ -64,9 +64,9 @@ class AppBentoCard extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: (palette.isDark ? AppColors.black : AppColors.shadowColor)
-                .withValues(alpha: palette.isDark ? 0.30 : 0.04),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
+                .withValues(alpha: palette.isDark ? 0.22 : 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -129,7 +129,7 @@ class AppBentoCard extends StatelessWidget {
                   ],
                 ],
               ),
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: AppSpacing.sm),
             ],
             child,
           ],

@@ -53,12 +53,11 @@ class TransactionTile extends StatelessWidget {
           : CrossAxisAlignment.center,
       children: [
         Container(
-          width: 42,
-          height: 42,
+          width: 40,
+          height: 40,
           decoration: BoxDecoration(
             color: tileColor.withValues(alpha: isDark ? 0.16 : 0.11),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: tileColor.withValues(alpha: 0.22)),
+            borderRadius: BorderRadius.circular(11),
           ),
           child: Icon(tileIcon, color: tileColor, size: 19),
         ),
@@ -102,9 +101,8 @@ class TransactionTile extends StatelessWidget {
                       vertical: 1.5,
                     ),
                     decoration: BoxDecoration(
-                      color: palette.surfaceSubtle,
+                      color: palette.surfaceMuted,
                       borderRadius: BorderRadius.circular(5),
-                      border: Border.all(color: palette.border),
                     ),
                     child: AppText(
                       transaction.mode,

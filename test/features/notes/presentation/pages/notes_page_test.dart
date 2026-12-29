@@ -53,11 +53,12 @@ void main() {
         await tester.pumpWidget(buildTestApp());
         await tester.pumpAndSettle();
 
-        // 1. Header & Overview Strip rendered
+        // 1. Header & search/view controls rendered
         expect(find.text('New Note'), findsOneWidget);
-        expect(find.text('Total'), findsOneWidget);
-        expect(find.text('Lists'), findsOneWidget);
-        expect(find.text('@Tags'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('toggle_notes_view_mode')),
+          findsOneWidget,
+        );
 
         // 2. Open Note Editor Sheet & create a new note with checklist
         await tester.tap(find.text('New Note'));
@@ -91,12 +92,11 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('1/2'), findsOneWidget);
 
-        // 4. Daily Scratchpad UI, quick-insert tokens, and Save as Note
-        expect(
-          find.text(StringConstants.dailyScratchpad.toUpperCase()),
-          findsOneWidget,
-        );
+        // 4. Daily Scratchpad starts collapsed when empty; tap header to expand
+        expect(find.text(StringConstants.dailyScratchpad), findsOneWidget);
         expect(find.text('Instant auto-save'), findsOneWidget);
+        await tester.tap(find.text(StringConstants.dailyScratchpad));
+        await tester.pumpAndSettle();
         expect(find.text(StringConstants.scratchpadHint), findsOneWidget);
 
         final scratchpadFinder = find.widgetWithText(

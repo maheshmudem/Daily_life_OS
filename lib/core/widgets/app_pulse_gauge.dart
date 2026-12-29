@@ -44,60 +44,62 @@ class AppPulseGauge extends StatelessWidget {
     final text = context.text;
     final clampedScore = score.clamp(0, 100);
 
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 520),
-      curve: Curves.easeOutCubic,
-      builder: (context, animFactor, _) {
-        final animatedScore = (clampedScore * animFactor).round();
-        return SizedBox(
-          width: size,
-          height: size,
-          child: CustomPaint(
-            painter: _PulseGaugePainter(
-              segments: segments,
-              animFactor: animFactor,
-              trackColor: palette.surfaceSubtle.withValues(
-                alpha: palette.isDark ? 0.55 : 0.85,
+    return RepaintBoundary(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 460),
+        curve: Curves.easeOutCubic,
+        builder: (context, animFactor, _) {
+          final animatedScore = (clampedScore * animFactor).round();
+          return SizedBox(
+            width: size,
+            height: size,
+            child: CustomPaint(
+              painter: _PulseGaugePainter(
+                segments: segments,
+                animFactor: animFactor,
+                trackColor: palette.surfaceSubtle.withValues(
+                  alpha: palette.isDark ? 0.55 : 0.85,
+                ),
+                strokeWidth: strokeWidth,
               ),
-              strokeWidth: strokeWidth,
-            ),
-            child: Center(
-              child: Padding(
-                padding: EdgeInsets.all(strokeWidth + 6),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AppText(
-                        '$animatedScore',
-                        style: text.headlineMedium?.copyWith(
-                          fontSize: size * 0.27,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.8,
-                          height: 1.0,
-                          color: palette.heading,
-                          fontFeatures: const [FontFeature.tabularFigures()],
+              child: Center(
+                child: Padding(
+                  padding: EdgeInsets.all(strokeWidth + 6),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AppText(
+                          '$animatedScore',
+                          style: text.headlineMedium?.copyWith(
+                            fontSize: size * 0.27,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.8,
+                            height: 1.0,
+                            color: palette.heading,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      AppText(
-                        centerCaption,
-                        style: text.labelSmall?.copyWith(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: palette.caption,
+                        const SizedBox(height: 2),
+                        AppText(
+                          centerCaption,
+                          style: text.labelSmall?.copyWith(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: palette.caption,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

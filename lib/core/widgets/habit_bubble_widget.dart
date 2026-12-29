@@ -75,7 +75,6 @@ class HabitBubbleWidget extends StatelessWidget {
     final hasCategory = category != null && category!.isNotEmpty;
     final hasReminder =
         reminderEnabled && reminderTime != null && reminderTime!.isNotEmpty;
-    final hasDots = recentWeekDots != null && recentWeekDots!.isNotEmpty;
 
     final metaStyle = text.labelSmall?.copyWith(
       fontSize: 11.5,
@@ -134,8 +133,8 @@ class HabitBubbleWidget extends StatelessWidget {
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 220),
                       curve: Curves.easeOutCubic,
-                      width: 22,
-                      height: 22,
+                      width: 23,
+                      height: 23,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: isDone
@@ -149,11 +148,26 @@ class HabitBubbleWidget extends StatelessWidget {
                               : isSkipped
                               ? AppColors.warning
                               : palette.border,
-                          width: 1.5,
+                          width: 1.6,
                         ),
+                        boxShadow: isDone
+                            ? [
+                                BoxShadow(
+                                  color: AppColors.success.withValues(
+                                    alpha: 0.34,
+                                  ),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ]
+                            : null,
                       ),
                       child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 180),
+                        duration: const Duration(milliseconds: 240),
+                        switchInCurve: Curves.easeOutBack,
+                        switchOutCurve: Curves.easeIn,
+                        transitionBuilder: (child, animation) =>
+                            ScaleTransition(scale: animation, child: child),
                         child: isDone
                             ? const Icon(
                                 Icons.check_rounded,
@@ -220,11 +234,11 @@ class HabitBubbleWidget extends StatelessWidget {
                               TextSpan(
                                 text: category,
                                 style: metaStyle?.copyWith(
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w600,
                                   color: tintColor,
                                 ),
                               ),
-                              const TextSpan(text: ' · '),
+                              const TextSpan(text: ', '),
                             ],
                             TextSpan(
                               text: statusText,
@@ -236,7 +250,7 @@ class HabitBubbleWidget extends StatelessWidget {
                               ),
                             ),
                             if (hasReminder) ...[
-                              const TextSpan(text: ' · '),
+                              const TextSpan(text: ', '),
                               WidgetSpan(
                                 alignment: PlaceholderAlignment.middle,
                                 child: Icon(
@@ -263,55 +277,13 @@ class HabitBubbleWidget extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
 
-                // 4. Trailing: streak pill stacked over the 7-day dots
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _StreakBadge(days: streakDays),
-                    if (hasDots) ...[
-                      const SizedBox(height: 5),
-                      _MiniWeekDots(
-                        dots: recentWeekDots!,
-                        accentColor: tintColor,
-                      ),
-                    ],
-                  ],
-                ),
+                // 4. Trailing: crisp streak badge (7-day details live in detail sheet)
+                _StreakBadge(days: streakDays),
               ],
             ),
           ),
         ),
       ),
-    );
-  }
-}
-
-class _MiniWeekDots extends StatelessWidget {
-  final List<bool> dots;
-  final Color accentColor;
-
-  const _MiniWeekDots({required this.dots, required this.accentColor});
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (int i = 0; i < dots.length; i++)
-          Container(
-            width: 4.5,
-            height: 4.5,
-            margin: EdgeInsets.only(right: i < dots.length - 1 ? 2.5 : 0),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: dots[i]
-                  ? accentColor
-                  : palette.border.withValues(alpha: 0.9),
-            ),
-          ),
-      ],
     );
   }
 }

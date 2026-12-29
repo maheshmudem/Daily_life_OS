@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:daily_life_os/core/widgets/app_text.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../config/theme/app_colors.dart';
 import '../../../../config/theme/app_spacing.dart';
 import '../../../../config/theme/theme_context.dart';
+import '../../../../core/widgets/app_premium_hero_card.dart';
 import '../../../../core/widgets/feature_scaffold.dart';
-import '../../../../config/theme/app_decorations.dart';
 import '../../../../config/theme/app_radius.dart';
 import '../../../../core/constants/string_constants.dart';
 import '../../../../core/utils/currency_utils.dart';
@@ -76,15 +77,18 @@ class _MoneyBudgetsPageState extends State<MoneyBudgetsPage> {
               ? (totalSpent / totalLimit).clamp(0.0, 1.0)
               : 0.0;
           final overCount = budgets.where((b) => b.isOverBudget).length;
-          final nearCount = budgets.where((b) => b.isNearLimit).length;
-          final okCount = budgets.length - overCount;
+          final nearCount = budgets
+              .where((b) => !b.isOverBudget && b.isNearLimit)
+              .length;
+          final okCount = budgets.length - overCount - nearCount;
 
           return ListView(
+            scrollCacheExtent: const ScrollCacheExtent.pixels(600),
             padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xl,
+              AppSpacing.pageGutter,
               AppSpacing.sm,
-              AppSpacing.xl,
-              AppSpacing.xxl,
+              AppSpacing.pageGutter,
+              112,
             ),
             children: [
               // 1. Period header with month selector
@@ -190,19 +194,6 @@ class _MoneyBudgetsPageState extends State<MoneyBudgetsPage> {
               ),
               AppSpacing.gapH12,
 
-              // 5. Budget & Savings Report (Where you spend most, Savings, How to improve)
-              BudgetExpenseReportCard(
-                state: state,
-                spentToday: state.allTransactions
-                    .where(
-                      (t) =>
-                          t.isExpense &&
-                          AppDateUtils.isSameDay(t.dateTime, DateTime.now()),
-                    )
-                    .fold<double>(0, (s, t) => s + t.amount),
-              ),
-              AppSpacing.gapH12,
-
               // 5. Safe-to-Spend Settings row (existing Monthly Budget & Fixed Bills)
               Container(
                 padding: const EdgeInsets.symmetric(
@@ -212,7 +203,7 @@ class _MoneyBudgetsPageState extends State<MoneyBudgetsPage> {
                 decoration: BoxDecoration(
                   color: p.card,
                   borderRadius: AppRadius.borderLg,
-                  border: Border.all(color: p.border),
+                  border: Border.all(color: p.divider),
                 ),
                 child: Row(
                   children: [
@@ -243,7 +234,7 @@ class _MoneyBudgetsPageState extends State<MoneyBudgetsPage> {
                             ),
                           ),
                           AppText(
-                            '${StringConstants.monthlyBudget}: ${CurrencyUtils.format(state.budget.monthlyBudget)} • '
+                            '${StringConstants.monthlyBudget}: ${CurrencyUtils.format(state.budget.monthlyBudget)}, '
                             '${StringConstants.fixedBills}: ${CurrencyUtils.format(state.budget.fixedBills)}',
                             style: text.labelSmall?.copyWith(
                               fontSize: 11,
@@ -263,13 +254,13 @@ class _MoneyBudgetsPageState extends State<MoneyBudgetsPage> {
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: AppSpacing.lg),
 
-              // 6. Category Limits header + cards
+              // 6. Category Limits header + cards (promoted above coach)
               MoneySectionHeader(
                 title: StringConstants.categoryLimits,
                 trailing: AppText(
-                  '${period.shortTag} · ${StringConstants.tapToEdit}',
+                  '${period.shortTag}, ${StringConstants.tapToEdit}',
                   style: text.labelSmall?.copyWith(
                     fontSize: 11.5,
                     color: p.caption,
@@ -293,6 +284,19 @@ class _MoneyBudgetsPageState extends State<MoneyBudgetsPage> {
                     );
                   },
                 ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+
+              // 7. Budget & Savings Report (positioned cleanly below limits)
+              BudgetExpenseReportCard(
+                state: state,
+                spentToday: state.allTransactions
+                    .where(
+                      (t) =>
+                          t.isExpense &&
+                          AppDateUtils.isSameDay(t.dateTime, DateTime.now()),
+                    )
+                    .fold<double>(0, (s, t) => s + t.amount),
               ),
             ],
           );
@@ -378,13 +382,10 @@ class _BudgetOverviewCard extends StatelessWidget {
         ? AppColors.error
         : overallProgress >= 0.85
         ? AppColors.warning
-        : AppColors.textWhite;
+        : AppColors.emeraldGlow;
 
-    return Container(
+    return AppPremiumHeroCard.emerald(
       padding: const EdgeInsets.all(18),
-      decoration: AppDecorations.heroMoneyGradient.copyWith(
-        borderRadius: BorderRadius.circular(18),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -394,7 +395,7 @@ class _BudgetOverviewCard extends StatelessWidget {
                 child: AppText(
                   title,
                   style: text.labelMedium?.copyWith(
-                    color: AppColors.white70,
+                    color: AppColors.textWhite.withValues(alpha: 0.72),
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                   ),
@@ -407,11 +408,14 @@ class _BudgetOverviewCard extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 9,
-                      vertical: 3,
+                      vertical: 3.5,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.textWhite.withValues(alpha: 0.22),
+                      color: AppColors.textWhite.withValues(alpha: 0.12),
                       borderRadius: AppRadius.radiusFull,
+                      border: Border.all(
+                        color: AppColors.textWhite.withValues(alpha: 0.20),
+                      ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -437,15 +441,19 @@ class _BudgetOverviewCard extends StatelessWidget {
                 const SizedBox(width: 6),
               ],
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 9,
+                  vertical: 3.5,
+                ),
                 decoration: BoxDecoration(
-                  color: AppColors.textWhite.withValues(alpha: 0.22),
+                  color: barColor.withValues(alpha: 0.18),
                   borderRadius: AppRadius.radiusFull,
+                  border: Border.all(color: barColor.withValues(alpha: 0.35)),
                 ),
                 child: AppText(
                   '$pct% used',
                   style: text.labelSmall?.copyWith(
-                    color: AppColors.textWhite,
+                    color: barColor,
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                   ),
@@ -454,24 +462,58 @@ class _BudgetOverviewCard extends StatelessWidget {
             ],
           ),
           AppSpacing.gapH4,
-          AppText(
-            CurrencyUtils.format(totalBudget),
-            style: text.headlineMedium?.copyWith(
-              color: AppColors.textWhite,
-              fontSize: 28,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.8,
-              fontFeatures: const [FontFeature.tabularFigures()],
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0, end: totalBudget),
+            duration: const Duration(milliseconds: 520),
+            curve: Curves.easeOutCubic,
+            builder: (_, val, _) => AppText(
+              CurrencyUtils.format(val),
+              style: text.headlineMedium?.copyWith(
+                color: AppColors.textWhite,
+                fontSize: 29,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.9,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
           AppSpacing.gapH12,
-          ClipRRect(
-            borderRadius: AppRadius.radiusFull,
-            child: LinearProgressIndicator(
-              value: overallProgress,
-              minHeight: 7,
-              backgroundColor: AppColors.textWhite.withValues(alpha: 0.22),
-              valueColor: AlwaysStoppedAnimation<Color>(barColor),
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(
+              begin: 0,
+              end: overallProgress.clamp(0.0, 1.0),
+            ),
+            duration: const Duration(milliseconds: 560),
+            curve: Curves.easeOutCubic,
+            builder: (_, animProgress, _) => LayoutBuilder(
+              builder: (_, constraints) {
+                final fillWidth = (constraints.maxWidth * animProgress).clamp(
+                  0.0,
+                  constraints.maxWidth,
+                );
+                return Container(
+                  height: 7.5,
+                  decoration: BoxDecoration(
+                    color: AppColors.textWhite.withValues(alpha: 0.14),
+                    borderRadius: AppRadius.radiusFull,
+                  ),
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    width: fillWidth,
+                    height: 7.5,
+                    decoration: BoxDecoration(
+                      color: barColor,
+                      borderRadius: AppRadius.radiusFull,
+                      boxShadow: [
+                        BoxShadow(
+                          color: barColor.withValues(alpha: 0.50),
+                          blurRadius: 8,
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
           ),
           const SizedBox(height: 14),
@@ -483,7 +525,11 @@ class _BudgetOverviewCard extends StatelessWidget {
                   value: CurrencyUtils.format(totalSpent),
                 ),
               ),
-              Container(width: 1, height: 26, color: AppColors.white24),
+              Container(
+                width: 1,
+                height: 26,
+                color: AppColors.textWhite.withValues(alpha: 0.16),
+              ),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(left: AppSpacing.md),
@@ -493,7 +539,11 @@ class _BudgetOverviewCard extends StatelessWidget {
                   ),
                 ),
               ),
-              Container(width: 1, height: 26, color: AppColors.white24),
+              Container(
+                width: 1,
+                height: 26,
+                color: AppColors.textWhite.withValues(alpha: 0.16),
+              ),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(left: AppSpacing.md),

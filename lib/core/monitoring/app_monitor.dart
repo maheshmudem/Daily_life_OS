@@ -315,7 +315,7 @@ class AppMonitor {
   );
 
   static final RegExp _jsonSecretRegex = RegExp(
-    r'''(["']?(?:password|passwd|pwd|pin|decoyPin|decoy_pin|pattern|decoyPattern|secret|token|access_token|refresh_token|api_key|apikey|authorization|cvv|card_number|cardNumber|otp)["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,&}\]]+)''',
+    r'''(["']?(?:password|currentPassword|newPassword|passwd|pwd|pin|decoyPin|decoy_pin|pattern|decoyPattern|secret|token|access_token|refresh_token|accessToken|refreshToken|resetProof|recoveryCode|joinCode|api_key|apikey|authorization|cvv|card_number|cardNumber|otp)["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,&}\]]+)''',
     caseSensitive: false,
   );
 

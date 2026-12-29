@@ -44,7 +44,7 @@ class SpentSummaryChartCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: palette.card,
         borderRadius: AppRadius.borderLg,
-        border: Border.all(color: palette.border),
+        border: Border.all(color: palette.divider),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -58,7 +58,7 @@ class SpentSummaryChartCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     AppText(
-                      '${StringConstants.spent} · ${insights.period.label}',
+                      '${insights.period.label} spending',
                       style: text.labelMedium?.copyWith(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
@@ -99,93 +99,98 @@ class SpentSummaryChartCard extends StatelessWidget {
 
           SizedBox(
             height: 140,
-            child: BarChart(
-              BarChartData(
-                maxY: maxY,
-                alignment: BarChartAlignment.spaceAround,
-                borderData: FlBorderData(show: false),
-                gridData: FlGridData(
-                  show: true,
-                  drawVerticalLine: false,
-                  horizontalInterval: maxY > 0 ? maxY / 4 : 100,
-                  getDrawingHorizontalLine: (_) => FlLine(
-                    color: palette.border.withValues(alpha: 0.8),
-                    strokeWidth: 1,
-                    dashArray: const [4, 4],
+            child: RepaintBoundary(
+              child: BarChart(
+                duration: Duration.zero,
+                BarChartData(
+                  maxY: maxY,
+                  alignment: BarChartAlignment.spaceAround,
+                  borderData: FlBorderData(show: false),
+                  gridData: FlGridData(
+                    show: true,
+                    drawVerticalLine: false,
+                    horizontalInterval: maxY > 0 ? maxY / 4 : 100,
+                    getDrawingHorizontalLine: (_) => FlLine(
+                      color: palette.border.withValues(alpha: 0.8),
+                      strokeWidth: 1,
+                      dashArray: const [4, 4],
+                    ),
                   ),
-                ),
-                titlesData: FlTitlesData(
-                  leftTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  rightTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  topTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 24,
-                      getTitlesWidget: (value, meta) {
-                        final idx = value.toInt();
-                        if (idx < 0 || idx >= labels.length) {
-                          return const SizedBox.shrink();
-                        }
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: AppText(
-                            labels[idx],
-                            style: text.labelSmall?.copyWith(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: captionColor,
+                  titlesData: FlTitlesData(
+                    leftTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    rightTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    topTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 24,
+                        getTitlesWidget: (value, meta) {
+                          final idx = value.toInt();
+                          if (idx < 0 || idx >= labels.length) {
+                            return const SizedBox.shrink();
+                          }
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: AppText(
+                              labels[idx],
+                              style: text.labelSmall?.copyWith(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                                color: captionColor,
+                              ),
                             ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  barTouchData: BarTouchData(
+                    touchTooltipData: BarTouchTooltipData(
+                      getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                        return BarTooltipItem(
+                          CurrencyUtils.format(rod.toY),
+                          context.text.captionBold.copyWith(
+                            color: AppColors.textWhite,
                           ),
                         );
                       },
                     ),
                   ),
+                  barGroups: List.generate(labels.length, (i) {
+                    final curr = i < currentBars.length ? currentBars[i] : 0.0;
+                    final prev = i < previousBars.length
+                        ? previousBars[i]
+                        : 0.0;
+                    return BarChartGroupData(
+                      x: i,
+                      barsSpace: 3,
+                      barRods: [
+                        BarChartRodData(
+                          toY: curr,
+                          width: rodWidth,
+                          color: AppColors.primary,
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(5),
+                          ),
+                        ),
+                        BarChartRodData(
+                          toY: prev,
+                          width: rodWidth,
+                          color: AppColors.moneyChartPrevious,
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(5),
+                          ),
+                        ),
+                      ],
+                    );
+                  }),
                 ),
-                barTouchData: BarTouchData(
-                  touchTooltipData: BarTouchTooltipData(
-                    getTooltipItem: (group, groupIndex, rod, rodIndex) {
-                      return BarTooltipItem(
-                        CurrencyUtils.format(rod.toY),
-                        context.text.captionBold.copyWith(
-                          color: AppColors.textWhite,
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                barGroups: List.generate(labels.length, (i) {
-                  final curr = i < currentBars.length ? currentBars[i] : 0.0;
-                  final prev = i < previousBars.length ? previousBars[i] : 0.0;
-                  return BarChartGroupData(
-                    x: i,
-                    barsSpace: 3,
-                    barRods: [
-                      BarChartRodData(
-                        toY: curr,
-                        width: rodWidth,
-                        color: AppColors.primary,
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(5),
-                        ),
-                      ),
-                      BarChartRodData(
-                        toY: prev,
-                        width: rodWidth,
-                        color: AppColors.moneyChartPrevious,
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(5),
-                        ),
-                      ),
-                    ],
-                  );
-                }),
               ),
             ),
           ),

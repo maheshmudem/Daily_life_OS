@@ -292,11 +292,10 @@ void main() {
     expect(find.text('Grocery Shopping List'), findsOneWidget);
 
     // 8. Verify Daily Scratchpad UI & Tokens + View/Sort Controls
-    expect(
-      find.text(StringConstants.dailyScratchpad.toUpperCase()),
-      findsOneWidget,
-    );
+    expect(find.text(StringConstants.dailyScratchpad), findsOneWidget);
     expect(find.text('Instant auto-save'), findsOneWidget);
+    await tester.tap(find.text(StringConstants.dailyScratchpad));
+    await tester.pumpAndSettle();
     expect(find.text(StringConstants.scratchpadHint), findsOneWidget);
     expect(find.byKey(const ValueKey('toggle_notes_sort')), findsOneWidget);
     expect(
@@ -436,19 +435,19 @@ void main() {
       // Verify Countdowns Elements
       expect(find.text('Important Countdowns'), findsOneWidget);
       expect(find.text('Add Event'), findsOneWidget);
-      expect(find.text("Sarah's 28th Birthday"), findsOneWidget);
+      expect(find.text("Sarah's 28th Birthday"), findsNWidgets(2));
       expect(find.text('Car Insurance Renewal'), findsOneWidget);
 
       // Test Filter Chip 'Renewal'
       await tester.tap(find.widgetWithText(FilterChip, 'Renewal'));
       await tester.pumpAndSettle();
-      expect(find.text('Car Insurance Renewal'), findsOneWidget);
+      expect(find.text('Car Insurance Renewal'), findsNWidgets(2));
       expect(find.text("Sarah's 28th Birthday"), findsNothing);
 
       // Reset Filter to 'All'
       await tester.tap(find.widgetWithText(FilterChip, 'All'));
       await tester.pumpAndSettle();
-      expect(find.text("Sarah's 28th Birthday"), findsOneWidget);
+      expect(find.text("Sarah's 28th Birthday"), findsNWidgets(2));
 
       // Test 'Add Event' modal sheet
       await tester.tap(find.text('Add Event'));

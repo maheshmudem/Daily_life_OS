@@ -17,14 +17,26 @@ describe('Encrypted Ciphertext Blob Storage', () => {
     const a = await ctx.app.inject({
       method: 'POST',
       url: '/v1/auth/register',
-      payload: { email: 'a@local.test', password: 'StrongPassword!1', deviceId: 'dev-a' },
+      payload: {
+        email: 'a@local.test',
+        password: 'StrongPassword!1',
+        deviceId: 'dev-a',
+        joinCode: ctx.joinCode,
+        resetProof: '1'.repeat(64),
+      },
     });
     tokenA = (a.json() as { accessToken: string }).accessToken;
 
     const b = await ctx.app.inject({
       method: 'POST',
       url: '/v1/auth/register',
-      payload: { email: 'b@local.test', password: 'StrongPassword!2', deviceId: 'dev-b' },
+      payload: {
+        email: 'b@local.test',
+        password: 'StrongPassword!2',
+        deviceId: 'dev-b',
+        joinCode: ctx.joinCode,
+        resetProof: '2'.repeat(64),
+      },
     });
     tokenB = (b.json() as { accessToken: string }).accessToken;
   });
@@ -79,6 +91,7 @@ describe('Encrypted Ciphertext Blob Storage', () => {
       method: 'DELETE',
       url: '/v1/users/delete-account',
       headers: { authorization: `Bearer ${tokenA}` },
+      payload: { password: 'StrongPassword!1' },
     });
     expect(fs.existsSync(blobFile)).toBe(false);
   });

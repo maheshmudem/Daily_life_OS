@@ -29,12 +29,13 @@ class StaggeredFadeSlide extends StatelessWidget {
       duration: Duration(milliseconds: totalMs),
       curve: Curves.easeOutCubic,
       builder: (context, t, builtChild) {
+        if (t >= 0.999) return builtChild!;
         return Transform.translate(
           offset: Offset(0, (1.0 - t) * verticalOffset),
           child: builtChild,
         );
       },
-      child: child,
+      child: RepaintBoundary(child: child),
     );
   }
 }

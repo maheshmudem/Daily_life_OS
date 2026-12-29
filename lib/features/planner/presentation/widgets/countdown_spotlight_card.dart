@@ -189,19 +189,19 @@ class CountdownSpotlightCard extends StatelessWidget {
                                           CrossAxisAlignment.start,
                                       children: [
                                         AppText.overline(
-                                          'MILESTONE SPOTLIGHT · ${DateFormat('MMM d, yyyy').format(nearest.date).toUpperCase()}',
+                                          'Next milestone, ${DateFormat('MMM d, yyyy').format(nearest.date)}',
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w800,
-                                          letterSpacing: 0.5,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          letterSpacing: 0,
                                           color: isDark
                                               ? AppColors.moduleTimeLight
                                               : AppColors.moduleTimeDark,
                                         ),
-                                        const SizedBox(height: 2.5),
+                                        const SizedBox(height: 2),
                                         AppText(
-                                          'Next Up · ${nearest.title}',
+                                          nearest.title,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: context.text.titleSmall
@@ -258,17 +258,10 @@ class CountdownSpotlightCard extends StatelessWidget {
                   const SizedBox(height: AppSpacing.sm),
                 ],
 
-                // ── 2. Theme-Adaptive 4-Stat Milestone Overview Strip ────────
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: palette.surfaceMuted,
-                    borderRadius: AppRadius.radiusMd,
-                    border: Border.all(color: palette.divider),
-                  ),
+                // ── 2. Open hairline-divided 4-Stat Overview Strip ──────────
+                Divider(height: 1, thickness: 1, color: palette.divider),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Row(
                     children: [
                       Expanded(
@@ -340,7 +333,6 @@ class _DigitalTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: palette.surfaceMuted,
         borderRadius: AppRadius.radiusSm,
-        border: Border.all(color: accent.withValues(alpha: 0.25)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

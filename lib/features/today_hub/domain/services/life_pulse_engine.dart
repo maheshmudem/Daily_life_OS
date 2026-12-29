@@ -234,7 +234,7 @@ class LifePulseEngine {
       PulseVectorSegment(
         label: 'Protection',
         progress: hygieneProgress,
-        color: AppColors.moduleVault,
+        color: AppColors.moduleNotes,
       ),
     ];
 
@@ -304,7 +304,7 @@ class LifePulseEngine {
         LifePulseInsight(
           title: '${firstSub.name} renews soon',
           subtitle:
-              '${CurrencyUtils.format(firstSub.amount, decimals: 0)} scheduled — review before billing.',
+              '${CurrencyUtils.format(firstSub.amount, decimals: 0)} scheduled. Review before billing.',
           actionLabel: 'Review bill',
           actionKind: LifePulseActionKind.openMoney,
           icon: Icons.credit_card_rounded,
@@ -378,8 +378,8 @@ class LifePulseEngine {
     final statusHeadline = composite >= 82
         ? 'Strong rhythm across habits, time, and budget'
         : composite >= 58
-        ? 'Steady progress — focus on your next priority block'
-        : 'Light start — launch a 2-minute routine to build momentum';
+        ? 'Steady progress. Focus on your next block.'
+        : 'Light start. Launch a quick routine to build momentum.';
 
     return LifePulseSnapshot(
       score: composite,

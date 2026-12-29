@@ -1,12 +1,13 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:daily_life_os/core/widgets/app_text.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import '../../../../config/theme/app_colors.dart';
-import '../../../../config/theme/app_decorations.dart';
 import '../../../../config/theme/app_radius.dart';
 import '../../../../config/theme/app_spacing.dart';
 import '../../../../config/theme/theme_context.dart';
@@ -16,12 +17,13 @@ import '../../../../core/utils/currency_utils.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/app_bento_card.dart';
 import '../../../../core/widgets/app_cross_link_chip.dart';
-import '../../../../core/widgets/app_mini_sparkline.dart';
+import '../../../../core/widgets/app_premium_hero_card.dart';
 import '../../../../core/widgets/app_pulse_gauge.dart';
 import '../../../../core/widgets/app_shimmer_loader.dart';
 import '../../../../core/widgets/app_swipe_action_row.dart';
 import '../../../../core/widgets/feature_scaffold.dart';
 import '../../../../core/widgets/habit_bubble_widget.dart';
+import '../../../../core/widgets/horizontal_fade_strip.dart';
 import '../../../../core/widgets/staggered_fade_slide.dart';
 import '../../../quick_capture/presentation/widgets/quick_capture_sheet.dart';
 import '../../../../core/widgets/safe_spend_meter_widget.dart';
@@ -103,6 +105,7 @@ class _CrossModuleSnapshot {
 
 class _TodayHubViewState extends State<_TodayHubView> {
   static const LifePulseEngine _pulseEngine = LifePulseEngine();
+  static final DateFormat _headerDateFormat = DateFormat('EEEE, d MMMM');
   Future<_CrossModuleSnapshot>? _crossFuture;
   StreamSubscription<WorkspaceSyncEvent>? _syncSub;
 
@@ -138,43 +141,59 @@ class _TodayHubViewState extends State<_TodayHubView> {
 
   Future<_CrossModuleSnapshot> _loadCrossModuleSnapshot() async {
     final todayIso = DateTime.now().toIso8601String().substring(0, 10);
-    DailySpendSnapshot? spend;
-    var tasks = const <PlannerItemEntity>[];
-    var subs = const <SubscriptionEntity>[];
-    var docs = const <VaultDocumentEntity>[];
 
-    try {
-      if (sl.isRegistered<GetDailySpendSnapshotUseCase>()) {
-        spend = await sl<GetDailySpendSnapshotUseCase>()();
-      }
-    } catch (_) {}
+    final spendFuture = sl.isRegistered<GetDailySpendSnapshotUseCase>()
+        ? sl<GetDailySpendSnapshotUseCase>()()
+              .then<DailySpendSnapshot?>((v) => v)
+              .catchError((_) => null)
+        : Future<DailySpendSnapshot?>.value(null);
 
-    try {
-      if (sl.isRegistered<GetPlannerItemsUseCase>()) {
-        final todayList = await sl<GetPlannerItemsUseCase>()(todayIso);
-        final allList = await sl<GetPlannerItemsUseCase>()('all');
-        final overdue = allList.where(
-          (item) => !item.isDone && item.date.compareTo(todayIso) < 0,
-        );
-        final seenIds = <int>{};
-        tasks = [
-          ...overdue,
-          ...todayList,
-        ].where((item) => seenIds.add(item.id)).toList();
-      }
-    } catch (_) {}
+    final plannerFuture = sl.isRegistered<GetPlannerItemsUseCase>()
+        ? sl<GetPlannerItemsUseCase>()(
+            'all',
+          ).catchError((_) => const <PlannerItemEntity>[])
+        : Future<List<PlannerItemEntity>>.value(const <PlannerItemEntity>[]);
 
-    try {
-      if (sl.isRegistered<GetSubscriptionsUseCase>()) {
-        subs = await sl<GetSubscriptionsUseCase>()();
-      }
-    } catch (_) {}
+    final subsFuture = sl.isRegistered<GetSubscriptionsUseCase>()
+        ? sl<GetSubscriptionsUseCase>()().catchError(
+            (_) => const <SubscriptionEntity>[],
+          )
+        : Future<List<SubscriptionEntity>>.value(const <SubscriptionEntity>[]);
 
-    try {
-      if (sl.isRegistered<GetVaultDocumentsUseCase>()) {
-        docs = await sl<GetVaultDocumentsUseCase>()();
+    final docsFuture = sl.isRegistered<GetVaultDocumentsUseCase>()
+        ? sl<GetVaultDocumentsUseCase>()().catchError(
+            (_) => const <VaultDocumentEntity>[],
+          )
+        : Future<List<VaultDocumentEntity>>.value(
+            const <VaultDocumentEntity>[],
+          );
+
+    final results = await Future.wait<Object?>([
+      spendFuture,
+      plannerFuture,
+      subsFuture,
+      docsFuture,
+    ]);
+
+    final spend = results[0] as DailySpendSnapshot?;
+    final allList = results[1] as List<PlannerItemEntity>;
+    final subs = results[2] as List<SubscriptionEntity>;
+    final docs = results[3] as List<VaultDocumentEntity>;
+
+    final overdue = <PlannerItemEntity>[];
+    final todayList = <PlannerItemEntity>[];
+    for (final item in allList) {
+      if (!item.isDone && item.date.compareTo(todayIso) < 0) {
+        overdue.add(item);
+      } else if (item.date == todayIso) {
+        todayList.add(item);
       }
-    } catch (_) {}
+    }
+    final seenIds = <int>{};
+    final tasks = [
+      ...overdue,
+      ...todayList,
+    ].where((item) => seenIds.add(item.id)).toList();
 
     return _CrossModuleSnapshot(
       spend: spend,
@@ -212,7 +231,7 @@ class _TodayHubViewState extends State<_TodayHubView> {
   }
 
   Widget _buildWithProfile(BuildContext context, UserProfileEntity profile) {
-    final formattedDate = DateFormat('EEEE, d MMMM').format(DateTime.now());
+    final formattedDate = _headerDateFormat.format(DateTime.now());
 
     return BlocBuilder<TodayHubBloc, TodayHubState>(
       builder: (context, state) {
@@ -375,6 +394,7 @@ class _TodayHubViewState extends State<_TodayHubView> {
                         children: [
                           _TimelineSectionHeader(
                             pendingTasks: pendingTasks,
+                            totalItems: loaded.timelineItems.length,
                             onAddTask: () {
                               final bloc = context.read<TodayHubBloc>();
                               TimelineEditorSheet.show(
@@ -398,6 +418,7 @@ class _TodayHubViewState extends State<_TodayHubView> {
                       );
 
                       return ListView(
+                        scrollCacheExtent: const ScrollCacheExtent.pixels(600),
                         physics: const AlwaysScrollableScrollPhysics(
                           parent: BouncingScrollPhysics(),
                         ),
@@ -414,7 +435,7 @@ class _TodayHubViewState extends State<_TodayHubView> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  // 1. Unified Momentum & Glance Card
+                                  // 1. Unified Momentum & Glance Card (compact hero)
                                   StaggeredFadeSlide(
                                     index: 0,
                                     child: _MomentumSummaryCard(
@@ -441,11 +462,38 @@ class _TodayHubViewState extends State<_TodayHubView> {
                                             ),
                                     ),
                                   ),
-                                  const SizedBox(height: AppSpacing.sm),
+                                  const SizedBox(height: AppSpacing.lg),
 
-                                  // 1.25. Life Pulse Bento Cockpit
+                                  // 2. Habits & Timeline immediately above the fold
+                                  if (isWide)
+                                    StaggeredFadeSlide(
+                                      index: 1,
+                                      child: Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Expanded(child: habitsSection),
+                                          const SizedBox(width: AppSpacing.lg),
+                                          Expanded(child: timelineSection),
+                                        ],
+                                      ),
+                                    )
+                                  else ...[
+                                    StaggeredFadeSlide(
+                                      index: 1,
+                                      child: habitsSection,
+                                    ),
+                                    const SizedBox(height: AppSpacing.lg),
+                                    StaggeredFadeSlide(
+                                      index: 2,
+                                      child: timelineSection,
+                                    ),
+                                  ],
+                                  const SizedBox(height: AppSpacing.lg),
+
+                                  // 3. Life Pulse Summary & Insight
                                   StaggeredFadeSlide(
-                                    index: 1,
+                                    index: 3,
                                     child: _LifePulseBentoSection(
                                       pulse: pulse,
                                       onPlayRoutine: () =>
@@ -465,10 +513,24 @@ class _TodayHubViewState extends State<_TodayHubView> {
                                   ),
                                   const SizedBox(height: AppSpacing.sm),
 
-                                  // 1.5. Interactive Today Audio Brief Section
+                                  // 4. Safe-to-Spend Meter
+                                  if (profile.showSafeSpendCard) ...[
+                                    StaggeredFadeSlide(
+                                      index: 4,
+                                      child: SafeSpendMeterWidget(
+                                        spentToday: spentToday,
+                                        dailySafeLimit: safeDailyLimit,
+                                        daysRemaining: daysRemaining,
+                                        monthlyBudget: monthlyBudget,
+                                      ),
+                                    ),
+                                    const SizedBox(height: AppSpacing.sm),
+                                  ],
+
+                                  // 5. Interactive Today Audio Brief Section
                                   if (profile.showAudioBriefCard) ...[
                                     StaggeredFadeSlide(
-                                      index: 1,
+                                      index: 5,
                                       child: _AudioBriefSectionCard(
                                         habitsDone: habitsDone,
                                         habitsTotal: habitsTotal,
@@ -486,24 +548,10 @@ class _TodayHubViewState extends State<_TodayHubView> {
                                     const SizedBox(height: AppSpacing.sm),
                                   ],
 
-                                  // 2. Safe-to-Spend Meter
-                                  if (profile.showSafeSpendCard) ...[
-                                    StaggeredFadeSlide(
-                                      index: 2,
-                                      child: SafeSpendMeterWidget(
-                                        spentToday: spentToday,
-                                        dailySafeLimit: safeDailyLimit,
-                                        daysRemaining: daysRemaining,
-                                        monthlyBudget: monthlyBudget,
-                                      ),
-                                    ),
-                                    const SizedBox(height: AppSpacing.sm),
-                                  ],
-
-                                  // 2.5. Cross-Module Quick-Launch OS Dock
+                                  // 6. Cross-Module Quick-Launch OS Dock
                                   if (profile.showQuickLaunchDock) ...[
                                     StaggeredFadeSlide(
-                                      index: 3,
+                                      index: 5,
                                       child: OsQuickLaunchDock(
                                         onOpenSpotlight: () =>
                                             GlobalCommandPaletteSheet.show(
@@ -540,37 +588,10 @@ class _TodayHubViewState extends State<_TodayHubView> {
                                         },
                                       ),
                                     ),
-                                    const SizedBox(height: AppSpacing.lg),
+                                    const SizedBox(height: AppSpacing.sm),
                                   ],
 
-                                  // 3 & 4. Habits & Timeline (2-column on wide screens, stacked on mobile)
-                                  if (isWide)
-                                    StaggeredFadeSlide(
-                                      index: 4,
-                                      child: Row(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Expanded(child: habitsSection),
-                                          const SizedBox(width: AppSpacing.lg),
-                                          Expanded(child: timelineSection),
-                                        ],
-                                      ),
-                                    )
-                                  else ...[
-                                    StaggeredFadeSlide(
-                                      index: 4,
-                                      child: habitsSection,
-                                    ),
-                                    const SizedBox(height: AppSpacing.lg),
-                                    StaggeredFadeSlide(
-                                      index: 5,
-                                      child: timelineSection,
-                                    ),
-                                  ],
-                                  const SizedBox(height: AppSpacing.lg),
-
-                                  // 5. Evening Wrap-Up Banner
+                                  // 7. Evening Wrap-Up Banner
                                   if (profile.showEveningWrapUpCard)
                                     StaggeredFadeSlide(
                                       index: 6,
@@ -656,7 +677,6 @@ class _HabitsSectionHeader extends StatelessWidget {
               decoration: BoxDecoration(
                 color: palette.surfaceMuted,
                 borderRadius: BorderRadius.circular(9),
-                border: Border.all(color: palette.border),
               ),
               child: Icon(Icons.tune_rounded, size: 15, color: palette.heading),
             ),
@@ -768,7 +788,7 @@ class _HabitsManagementCardState extends State<_HabitsManagementCard> {
                     const SizedBox(width: 6),
                     Expanded(
                       child: AppText(
-                        '$weeklyPct% consistency · Best ${state.longestActiveStreak}d',
+                        '$weeklyPct% consistency, Best ${state.longestActiveStreak}d',
                         softWrap: true,
                         style: text.labelSmall?.copyWith(
                           fontSize: 12,
@@ -808,57 +828,60 @@ class _HabitsManagementCardState extends State<_HabitsManagementCard> {
                 ),
                 if (categories.length > 2) ...[
                   const SizedBox(height: 8),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: categories.map((cat) {
-                        final active =
-                            state.selectedHabitCategory.toLowerCase() ==
-                            cat.toLowerCase();
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: GestureDetector(
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              context.read<TodayHubBloc>().add(
-                                SelectHabitCategory(cat),
-                              );
-                            },
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 180),
-                              curve: Curves.easeOutCubic,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: active
-                                    ? AppColors.primary
-                                    : palette.card,
-                                borderRadius: AppRadius.radiusFull,
-                                border: Border.all(
+                  HorizontalFadeStrip(
+                    fadeColor: Color.alphaBlend(
+                      palette.surfaceMuted.withValues(
+                        alpha: palette.isDark ? 0.45 : 0.65,
+                      ),
+                      palette.card,
+                    ),
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.only(right: 16),
+                      child: Row(
+                        children: categories.map((cat) {
+                          final active =
+                              state.selectedHabitCategory.toLowerCase() ==
+                              cat.toLowerCase();
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: GestureDetector(
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                context.read<TodayHubBloc>().add(
+                                  SelectHabitCategory(cat),
+                                );
+                              },
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 180),
+                                curve: Curves.easeOutCubic,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
                                   color: active
                                       ? AppColors.primary
-                                      : palette.border,
-                                  width: 0.8,
+                                      : palette.card,
+                                  borderRadius: AppRadius.radiusFull,
                                 ),
-                              ),
-                              child: AppText(
-                                cat,
-                                style: text.labelSmall?.copyWith(
-                                  fontSize: 10.5,
-                                  fontWeight: active
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  color: active
-                                      ? AppColors.textWhite
-                                      : palette.body,
+                                child: AppText(
+                                  cat,
+                                  style: text.labelSmall?.copyWith(
+                                    fontSize: 10.5,
+                                    fontWeight: active
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                    color: active
+                                        ? AppColors.textWhite
+                                        : palette.body,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        );
-                      }).toList(),
+                          );
+                        }).toList(),
+                      ),
                     ),
                   ),
                 ],
@@ -993,10 +1016,12 @@ class _HabitsManagementCardState extends State<_HabitsManagementCard> {
 // ============================================================================
 class _TimelineSectionHeader extends StatelessWidget {
   final int pendingTasks;
+  final int totalItems;
   final VoidCallback onAddTask;
 
   const _TimelineSectionHeader({
     required this.pendingTasks,
+    required this.totalItems,
     required this.onAddTask,
   });
 
@@ -1024,10 +1049,14 @@ class _TimelineSectionHeader extends StatelessWidget {
                 ),
               ),
               _CountPill(
-                text: pendingTasks == 0
+                text: totalItems == 0
+                    ? 'Clear'
+                    : pendingTasks == 0
                     ? 'All done'
                     : '$pendingTasks remaining',
-                color: pendingTasks == 0
+                color: totalItems == 0
+                    ? AppColors.primary
+                    : pendingTasks == 0
                     ? AppColors.success
                     : AppColors.moduleTime,
               ),
@@ -1130,9 +1159,9 @@ class _MomentumSummaryCard extends StatelessWidget {
   });
 
   String _getMotivationMessage(int pct) {
-    if (pct >= 80) return 'Strong focus today — nearly at the finish line';
-    if (pct >= 50) return 'Solid momentum — over halfway through your goals';
-    return 'Steady start — knock out your next priority task';
+    if (pct >= 80) return 'Strong focus today. Nearly at the finish line.';
+    if (pct >= 50) return 'Solid momentum. Over halfway through your goals.';
+    return 'Steady start. Knock out your next priority task.';
   }
 
   @override
@@ -1141,9 +1170,8 @@ class _MomentumSummaryCard extends StatelessWidget {
     final pct = (progress * 100).round();
     final next = nextPriorityTask;
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: AppDecorations.heroPrimaryGradient,
+    return AppPremiumHeroCard.indigo(
+      padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1157,106 +1185,52 @@ class _MomentumSummaryCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        AppText(
-                          "Today's momentum",
-                          style: text.labelSmall?.copyWith(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textWhite.withValues(alpha: 0.82),
-                          ),
-                        ),
-                        if (longestStreak > 0)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6.5,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.textWhite.withValues(
-                                alpha: 0.18,
-                              ),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.local_fire_department_rounded,
-                                  size: 11.5,
-                                  color: AppColors.moduleTimeLight,
-                                ),
-                                const SizedBox(width: 2),
-                                AppText(
-                                  '${longestStreak}d streak',
-                                  style: text.labelSmall?.copyWith(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.textWhite,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        if (shieldsAvailable > 0)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6.5,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.textWhite.withValues(
-                                alpha: 0.18,
-                              ),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.shield_outlined,
-                                  size: 11,
-                                  color: AppColors.moduleMoneyLight,
-                                ),
-                                const SizedBox(width: 3),
-                                AppText(
-                                  '$shieldsAvailable shield${shieldsAvailable == 1 ? "" : "s"}',
-                                  style: text.labelSmall?.copyWith(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.textWhite,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
+                    AppText(
+                      "Today's momentum",
+                      style: text.labelSmall?.copyWith(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textWhite.withValues(alpha: 0.72),
+                      ),
                     ),
-                    const SizedBox(height: 5),
+                    const SizedBox(height: 4),
                     AppText(
                       _getMotivationMessage(pct),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: text.titleMedium?.copyWith(
-                        fontSize: 16.5,
-                        height: 1.25,
+                        fontSize: 16,
+                        height: 1.24,
                         letterSpacing: -0.3,
                         fontWeight: FontWeight.w700,
                         color: AppColors.textWhite,
                       ),
                     ),
+                    if (longestStreak > 0 || shieldsAvailable > 0) ...[
+                      const SizedBox(height: 4),
+                      AppText(
+                        [
+                          if (longestStreak > 0) '${longestStreak}d streak',
+                          if (shieldsAvailable > 0)
+                            '$shieldsAvailable shield${shieldsAvailable == 1 ? "" : "s"}',
+                        ].join(', '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.labelSmall?.copyWith(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primaryLight,
+                        ),
+                      ),
+                    ],
                     if (next != null) ...[
-                      const SizedBox(height: 5),
+                      const SizedBox(height: 4),
                       Row(
                         children: [
                           Icon(
                             Icons.arrow_forward_rounded,
                             size: 13,
-                            color: AppColors.textWhite.withValues(alpha: 0.8),
+                            color: AppColors.textWhite.withValues(alpha: 0.76),
                           ),
                           const SizedBox(width: 4),
                           Expanded(
@@ -1268,7 +1242,7 @@ class _MomentumSummaryCard extends StatelessWidget {
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
                                 color: AppColors.textWhite.withValues(
-                                  alpha: 0.85,
+                                  alpha: 0.84,
                                 ),
                               ),
                             ),
@@ -1282,42 +1256,51 @@ class _MomentumSummaryCard extends StatelessWidget {
             ],
           ),
           if (onStartRoutine != null && habitsDone < habitsTotal) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Align(
               alignment: Alignment.centerLeft,
-              child: Material(
-                color: AppColors.textWhite.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(9),
-                child: InkWell(
-                  key: const ValueKey('hero_start_routine_btn'),
-                  borderRadius: BorderRadius.circular(9),
-                  onTap: onStartRoutine,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.play_arrow_rounded,
-                            size: 15,
-                            color: AppColors.textWhite,
-                          ),
-                          const SizedBox(width: 4),
-                          AppText(
-                            'Start routine (${habitsTotal - habitsDone} left)',
-                            maxLines: 1,
-                            style: text.labelSmall?.copyWith(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: AppColors.textWhite.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: AppColors.textWhite.withValues(alpha: 0.22),
+                  ),
+                ),
+                child: Material(
+                  color: AppColors.transparent,
+                  borderRadius: BorderRadius.circular(10),
+                  child: InkWell(
+                    key: const ValueKey('hero_start_routine_btn'),
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: onStartRoutine,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 6.5,
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.play_arrow_rounded,
+                              size: 15,
                               color: AppColors.textWhite,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 4),
+                            AppText(
+                              'Start routine (${habitsTotal - habitsDone} left)',
+                              maxLines: 1,
+                              style: text.labelSmall?.copyWith(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textWhite,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -1325,12 +1308,15 @@ class _MomentumSummaryCard extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+            padding: const EdgeInsets.only(top: 10),
             decoration: BoxDecoration(
-              color: AppColors.textWhite.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(14),
+              border: Border(
+                top: BorderSide(
+                  color: AppColors.textWhite.withValues(alpha: 0.14),
+                ),
+              ),
             ),
             child: Row(
               children: [
@@ -1370,45 +1356,95 @@ class _MomentumRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: 0.0, end: progress),
-      duration: const Duration(milliseconds: 650),
-      curve: Curves.easeOutCubic,
-      builder: (context, animVal, _) {
-        return SizedBox(
-          width: 68,
-          height: 68,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              SizedBox(
-                width: 68,
-                height: 68,
-                child: CircularProgressIndicator(
-                  value: animVal,
-                  strokeWidth: 6.5,
-                  backgroundColor: AppColors.textWhite.withValues(alpha: 0.22),
-                  valueColor: const AlwaysStoppedAnimation<Color>(
-                    AppColors.textWhite,
+    return RepaintBoundary(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 0.0, end: progress.clamp(0.0, 1.0)),
+        duration: const Duration(milliseconds: 520),
+        curve: Curves.easeOutCubic,
+        builder: (context, animVal, _) {
+          return SizedBox(
+            width: 62,
+            height: 62,
+            child: CustomPaint(
+              painter: _MomentumRingGlowPainter(progress: animVal),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  SizedBox(
+                    width: 56,
+                    height: 56,
+                    child: CircularProgressIndicator(
+                      value: animVal,
+                      strokeWidth: 5.5,
+                      backgroundColor: AppColors.textWhite.withValues(
+                        alpha: 0.14,
+                      ),
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        AppColors.textWhite,
+                      ),
+                      strokeCap: StrokeCap.round,
+                    ),
                   ),
-                  strokeCap: StrokeCap.round,
-                ),
+                  AppText(
+                    '${(animVal * 100).round()}%',
+                    style: context.text.labelLarge?.copyWith(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textWhite,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
               ),
-              AppText(
-                '${(animVal * 100).round()}%',
-                style: context.text.labelLarge?.copyWith(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textWhite,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+            ),
+          );
+        },
+      ),
     );
   }
+}
+
+class _MomentumRingGlowPainter extends CustomPainter {
+  final double progress;
+
+  const _MomentumRingGlowPainter({required this.progress});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (progress <= 0.005) return;
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (math.min(size.width, size.height) / 2) - 5.5;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+    final sweep = 2 * math.pi * progress;
+
+    // Zero-blur layered halo strokes (no per-frame Gaussian blur overhead)
+    final outerGlow = Paint()
+      ..shader = const SweepGradient(
+        startAngle: -math.pi / 2,
+        endAngle: 1.5 * math.pi,
+        colors: [
+          AppColors.primaryLight,
+          AppColors.emeraldGlow,
+          AppColors.primaryLight,
+        ],
+      ).createShader(rect)
+      ..color = AppColors.primaryLight.withValues(alpha: 0.16)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 11.5
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(rect, -math.pi / 2, sweep, false, outerGlow);
+
+    final innerGlow = Paint()
+      ..color = AppColors.emeraldGlow.withValues(alpha: 0.24)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 8.0
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(rect, -math.pi / 2, sweep, false, innerGlow);
+  }
+
+  @override
+  bool shouldRepaint(covariant _MomentumRingGlowPainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }
 
 class _HeroMetric extends StatelessWidget {
@@ -1496,31 +1532,34 @@ class _TimelineUnifiedCardState extends State<_TimelineUnifiedCard> {
       return FeatureCard(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
-          vertical: AppSpacing.lg,
+          vertical: AppSpacing.sm,
         ),
-        child: Center(
-          child: Column(
-            children: [
-              AppText(
+        child: Row(
+          children: [
+            Expanded(
+              child: AppText(
                 'No timeline items scheduled for today.',
-                style: context.text.bodyMedium?.copyWith(
-                  color: palette.caption,
-                ),
+                style: context.text.bodySmall?.copyWith(color: palette.caption),
               ),
-              const SizedBox(height: 8),
-              TextButton.icon(
-                onPressed: () {
-                  final bloc = context.read<TodayHubBloc>();
-                  TimelineEditorSheet.show(
-                    context,
-                    onSave: (item) => bloc.add(AddTimelineItem(item)),
-                  );
-                },
-                icon: const Icon(Icons.add_rounded, size: 16),
-                label: const AppText('Schedule Today\'s First Task'),
+            ),
+            const SizedBox(width: 8),
+            TextButton.icon(
+              onPressed: () {
+                final bloc = context.read<TodayHubBloc>();
+                TimelineEditorSheet.show(
+                  context,
+                  onSave: (item) => bloc.add(AddTimelineItem(item)),
+                );
+              },
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                minimumSize: const Size(0, 32),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-            ],
-          ),
+              icon: const Icon(Icons.add_rounded, size: 15),
+              label: const AppText('Add task'),
+            ),
+          ],
         ),
       );
     }
@@ -2096,24 +2135,12 @@ class _LifePulseBentoSection extends StatelessWidget {
       subtitle: pulse.statusHeadline,
       leadingIcon: Icons.insights_rounded,
       accentColor: AppColors.primary,
-      showAccentWash: true,
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AppMiniSparkline(
-            values: pulse.sevenDayHabitTrend,
-            color: AppColors.primary,
-            width: 48,
-            height: 18,
-          ),
-          const SizedBox(width: 8),
-          AppCrossLinkChip(
-            icon: Icons.layers_outlined,
-            label: 'Context',
-            accentColor: AppColors.moduleNotes,
-            onTap: onOpenContext,
-          ),
-        ],
+      showAccentWash: false,
+      trailing: AppCrossLinkChip(
+        icon: Icons.layers_outlined,
+        label: 'Context',
+        accentColor: AppColors.moduleNotes,
+        onTap: onOpenContext,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -2121,60 +2148,68 @@ class _LifePulseBentoSection extends StatelessWidget {
           AppPulseGauge(
             score: pulse.score,
             segments: pulse.vectors,
-            size: 86,
-            strokeWidth: 7.5,
+            size: 68,
+            strokeWidth: 6.5,
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 4,
-                  children: pulse.vectors.map((seg) {
-                    return Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            color: seg.color,
-                            shape: BoxShape.circle,
+                Column(
+                  children: [
+                    for (var i = 0; i < pulse.vectors.length; i += 2) ...[
+                      if (i > 0) const SizedBox(height: 5),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _PulseLegendItem(
+                              segment: pulse.vectors[i],
+                              labelColor: palette.caption,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 4),
-                        AppText.caption(seg.label, color: palette.caption),
-                      ],
-                    );
-                  }).toList(),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: i + 1 < pulse.vectors.length
+                                ? _PulseLegendItem(
+                                    segment: pulse.vectors[i + 1],
+                                    labelColor: palette.caption,
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: 10),
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     color: palette.surfaceMuted.withValues(
-                      alpha: palette.isDark ? 0.60 : 0.85,
+                      alpha: palette.isDark ? 0.55 : 0.78,
                     ),
                     borderRadius: AppRadius.radiusMd,
-                    border: Border.all(color: palette.divider),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(
-                            primaryInsight.icon,
-                            size: 14,
-                            color: primaryInsight.accentColor,
+                          Padding(
+                            padding: const EdgeInsets.only(top: 1),
+                            child: Icon(
+                              primaryInsight.icon,
+                              size: 14,
+                              color: primaryInsight.accentColor,
+                            ),
                           ),
                           const SizedBox(width: 6),
                           Expanded(
                             child: AppText.captionBold(
                               primaryInsight.title,
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               color: palette.heading,
                             ),
@@ -2205,6 +2240,38 @@ class _LifePulseBentoSection extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _PulseLegendItem extends StatelessWidget {
+  final PulseVectorSegment segment;
+  final Color labelColor;
+
+  const _PulseLegendItem({required this.segment, required this.labelColor});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(
+            color: segment.color,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: AppText.caption(
+            segment.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            color: labelColor,
+          ),
+        ),
+      ],
     );
   }
 }

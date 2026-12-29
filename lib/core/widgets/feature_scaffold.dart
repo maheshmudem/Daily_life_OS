@@ -286,7 +286,7 @@ class FeatureStateView extends StatelessWidget {
     }
 
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 220),
+      duration: const Duration(milliseconds: 120),
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
       layoutBuilder: (current, previous) =>
@@ -604,9 +604,11 @@ class FeatureIconButton extends StatelessWidget {
         minimumSize: const Size(36, 36),
         padding: EdgeInsets.zero,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        backgroundColor: backgroundColor ?? palette.card,
-        side: BorderSide(color: borderColor ?? palette.divider),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+        backgroundColor: backgroundColor ?? palette.surfaceMuted,
+        side: borderColor != null
+            ? BorderSide(color: borderColor!)
+            : BorderSide.none,
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusSm),
       ),
       icon: Icon(icon, size: 18, color: color ?? palette.heading),
     );

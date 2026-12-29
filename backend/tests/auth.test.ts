@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp, type BuiltApp } from '../src/app.js';
 
+const VALID_PROOF = 'a'.repeat(64);
+
 describe('Auth & Apple 5.1.1(v) Account Deletion', () => {
   let ctx: BuiltApp;
 
@@ -12,7 +14,7 @@ describe('Auth & Apple 5.1.1(v) Account Deletion', () => {
     await ctx.app.close();
   });
 
-  it('registers, rejects duplicates, rotates refresh tokens, logs out, and wipes account', async () => {
+  it('registers with join code, rejects duplicates, rotates refresh tokens, logs out, and wipes account with password', async () => {
     const reg = await ctx.app.inject({
       method: 'POST',
       url: '/v1/auth/register',
@@ -21,6 +23,10 @@ describe('Auth & Apple 5.1.1(v) Account Deletion', () => {
         password: 'StrongPassword!42',
         displayName: 'Mahesh',
         deviceId: 'phone-001',
+        deviceName: 'Pixel 8',
+        platform: 'Android',
+        joinCode: ctx.joinCode,
+        resetProof: VALID_PROOF,
       },
     });
     expect(reg.statusCode).toBe(201);
@@ -38,6 +44,8 @@ describe('Auth & Apple 5.1.1(v) Account Deletion', () => {
         email: 'user@local.test',
         password: 'StrongPassword!42',
         deviceId: 'phone-002',
+        joinCode: ctx.joinCode,
+        resetProof: VALID_PROOF,
       },
     });
     expect(dup.statusCode).toBe(409);
@@ -74,11 +82,21 @@ describe('Auth & Apple 5.1.1(v) Account Deletion', () => {
     });
     expect(replay.statusCode).toBe(401);
 
+    // Delete without password or wrong password rejected
+    const badDel = await ctx.app.inject({
+      method: 'DELETE',
+      url: '/v1/users/delete-account',
+      headers: { authorization: `Bearer ${nextAccess}` },
+      payload: { password: 'WrongPassword!' },
+    });
+    expect(badDel.statusCode).toBe(401);
+
     // Hard delete wipes account and blocks subsequent login
     const del = await ctx.app.inject({
       method: 'DELETE',
       url: '/v1/users/delete-account',
       headers: { authorization: `Bearer ${nextAccess}` },
+      payload: { password: 'StrongPassword!42' },
     });
     expect(del.statusCode).toBe(200);
 

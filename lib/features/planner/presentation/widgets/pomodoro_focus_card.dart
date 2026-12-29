@@ -137,14 +137,14 @@ class _PomodoroFocusCardState extends State<PomodoroFocusCard>
   String _resolveModeLabel(int mode) {
     switch (mode) {
       case 1:
-        return '☕ SHORT BREAK';
+        return 'Short break';
       case 2:
-        return '🌴 LONG BREAK';
+        return 'Long break';
       case 3:
-        return '♾️ FLOW STOPWATCH';
+        return 'Flow stopwatch';
       case 0:
       default:
-        return '⚡ DEEP WORK SPRINT';
+        return 'Deep work sprint';
     }
   }
 
@@ -233,16 +233,13 @@ class _PomodoroFocusCardState extends State<PomodoroFocusCard>
                                   alpha: isDark ? 0.18 : 0.12,
                                 ),
                                 borderRadius: AppRadius.radiusFull,
-                                border: Border.all(
-                                  color: accentColor.withValues(alpha: 0.32),
-                                ),
                               ),
                               child: AppText.overline(
                                 modeLabel,
                                 color: textAccent,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.4,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0,
                               ),
                             ),
                             if (widget.strictMode) ...[
@@ -267,11 +264,11 @@ class _PomodoroFocusCardState extends State<PomodoroFocusCard>
                                     ),
                                     const SizedBox(width: 3),
                                     AppText.overline(
-                                      'STRICT',
+                                      'Strict',
                                       color: palette.heading,
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 0.4,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0,
                                     ),
                                   ],
                                 ),
@@ -389,11 +386,11 @@ class _PomodoroFocusCardState extends State<PomodoroFocusCard>
                               borderRadius: AppRadius.radiusFull,
                             ),
                             child: AppText.overline(
-                              widget.focusCategory.toUpperCase(),
+                              widget.focusCategory,
                               color: textAccent,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.5,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0,
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -890,7 +887,7 @@ class _PomodoroFocusCardState extends State<PomodoroFocusCard>
       message: tooltip,
       child: Material(
         color: palette.surfaceMuted,
-        shape: StadiumBorder(side: BorderSide(color: palette.divider)),
+        shape: const StadiumBorder(),
         child: InkWell(
           onTap: onTap,
           customBorder: const StadiumBorder(),

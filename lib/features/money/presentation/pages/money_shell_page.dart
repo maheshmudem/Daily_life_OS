@@ -78,16 +78,22 @@ class _MoneyShellPageState extends State<MoneyShellPage>
     _visitedTabs.add(_currentTab);
 
     final pages = <Widget>[
-      const MoneyOverviewPage(),
-      _visitedTabs.contains(MoneyTab.activity)
-          ? const MoneyActivityPage()
-          : const SizedBox.shrink(),
-      _visitedTabs.contains(MoneyTab.budgets)
-          ? const MoneyBudgetsPage()
-          : const SizedBox.shrink(),
-      _visitedTabs.contains(MoneyTab.insights)
-          ? const MoneyInsightsPage()
-          : const SizedBox.shrink(),
+      const RepaintBoundary(child: MoneyOverviewPage()),
+      RepaintBoundary(
+        child: _visitedTabs.contains(MoneyTab.activity)
+            ? const MoneyActivityPage()
+            : const SizedBox.shrink(),
+      ),
+      RepaintBoundary(
+        child: _visitedTabs.contains(MoneyTab.budgets)
+            ? const MoneyBudgetsPage()
+            : const SizedBox.shrink(),
+      ),
+      RepaintBoundary(
+        child: _visitedTabs.contains(MoneyTab.insights)
+            ? const MoneyInsightsPage()
+            : const SizedBox.shrink(),
+      ),
     ];
 
     return BlocProvider<MoneyBloc>.value(
@@ -97,6 +103,13 @@ class _MoneyShellPageState extends State<MoneyShellPage>
             curr is MoneyLoaded &&
             curr.actionError != null &&
             (prev is! MoneyLoaded || prev.actionError != curr.actionError),
+        buildWhen: (prev, curr) {
+          final prevLock =
+              prev is MoneyLoaded && prev.settings.moneyLockEnabled;
+          final currLock =
+              curr is MoneyLoaded && curr.settings.moneyLockEnabled;
+          return prevLock != currLock;
+        },
         listener: (context, state) {
           if (state is MoneyLoaded && state.actionError != null) {
             SnackbarUtils.showError(context, state.actionError!);
@@ -142,6 +155,7 @@ class _MoneyShellPageState extends State<MoneyShellPage>
               selectTab: _selectTab,
               child: Scaffold(
                 backgroundColor: p.scaffold,
+                extendBody: true,
                 body: IndexedStack(index: _currentTab, children: pages),
                 bottomNavigationBar: MoneyBottomNavBar(
                   currentTab: _currentTab,

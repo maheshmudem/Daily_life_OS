@@ -8,6 +8,7 @@ import '../../../../config/theme/theme_context.dart';
 import '../../../../core/utils/currency_utils.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/expandable_text_widget.dart';
+import '../../../../core/widgets/horizontal_fade_strip.dart';
 import '../../domain/entities/money_category.dart';
 import '../../domain/entities/money_insights.dart';
 import '../bloc/money_bloc.dart';
@@ -118,11 +119,11 @@ class _SalaryPlanAllocatorCardState extends State<SalaryPlanAllocatorCard> {
     final yearlySavings = salary * preset.savingsShare * 12.0;
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: palette.card,
         borderRadius: AppRadius.borderLg,
-        border: Border.all(color: palette.border),
+        border: Border.all(color: palette.divider),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -317,48 +318,52 @@ class _SalaryPlanAllocatorCardState extends State<SalaryPlanAllocatorCard> {
 
           const SizedBox(height: 8),
 
-          // Preset selector chips
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: BudgetPlanPreset.values.map((p) {
-                final selected = p == preset;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: GestureDetector(
-                    onTap: () => widget.onSelectPreset(p),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? AppColors.primary.withValues(alpha: 0.14)
-                            : palette.surfaceSubtle,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: selected
-                              ? AppColors.primary
-                              : AppColors.transparent,
+          // Preset selector chips with right-edge fade
+          HorizontalFadeStrip(
+            fadeColor: palette.card,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(right: 18),
+              child: Row(
+                children: BudgetPlanPreset.values.map((p) {
+                  final selected = p == preset;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: GestureDetector(
+                      onTap: () => widget.onSelectPreset(p),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
                         ),
-                      ),
-                      child: AppText(
-                        p.title,
-                        style: text.labelSmall?.copyWith(
-                          fontSize: 11.5,
-                          fontWeight: selected
-                              ? FontWeight.w700
-                              : FontWeight.w500,
+                        decoration: BoxDecoration(
                           color: selected
-                              ? AppColors.primary
-                              : palette.secondary,
+                              ? AppColors.primary.withValues(alpha: 0.14)
+                              : palette.surfaceMuted,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: selected
+                                ? AppColors.primary
+                                : AppColors.transparent,
+                          ),
+                        ),
+                        child: AppText(
+                          p.title,
+                          style: text.labelSmall?.copyWith(
+                            fontSize: 11.5,
+                            fontWeight: selected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: selected
+                                ? AppColors.primary
+                                : palette.secondary,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                );
-              }).toList(),
+                  );
+                }).toList(),
+              ),
             ),
           ),
           const SizedBox(height: 10),
@@ -391,35 +396,30 @@ class _SalaryPlanAllocatorCardState extends State<SalaryPlanAllocatorCard> {
               ),
             ],
           ),
+          const SizedBox(height: 10),
+          Divider(height: 1, thickness: 1, color: palette.divider),
           const SizedBox(height: 8),
 
-          // Daily / 7-Day / Yearly Savings Recommendation Strip
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-            decoration: BoxDecoration(
-              color: palette.surfaceSubtle,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _MiniPlanMetric(
-                  label: 'Daily Safe Cap',
-                  value: '${CurrencyUtils.format(dailySafe)}/d',
-                  color: AppColors.primary,
-                ),
-                _MiniPlanMetric(
-                  label: '7-Day Budget',
-                  value: '${CurrencyUtils.format(weeklySafe)}/wk',
-                  color: AppColors.moduleTime,
-                ),
-                _MiniPlanMetric(
-                  label: '1-Yr Savings',
-                  value: CurrencyUtils.compact(yearlySavings),
-                  color: AppColors.success,
-                ),
-              ],
-            ),
+          // Open hairline-separated Daily / 7-Day / Yearly strip (no nested grey box)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _MiniPlanMetric(
+                label: 'Daily Safe Cap',
+                value: '${CurrencyUtils.format(dailySafe)}/d',
+                color: AppColors.primary,
+              ),
+              _MiniPlanMetric(
+                label: '7-Day Budget',
+                value: '${CurrencyUtils.format(weeklySafe)}/wk',
+                color: AppColors.moduleTime,
+              ),
+              _MiniPlanMetric(
+                label: '1-Yr Savings',
+                value: CurrencyUtils.compact(yearlySavings),
+                color: AppColors.success,
+              ),
+            ],
           ),
         ],
       ),
@@ -771,11 +771,11 @@ class _BudgetExpenseReportCardState extends State<BudgetExpenseReportCard> {
         : AppColors.error;
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: palette.card,
         borderRadius: AppRadius.borderLg,
-        border: Border.all(color: palette.border),
+        border: Border.all(color: palette.divider),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -802,7 +802,7 @@ class _BudgetExpenseReportCardState extends State<BudgetExpenseReportCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     AppText(
-                      'AI Coach & Savings Report (${period.label})',
+                      'Savings Coach',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: text.titleSmall?.copyWith(
@@ -812,11 +812,11 @@ class _BudgetExpenseReportCardState extends State<BudgetExpenseReportCard> {
                       ),
                     ),
                     AppText(
-                      'Spend forecast · Savings rate · Smart optimizations',
+                      '${period.label} forecast and tips',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: text.labelSmall?.copyWith(
-                        fontSize: 10.5,
+                        fontSize: 11,
                         color: palette.caption,
                       ),
                     ),
@@ -856,11 +856,10 @@ class _BudgetExpenseReportCardState extends State<BudgetExpenseReportCard> {
                       vertical: 7,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(9),
-                      border: Border.all(
-                        color: AppColors.primary.withValues(alpha: 0.25),
+                      color: AppColors.primary.withValues(
+                        alpha: isDark ? 0.16 : 0.08,
                       ),
+                      borderRadius: BorderRadius.circular(9),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -899,11 +898,10 @@ class _BudgetExpenseReportCardState extends State<BudgetExpenseReportCard> {
                       vertical: 7,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.success.withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(9),
-                      border: Border.all(
-                        color: AppColors.success.withValues(alpha: 0.25),
+                      color: AppColors.success.withValues(
+                        alpha: isDark ? 0.16 : 0.09,
                       ),
+                      borderRadius: BorderRadius.circular(9),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -931,68 +929,80 @@ class _BudgetExpenseReportCardState extends State<BudgetExpenseReportCard> {
           ),
           const SizedBox(height: 10),
 
-          // AI End-of-Month Forecast Strip (with ExpandableTextWidget)
+          // AI End-of-Month Forecast Strip (flat left-accent callout, no nested border)
           if (insights.aiForecastSummary.isNotEmpty) ...[
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                color: AppColors.primary.withValues(
-                  alpha: isDark ? 0.14 : 0.06,
+                color: palette.surfaceMuted.withValues(
+                  alpha: isDark ? 0.55 : 0.72,
                 ),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: AppColors.primary.withValues(alpha: 0.2),
-                ),
               ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              clipBehavior: Clip.antiAlias,
+              child: Stack(
                 children: [
-                  const Padding(
-                    padding: EdgeInsets.only(top: 1),
-                    child: Icon(
-                      Icons.psychology_alt_rounded,
-                      size: 15,
-                      color: AppColors.primary,
-                    ),
+                  const Positioned(
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: 3,
+                    child: ColoredBox(color: AppColors.primary),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 9, 11, 9),
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            AppText(
-                              'AI Month-End Forecast',
-                              style: text.labelSmall?.copyWith(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: palette.heading,
-                              ),
-                            ),
-                            AppText(
-                              'Est. ${CurrencyUtils.format(insights.projectedMonthSpend)}',
-                              style: text.labelSmall?.copyWith(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                color:
-                                    insights.projectedMonthSpend >
-                                        state.budget.monthlyBudget
-                                    ? AppColors.warning
-                                    : AppColors.success,
-                              ),
-                            ),
-                          ],
+                        const Padding(
+                          padding: EdgeInsets.only(top: 1),
+                          child: Icon(
+                            Icons.psychology_alt_rounded,
+                            size: 15,
+                            color: AppColors.primary,
+                          ),
                         ),
-                        const SizedBox(height: 2),
-                        ExpandableTextWidget(
-                          text: insights.aiForecastSummary,
-                          collapsedMaxLines: 2,
-                          style: text.labelSmall?.copyWith(
-                            fontSize: 10.5,
-                            height: 1.3,
-                            color: palette.secondary,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  AppText(
+                                    'AI Month-End Forecast',
+                                    style: text.labelSmall?.copyWith(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: palette.heading,
+                                    ),
+                                  ),
+                                  AppText(
+                                    'Est. ${CurrencyUtils.format(insights.projectedMonthSpend)}',
+                                    style: text.labelSmall?.copyWith(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                      color:
+                                          insights.projectedMonthSpend >
+                                              state.budget.monthlyBudget
+                                          ? AppColors.warning
+                                          : AppColors.success,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              ExpandableTextWidget(
+                                text: insights.aiForecastSummary,
+                                collapsedMaxLines: 2,
+                                style: text.labelSmall?.copyWith(
+                                  fontSize: 10.5,
+                                  height: 1.32,
+                                  color: palette.secondary,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -1001,16 +1011,13 @@ class _BudgetExpenseReportCardState extends State<BudgetExpenseReportCard> {
                 ],
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
           ],
 
-          // 1. How Much Savings I Am Doing (Always visible 3-metric Bento row)
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: palette.surfaceSubtle,
-              borderRadius: BorderRadius.circular(10),
-            ),
+          // 1. Open hairline-divided 3-metric row (no nested grey box)
+          Divider(height: 1, thickness: 1, color: palette.divider),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
             child: Row(
               children: [
                 Expanded(
@@ -1021,7 +1028,7 @@ class _BudgetExpenseReportCardState extends State<BudgetExpenseReportCard> {
                     color: AppColors.success,
                   ),
                 ),
-                Container(width: 1, height: 30, color: palette.border),
+                Container(width: 1, height: 32, color: palette.divider),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.only(left: 10),
@@ -1035,7 +1042,7 @@ class _BudgetExpenseReportCardState extends State<BudgetExpenseReportCard> {
                     ),
                   ),
                 ),
-                Container(width: 1, height: 30, color: palette.border),
+                Container(width: 1, height: 32, color: palette.divider),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.only(left: 10),
@@ -1053,6 +1060,7 @@ class _BudgetExpenseReportCardState extends State<BudgetExpenseReportCard> {
               ],
             ),
           ),
+          Divider(height: 1, thickness: 1, color: palette.divider),
 
           const SizedBox(height: 8),
 

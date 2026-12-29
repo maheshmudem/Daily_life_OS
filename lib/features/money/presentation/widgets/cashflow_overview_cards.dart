@@ -78,32 +78,35 @@ class _IncomeMiniCard extends StatelessWidget {
           AppSpacing.gapH12,
           SizedBox(
             height: 70,
-            child: BarChart(
-              BarChartData(
-                maxY: maxVal,
-                alignment: BarChartAlignment.spaceAround,
-                gridData: const FlGridData(show: false),
-                titlesData: const FlTitlesData(show: false),
-                borderData: FlBorderData(show: false),
-                barTouchData: const BarTouchData(enabled: false),
-                barGroups: List.generate(values.length, (i) {
-                  final isLatest = i == values.length - 1;
-                  return BarChartGroupData(
-                    x: i,
-                    barRods: [
-                      BarChartRodData(
-                        toY: values[i],
-                        width: 11,
-                        color: isLatest
-                            ? AppColors.primary
-                            : AppColors.primary.withValues(alpha: 0.35),
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(4),
+            child: RepaintBoundary(
+              child: BarChart(
+                duration: Duration.zero,
+                BarChartData(
+                  maxY: maxVal,
+                  alignment: BarChartAlignment.spaceAround,
+                  gridData: const FlGridData(show: false),
+                  titlesData: const FlTitlesData(show: false),
+                  borderData: FlBorderData(show: false),
+                  barTouchData: const BarTouchData(enabled: false),
+                  barGroups: List.generate(values.length, (i) {
+                    final isLatest = i == values.length - 1;
+                    return BarChartGroupData(
+                      x: i,
+                      barRods: [
+                        BarChartRodData(
+                          toY: values[i],
+                          width: 11,
+                          color: isLatest
+                              ? AppColors.primary
+                              : AppColors.primary.withValues(alpha: 0.35),
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(4),
+                          ),
                         ),
-                      ),
-                    ],
-                  );
-                }),
+                      ],
+                    );
+                  }),
+                ),
               ),
             ),
           ),
@@ -172,36 +175,39 @@ class _NetCashflowMiniCard extends StatelessWidget {
           AppSpacing.gapH12,
           SizedBox(
             height: 70,
-            child: LineChart(
-              LineChartData(
-                minY: minVal,
-                maxY: maxVal,
-                gridData: const FlGridData(show: false),
-                titlesData: const FlTitlesData(show: false),
-                borderData: FlBorderData(show: false),
-                lineTouchData: const LineTouchData(enabled: false),
-                lineBarsData: [
-                  LineChartBarData(
-                    spots: mainSpots,
-                    isCurved: true,
-                    curveSmoothness: 0.35,
-                    color: AppColors.primary,
-                    barWidth: 2,
-                    dotData: const FlDotData(show: false),
-                    belowBarData: BarAreaData(
-                      show: true,
-                      color: AppColors.primary.withValues(alpha: 0.14),
+            child: RepaintBoundary(
+              child: LineChart(
+                duration: Duration.zero,
+                LineChartData(
+                  minY: minVal,
+                  maxY: maxVal,
+                  gridData: const FlGridData(show: false),
+                  titlesData: const FlTitlesData(show: false),
+                  borderData: FlBorderData(show: false),
+                  lineTouchData: const LineTouchData(enabled: false),
+                  lineBarsData: [
+                    LineChartBarData(
+                      spots: mainSpots,
+                      isCurved: true,
+                      curveSmoothness: 0.35,
+                      color: AppColors.primary,
+                      barWidth: 2,
+                      dotData: const FlDotData(show: false),
+                      belowBarData: BarAreaData(
+                        show: true,
+                        color: AppColors.primary.withValues(alpha: 0.14),
+                      ),
                     ),
-                  ),
-                  LineChartBarData(
-                    spots: negativeSpots,
-                    isCurved: true,
-                    curveSmoothness: 0.35,
-                    color: AppColors.error,
-                    barWidth: 2,
-                    dotData: const FlDotData(show: false),
-                  ),
-                ],
+                    LineChartBarData(
+                      spots: negativeSpots,
+                      isCurved: true,
+                      curveSmoothness: 0.35,
+                      color: AppColors.error,
+                      barWidth: 2,
+                      dotData: const FlDotData(show: false),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

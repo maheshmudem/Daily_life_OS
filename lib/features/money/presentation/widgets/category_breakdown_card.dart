@@ -363,37 +363,41 @@ class _TopSpendingCategoriesCardState extends State<TopSpendingCategoriesCard> {
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
-                      PieChart(
-                        PieChartData(
-                          pieTouchData: PieTouchData(
-                            touchCallback: (event, response) {
-                              if (!event.isInterestedForInteractions ||
-                                  response == null ||
-                                  response.touchedSection == null) {
-                                if (_touchedIndex != -1) {
-                                  setState(() => _touchedIndex = -1);
+                      RepaintBoundary(
+                        child: PieChart(
+                          duration: Duration.zero,
+                          PieChartData(
+                            pieTouchData: PieTouchData(
+                              touchCallback: (event, response) {
+                                if (!event.isInterestedForInteractions ||
+                                    response == null ||
+                                    response.touchedSection == null) {
+                                  if (_touchedIndex != -1) {
+                                    setState(() => _touchedIndex = -1);
+                                  }
+                                  return;
                                 }
-                                return;
-                              }
-                              final idx =
-                                  response.touchedSection!.touchedSectionIndex;
-                              if (_touchedIndex != idx) {
-                                setState(() => _touchedIndex = idx);
-                              }
-                            },
+                                final idx = response
+                                    .touchedSection!
+                                    .touchedSectionIndex;
+                                if (_touchedIndex != idx) {
+                                  setState(() => _touchedIndex = idx);
+                                }
+                              },
+                            ),
+                            sectionsSpace: 2.5,
+                            centerSpaceRadius: 34,
+                            sections: List.generate(items.length, (i) {
+                              final entry = items[i];
+                              final isTouched = i == _touchedIndex;
+                              return PieChartSectionData(
+                                color: entry.category.color,
+                                value: entry.amount > 0 ? entry.amount : 0.01,
+                                title: '',
+                                radius: isTouched ? 19 : 15,
+                              );
+                            }),
                           ),
-                          sectionsSpace: 2.5,
-                          centerSpaceRadius: 34,
-                          sections: List.generate(items.length, (i) {
-                            final entry = items[i];
-                            final isTouched = i == _touchedIndex;
-                            return PieChartSectionData(
-                              color: entry.category.color,
-                              value: entry.amount > 0 ? entry.amount : 0.01,
-                              title: '',
-                              radius: isTouched ? 19 : 15,
-                            );
-                          }),
                         ),
                       ),
                       Padding(

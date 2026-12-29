@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:daily_life_os/core/widgets/app_text.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -18,11 +19,11 @@ import '../../../../core/utils/currency_utils.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/confirmation_dialog.dart';
 import '../../../../core/widgets/feature_scaffold.dart';
+import '../../../../core/widgets/horizontal_fade_strip.dart';
 import '../../../../core/widgets/staggered_fade_slide.dart';
 import '../../../../di/injection_container.dart';
 import '../../../money/domain/usecases/manage_transactions_usecase.dart';
 import '../../../quick_capture/presentation/widgets/quick_capture_sheet.dart';
-import '../../../today_hub/presentation/widgets/context_bundle_sheet.dart';
 import '../../domain/entities/note_entity.dart';
 import '../bloc/notes_bloc.dart';
 import '../widgets/note_card_widget.dart';
@@ -451,14 +452,6 @@ class _NotesViewState extends State<_NotesView> {
         builder: (_) => _buildContent(context, state as NotesLoaded),
         actions: [
           FeatureIconButton(
-            key: const ValueKey('notes_context_bundle_button'),
-            tooltip: 'Context Mode Bundle (@Market, @Office)',
-            icon: Icons.layers_outlined,
-            color: AppColors.moduleNotes,
-            onPressed: () => ContextBundleSheet.show(context),
-          ),
-          const SizedBox(width: 6),
-          FeatureIconButton(
             tooltip: 'Camera OCR Scan',
             icon: Icons.document_scanner_outlined,
             color: AppColors.moduleNotes,
@@ -472,7 +465,7 @@ class _NotesViewState extends State<_NotesView> {
               }
             },
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           FeatureIconButton(
             tooltip: 'Voice Note',
             icon: Icons.mic_none_rounded,
@@ -487,7 +480,7 @@ class _NotesViewState extends State<_NotesView> {
               }
             },
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           FeatureHeaderButton(
             icon: Icons.add_rounded,
             label: 'New Note',
@@ -565,38 +558,19 @@ class _NotesViewState extends State<_NotesView> {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1080),
         child: ListView(
+          scrollCacheExtent: const ScrollCacheExtent.pixels(600),
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.pageGutter,
             AppSpacing.xs,
             AppSpacing.pageGutter,
-            AppSpacing.huge * 2,
+            112,
           ),
           children: [
-            // ── 1. Calm 4-Stat Overview Strip ──────────────────────────────
-            _buildOverviewStrip(
-              context,
-              totalCount: allNotes.length,
-              pinnedCount: totalPinned,
-              checklistCount: totalChecklists,
-              tagsCount: tagCounts.length,
-              effectiveFilter: effectiveFilter,
-            ),
-            const SizedBox(height: 12),
-
-            // ── 2. Single-Surface Daily Scratchpad ─────────────────────────
-            NotesScratchpadCard(
-              controller: _scratchpadController,
-              onChanged: _saveScratchpad,
-              onSaveAsNote: () => _saveScratchpadAsNote(context),
-              onClear: () => _clearScratchpad(context),
-            ),
-            const SizedBox(height: 14),
-
-            // ── 3. Search + Sort + View Controls ───────────────────────────
+            // ── 1. Search + Sort + View Controls ───────────────────────────
             _buildSearchAndControlsBar(context),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
 
-            // ── 4. Smart Filter & @Tag Strip ───────────────────────────────
+            // ── 2. Smart Filter & @Tag Strip (carries live counts inline) ──
             if (allNotes.isNotEmpty) ...[
               _buildFilterStrip(
                 context,
@@ -607,9 +581,17 @@ class _NotesViewState extends State<_NotesView> {
                 tagCounts: tagCounts,
                 effectiveFilter: effectiveFilter,
               ),
-              const SizedBox(height: 16),
-            ] else
-              const SizedBox(height: 6),
+              const SizedBox(height: 10),
+            ],
+
+            // ── 3. Collapsible 1-Line Daily Scratchpad ─────────────────────
+            NotesScratchpadCard(
+              controller: _scratchpadController,
+              onChanged: _saveScratchpad,
+              onSaveAsNote: () => _saveScratchpadAsNote(context),
+              onClear: () => _clearScratchpad(context),
+            ),
+            const SizedBox(height: 14),
 
             // ── 5. Notes Feed (Masonry Grid / Responsive List / Empty) ─────
             if (filteredNotes.isEmpty)
@@ -717,97 +699,7 @@ class _NotesViewState extends State<_NotesView> {
     );
   }
 
-  // ── 1. Calm 4-Stat Overview Strip ──────────────────────────────────────────
-  Widget _buildOverviewStrip(
-    BuildContext context, {
-    required int totalCount,
-    required int pinnedCount,
-    required int checklistCount,
-    required int tagsCount,
-    required String effectiveFilter,
-  }) {
-    final palette = context.palette;
-
-    Widget divider() => Container(
-      width: 1,
-      height: 26,
-      color: palette.divider,
-      margin: const EdgeInsets.symmetric(horizontal: 2),
-    );
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-      decoration: BoxDecoration(
-        color: palette.card,
-        borderRadius: AppRadius.radiusLg,
-        border: Border.all(color: palette.divider),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _OverviewMetricCell(
-              value: '$totalCount',
-              label: 'Total',
-              accentColor: AppColors.moduleNotes,
-              isActive: effectiveFilter == _filterAll,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                setState(() => _activeFilter = _filterAll);
-              },
-            ),
-          ),
-          divider(),
-          Expanded(
-            child: _OverviewMetricCell(
-              value: '$pinnedCount',
-              label: 'Pinned',
-              accentColor: AppColors.moduleTime,
-              isActive: effectiveFilter == _filterPinned,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                setState(() {
-                  _activeFilter = effectiveFilter == _filterPinned
-                      ? _filterAll
-                      : _filterPinned;
-                });
-              },
-            ),
-          ),
-          divider(),
-          Expanded(
-            child: _OverviewMetricCell(
-              value: '$checklistCount',
-              label: 'Lists',
-              accentColor: AppColors.moduleMoney,
-              isActive: effectiveFilter == _filterChecklists,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                setState(() {
-                  _activeFilter = effectiveFilter == _filterChecklists
-                      ? _filterAll
-                      : _filterChecklists;
-                });
-              },
-            ),
-          ),
-          divider(),
-          Expanded(
-            child: _OverviewMetricCell(
-              value: '$tagsCount',
-              label: '@Tags',
-              accentColor: AppColors.moduleVault,
-              isActive:
-                  effectiveFilter != _filterAll &&
-                  effectiveFilter != _filterPinned &&
-                  effectiveFilter != _filterChecklists,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ── 3. Search + Sort + View Controls ───────────────────────────────────────
+  // ── Search + Sort + View Controls (unified 40dp tonal bar) ───────────────
   Widget _buildSearchAndControlsBar(BuildContext context) {
     final palette = context.palette;
     final textTheme = context.text;
@@ -817,12 +709,11 @@ class _NotesViewState extends State<_NotesView> {
       children: [
         Expanded(
           child: Container(
-            height: 38,
+            height: 40,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              color: palette.card,
+              color: palette.surfaceMuted,
               borderRadius: AppRadius.radiusSm,
-              border: Border.all(color: palette.divider),
             ),
             child: Row(
               children: [
@@ -879,20 +770,15 @@ class _NotesViewState extends State<_NotesView> {
             borderRadius: AppRadius.radiusSm,
             onTap: _cycleSortOrder,
             child: Container(
-              width: 38,
-              height: 38,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
                 color: isNonDefaultSort
                     ? AppColors.moduleNotes.withValues(
-                        alpha: palette.isDark ? 0.20 : 0.12,
+                        alpha: palette.isDark ? 0.22 : 0.14,
                       )
-                    : palette.card,
+                    : palette.surfaceMuted,
                 borderRadius: AppRadius.radiusSm,
-                border: Border.all(
-                  color: isNonDefaultSort
-                      ? AppColors.moduleNotes.withValues(alpha: 0.50)
-                      : palette.divider,
-                ),
               ),
               child: Stack(
                 alignment: Alignment.center,
@@ -937,26 +823,21 @@ class _NotesViewState extends State<_NotesView> {
               setState(() => _isGridView = !_isGridView);
             },
             child: Container(
-              width: 38,
-              height: 38,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
                 color: _isGridView
                     ? AppColors.moduleNotes.withValues(
-                        alpha: palette.isDark ? 0.20 : 0.12,
+                        alpha: palette.isDark ? 0.22 : 0.14,
                       )
-                    : palette.card,
+                    : palette.surfaceMuted,
                 borderRadius: AppRadius.radiusSm,
-                border: Border.all(
-                  color: _isGridView
-                      ? AppColors.moduleNotes.withValues(alpha: 0.50)
-                      : palette.divider,
-                ),
               ),
               child: Icon(
                 _isGridView
                     ? Icons.view_agenda_outlined
                     : Icons.grid_view_rounded,
-                size: 17.5,
+                size: 18,
                 color: _isGridView ? AppColors.moduleNotes : palette.icon,
               ),
             ),
@@ -966,7 +847,7 @@ class _NotesViewState extends State<_NotesView> {
     );
   }
 
-  // ── 4. Smart Filter & @Tag Strip ───────────────────────────────────────────
+  // ── Smart Filter & @Tag Strip with right-edge fade ───────────────────────
   Widget _buildFilterStrip(
     BuildContext context, {
     required int totalCount,
@@ -1003,15 +884,18 @@ class _NotesViewState extends State<_NotesView> {
 
     return SizedBox(
       height: 32,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: items.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 6),
-        itemBuilder: (context, index) {
-          final item = items[index];
-          final selected = effectiveFilter == item.keyValue;
-          return _buildFilterChip(context, item: item, selected: selected);
-        },
+      child: HorizontalFadeStrip(
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.only(right: 18),
+          itemCount: items.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 6),
+          itemBuilder: (context, index) {
+            final item = items[index];
+            final selected = effectiveFilter == item.keyValue;
+            return _buildFilterChip(context, item: item, selected: selected);
+          },
+        ),
       ),
     );
   }
@@ -1039,11 +923,8 @@ class _NotesViewState extends State<_NotesView> {
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 11),
         decoration: BoxDecoration(
-          color: selected ? AppColors.moduleNotes : palette.card,
+          color: selected ? AppColors.moduleNotes : palette.surfaceMuted,
           borderRadius: AppRadius.radiusFull,
-          border: Border.all(
-            color: selected ? AppColors.moduleNotes : palette.divider,
-          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1360,78 +1241,6 @@ class _NotesViewState extends State<_NotesView> {
             ),
         ],
       ),
-    );
-  }
-}
-
-class _OverviewMetricCell extends StatelessWidget {
-  final String value;
-  final String label;
-  final Color accentColor;
-  final bool isActive;
-  final VoidCallback? onTap;
-
-  const _OverviewMetricCell({
-    required this.value,
-    required this.label,
-    required this.accentColor,
-    this.isActive = false,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final textTheme = context.text;
-
-    final content = AnimatedContainer(
-      duration: const Duration(milliseconds: 150),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-      decoration: BoxDecoration(
-        color: isActive && onTap != null
-            ? accentColor.withValues(alpha: palette.isDark ? 0.16 : 0.10)
-            : AppColors.transparent,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: AppText(
-              value,
-              maxLines: 1,
-              style: textTheme.titleMedium?.copyWith(
-                fontSize: 16.5,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.3,
-                color: isActive ? accentColor : palette.heading,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-          const SizedBox(height: 1),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: AppText(
-              label,
-              maxLines: 1,
-              style: textTheme.labelSmall?.copyWith(
-                fontSize: 10.5,
-                fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
-                color: isActive ? accentColor : palette.caption,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    if (onTap == null) return content;
-    return InkWell(
-      borderRadius: BorderRadius.circular(10),
-      onTap: onTap,
-      child: content,
     );
   }
 }

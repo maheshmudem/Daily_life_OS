@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:daily_life_os/core/widgets/app_text.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../config/theme/app_colors.dart';
@@ -11,7 +12,7 @@ import '../../../../core/utils/date_utils.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/expandable_text_widget.dart';
 import '../../../../core/widgets/feature_scaffold.dart';
-import '../../../quick_capture/presentation/widgets/quick_capture_sheet.dart';
+import '../../../../core/widgets/horizontal_fade_strip.dart';
 import '../../domain/entities/money_category.dart';
 import '../bloc/money_bloc.dart';
 import '../widgets/add_transaction_sheet.dart';
@@ -70,13 +71,6 @@ class _MoneyOverviewPageState extends State<MoneyOverviewPage> {
           ),
           const SizedBox(width: 8),
           FeatureIconButton(
-            tooltip: StringConstants.quickCaptureTitle,
-            icon: Icons.bolt_rounded,
-            onPressed: () =>
-                QuickCaptureSheet.show(context, mode: QuickCaptureMode.text),
-          ),
-          const SizedBox(width: 8),
-          FeatureIconButton(
             tooltip: StringConstants.moneySettings,
             icon: Icons.tune_rounded,
             onPressed: () => MoneySettingsSheet.show(context),
@@ -94,7 +88,7 @@ class _MoneyOverviewPageState extends State<MoneyOverviewPage> {
               _buildTopControlBar(context, loaded),
               Expanded(
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 220),
+                  duration: const Duration(milliseconds: 140),
                   switchInCurve: Curves.easeOutCubic,
                   switchOutCurve: Curves.easeInCubic,
                   child: KeyedSubtree(
@@ -138,60 +132,60 @@ class _MoneyOverviewPageState extends State<MoneyOverviewPage> {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: List.generate(tabs.length, (idx) {
-                  final isSelected = _subView == idx;
-                  final tab = tabs[idx];
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: GestureDetector(
-                      onTap: () => setState(() => _subView = idx),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 160),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 7,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isSelected ? AppColors.primary : palette.card,
-                          borderRadius: AppRadius.radiusFull,
-                          border: Border.all(
+            child: HorizontalFadeStrip(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.only(right: 18),
+                child: Row(
+                  children: List.generate(tabs.length, (idx) {
+                    final isSelected = _subView == idx;
+                    final tab = tabs[idx];
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: GestureDetector(
+                        onTap: () => setState(() => _subView = idx),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 160),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
                             color: isSelected
                                 ? AppColors.primary
-                                : palette.border,
+                                : palette.surfaceMuted,
+                            borderRadius: AppRadius.radiusFull,
                           ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              tab.icon,
-                              size: 14,
-                              color: isSelected
-                                  ? AppColors.textWhite
-                                  : palette.secondary,
-                            ),
-                            const SizedBox(width: 5),
-                            AppText(
-                              tab.label,
-                              style: text.labelMedium?.copyWith(
-                                fontSize: 12,
-                                fontWeight: isSelected
-                                    ? FontWeight.w600
-                                    : FontWeight.w500,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                tab.icon,
+                                size: 14,
                                 color: isSelected
                                     ? AppColors.textWhite
-                                    : palette.heading,
+                                    : palette.secondary,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 5),
+                              AppText(
+                                tab.label,
+                                style: text.labelMedium?.copyWith(
+                                  fontSize: 12,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
+                                  color: isSelected
+                                      ? AppColors.textWhite
+                                      : palette.heading,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                }),
+                    );
+                  }),
+                ),
               ),
             ),
           ),
@@ -212,7 +206,12 @@ class _MoneyOverviewPageState extends State<MoneyOverviewPage> {
     switch (_subView) {
       case 1:
         return ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.pageGutter,
+            8,
+            AppSpacing.pageGutter,
+            112,
+          ),
           children: [
             MoneySectionHeader(
               title: StringConstants.subscriptions,
@@ -227,7 +226,12 @@ class _MoneyOverviewPageState extends State<MoneyOverviewPage> {
         );
       case 2:
         return ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.pageGutter,
+            8,
+            AppSpacing.pageGutter,
+            112,
+          ),
           children: [
             MoneySectionHeader(
               title: StringConstants.lendAndBorrow,
@@ -242,7 +246,12 @@ class _MoneyOverviewPageState extends State<MoneyOverviewPage> {
         );
       case 3:
         return ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.pageGutter,
+            8,
+            AppSpacing.pageGutter,
+            112,
+          ),
           children: [
             SafeToSpendHeroCard(
               budget: state.budget,
@@ -286,14 +295,14 @@ class _MoneyOverviewPageState extends State<MoneyOverviewPage> {
                   Expanded(
                     flex: 6,
                     child: ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 6, 10, 32),
+                      padding: const EdgeInsets.fromLTRB(20, 6, 10, 112),
                       children: _buildMainColumn(context, state),
                     ),
                   ),
                   Expanded(
                     flex: 4,
                     child: ListView(
-                      padding: const EdgeInsets.fromLTRB(10, 6, 20, 32),
+                      padding: const EdgeInsets.fromLTRB(10, 6, 20, 112),
                       children: _buildSideColumn(context, state),
                     ),
                   ),
@@ -301,7 +310,13 @@ class _MoneyOverviewPageState extends State<MoneyOverviewPage> {
               );
             }
             return ListView(
-              padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
+              scrollCacheExtent: const ScrollCacheExtent.pixels(600),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.pageGutter,
+                6,
+                AppSpacing.pageGutter,
+                112,
+              ),
               children: [
                 ..._buildMainColumn(context, state),
                 const SizedBox(height: 22),
@@ -368,7 +383,7 @@ class _MoneyOverviewPageState extends State<MoneyOverviewPage> {
 
       // 4. Quick Category Logging horizontal strip
       _buildCategoryPills(context),
-      const SizedBox(height: 18),
+      const SizedBox(height: AppSpacing.lg),
 
       // 4. Recent Transactions inside ONE grouped card with indented dividers
       MoneySectionHeader(
@@ -382,7 +397,7 @@ class _MoneyOverviewPageState extends State<MoneyOverviewPage> {
           decoration: BoxDecoration(
             color: palette.card,
             borderRadius: AppRadius.borderLg,
-            border: Border.all(color: palette.border),
+            border: Border.all(color: palette.divider),
           ),
           child: Center(
             child: AppText(
@@ -399,13 +414,13 @@ class _MoneyOverviewPageState extends State<MoneyOverviewPage> {
           decoration: BoxDecoration(
             color: palette.card,
             borderRadius: AppRadius.borderLg,
-            border: Border.all(color: palette.border),
+            border: Border.all(color: palette.divider),
           ),
           child: Column(
             children: [
               for (var i = 0; i < recent.length; i++) ...[
                 if (i > 0)
-                  Divider(height: 1, indent: 68, color: palette.border),
+                  Divider(height: 1, indent: 68, color: palette.divider),
                 TransactionTile(
                   transaction: recent[i],
                   showCard: false,
@@ -856,7 +871,7 @@ class _MoneyOverviewPageState extends State<MoneyOverviewPage> {
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: AppText(
-                            '${lentIous.length} pending • Tap + to add',
+                            '${lentIous.length} pending',
                             style: text.labelSmall?.copyWith(
                               fontSize: 9.5,
                               color: palette.secondary,
@@ -930,7 +945,7 @@ class _MoneyOverviewPageState extends State<MoneyOverviewPage> {
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: AppText(
-                            '${borrowedIous.length} pending • Tap + to add',
+                            '${borrowedIous.length} pending',
                             style: text.labelSmall?.copyWith(
                               fontSize: 9.5,
                               color: palette.secondary,
@@ -1101,39 +1116,44 @@ class _MoneyOverviewPageState extends State<MoneyOverviewPage> {
   Widget _buildCategoryPills(BuildContext context) {
     final palette = context.palette;
     final text = context.text;
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: MoneyCategory.expenseCategories.map((cat) {
-          return GestureDetector(
-            onTap: () =>
-                AddTransactionSheet.show(context, initialCategory: cat),
-            child: Container(
-              margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-              decoration: BoxDecoration(
-                color: palette.card,
-                borderRadius: AppRadius.radiusFull,
-                border: Border.all(color: palette.border),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(cat.icon, size: 15, color: cat.color),
-                  const SizedBox(width: 5),
-                  AppText(
-                    cat.shortLabel,
-                    style: text.labelMedium?.copyWith(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: palette.heading,
+    return HorizontalFadeStrip(
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.only(right: 20),
+        child: Row(
+          children: MoneyCategory.expenseCategories.map((cat) {
+            return GestureDetector(
+              onTap: () =>
+                  AddTransactionSheet.show(context, initialCategory: cat),
+              child: Container(
+                margin: const EdgeInsets.only(right: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: palette.surfaceMuted,
+                  borderRadius: AppRadius.radiusFull,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(cat.icon, size: 15, color: cat.color),
+                    const SizedBox(width: 5),
+                    AppText(
+                      cat.shortLabel,
+                      style: text.labelMedium?.copyWith(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: palette.heading,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          );
-        }).toList(),
+            );
+          }).toList(),
+        ),
       ),
     );
   }

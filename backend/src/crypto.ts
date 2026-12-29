@@ -21,6 +21,29 @@ export function randomToken(bytes = 32): string {
   return randomBytes(bytes).toString('base64url');
 }
 
+const JOIN_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+/** Generates a human-friendly 6-character server join code like `7KQ-4MX`. */
+export function generateJoinCode(): string {
+  const bytes = randomBytes(6);
+  let raw = '';
+  for (let i = 0; i < 6; i++) {
+    raw += JOIN_CODE_ALPHABET[bytes[i]! % JOIN_CODE_ALPHABET.length];
+  }
+  return `${raw.slice(0, 3)}-${raw.slice(3, 6)}`;
+}
+
+export function normalizeJoinCode(code: string): string {
+  return code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+export function verifyJoinCode(candidate: string, expected: string): boolean {
+  const a = Buffer.from(normalizeJoinCode(candidate));
+  const b = Buffer.from(normalizeJoinCode(expected));
+  if (a.length === 0 || a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
+
 export interface JwtClaims {
   sub: number;
   email: string;

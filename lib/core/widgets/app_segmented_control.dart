@@ -15,17 +15,20 @@ class AppSegmentOption<T> {
   final String label;
   final IconData? icon;
   final String? badge;
+  final Key? segmentKey;
 
   const AppSegmentOption({
     required this.value,
     required this.label,
     this.icon,
     this.badge,
+    this.segmentKey,
   });
 }
 
-/// Sliding-pill segmented switcher designed for compact `320px` viewports and
-/// `1.25x` accessibility font scaling without clipping or text ellipsis.
+/// Unified 38dp borderless sliding-pill segmented control shared across
+/// Planner, Money, Vault, Profile, and Routine Stack so every mode switcher
+/// has identical height, padding, typography, and Light/Dark surface contrast.
 class AppSegmentedControl<T> extends StatelessWidget {
   final List<AppSegmentOption<T>> options;
   final T selected;
@@ -56,8 +59,7 @@ class AppSegmentedControl<T> extends StatelessWidget {
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: palette.surfaceMuted,
-        borderRadius: AppRadius.radiusMd,
-        border: Border.all(color: palette.divider),
+        borderRadius: AppRadius.radiusSm,
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -65,7 +67,7 @@ class AppSegmentedControl<T> extends StatelessWidget {
           return Stack(
             children: [
               AnimatedPositioned(
-                duration: const Duration(milliseconds: 210),
+                duration: const Duration(milliseconds: 200),
                 curve: Curves.easeOutCubic,
                 left: selectedIndex * itemWidth,
                 top: 0,
@@ -74,21 +76,16 @@ class AppSegmentedControl<T> extends StatelessWidget {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: palette.card,
-                    borderRadius: BorderRadius.circular(9),
-                    border: Border.all(
-                      color: accentColor.withValues(
-                        alpha: palette.isDark ? 0.45 : 0.25,
-                      ),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.black.withValues(
-                          alpha: palette.isDark ? 0.25 : 0.06,
-                        ),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+                    borderRadius: BorderRadius.circular(7),
+                    boxShadow: !palette.isDark
+                        ? [
+                            BoxShadow(
+                              color: AppColors.black.withValues(alpha: 0.05),
+                              blurRadius: 4,
+                              offset: const Offset(0, 1),
+                            ),
+                          ]
+                        : null,
                   ),
                 ),
               ),
@@ -97,6 +94,7 @@ class AppSegmentedControl<T> extends StatelessWidget {
                   final isSelected = opt.value == selected;
                   return Expanded(
                     child: GestureDetector(
+                      key: opt.segmentKey,
                       behavior: HitTestBehavior.opaque,
                       onTap: () {
                         if (opt.value != selected) {
@@ -120,13 +118,13 @@ class AppSegmentedControl<T> extends StatelessWidget {
                                         ? accentColor
                                         : palette.caption,
                                   ),
-                                  const SizedBox(width: 5),
+                                  const SizedBox(width: 4),
                                 ],
                                 AppText(
                                   opt.label,
                                   maxLines: 1,
                                   style: text.labelMedium?.copyWith(
-                                    fontSize: 12.5,
+                                    fontSize: 12,
                                     fontWeight: isSelected
                                         ? FontWeight.w700
                                         : FontWeight.w500,

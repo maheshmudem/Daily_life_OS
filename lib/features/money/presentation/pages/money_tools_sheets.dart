@@ -21,6 +21,34 @@ import '../bloc/money_bloc.dart';
 import '../widgets/account_transfer_sheet.dart';
 import '../widgets/bill_split_sheet.dart';
 
+class _MoneySheetSurface extends StatelessWidget {
+  final Color color;
+  final BoxConstraints? constraints;
+  final EdgeInsetsGeometry? padding;
+  final Widget child;
+
+  const _MoneySheetSurface({
+    required this.color,
+    this.constraints,
+    this.padding,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: color,
+      borderRadius: AppRadius.topXxl,
+      clipBehavior: Clip.antiAlias,
+      child: Container(
+        constraints: constraints,
+        padding: padding,
+        child: child,
+      ),
+    );
+  }
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // 1. SUBSCRIPTIONS & AUTO-KILL SHEET
 // ═══════════════════════════════════════════════════════════════════════════
@@ -44,15 +72,12 @@ class SubscriptionsSheet extends StatelessWidget {
     final palette = context.palette;
     final text = context.text;
 
-    return Material(
+    return _MoneySheetSurface(
       color: palette.scaffold,
-      borderRadius: AppRadius.topXxl,
-      clipBehavior: Clip.antiAlias,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.88,
-        ),
-        child: BlocBuilder<MoneyBloc, MoneyState>(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.88,
+      ),
+      child: BlocBuilder<MoneyBloc, MoneyState>(
         builder: (context, state) {
           final subs = state is MoneyLoaded
               ? state.subscriptions
@@ -450,15 +475,12 @@ class IouSheet extends StatelessWidget {
     final palette = context.palette;
     final text = context.text;
 
-    return Material(
+    return _MoneySheetSurface(
       color: palette.scaffold,
-      borderRadius: AppRadius.topXxl,
-      clipBehavior: Clip.antiAlias,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.88,
-        ),
-        child: BlocBuilder<MoneyBloc, MoneyState>(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.88,
+      ),
+      child: BlocBuilder<MoneyBloc, MoneyState>(
         builder: (context, state) {
           final ious = state is MoneyLoaded ? state.ious : const <IouEntity>[];
           return Column(
@@ -1051,15 +1073,12 @@ class MoneyAccountsSheet extends StatelessWidget {
     final palette = context.palette;
     final text = context.text;
 
-    return Material(
+    return _MoneySheetSurface(
       color: palette.scaffold,
-      borderRadius: AppRadius.topXxl,
-      clipBehavior: Clip.antiAlias,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.88,
-        ),
-        child: BlocBuilder<MoneyBloc, MoneyState>(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.88,
+      ),
+      child: BlocBuilder<MoneyBloc, MoneyState>(
         builder: (context, state) {
           final accounts = state is MoneyLoaded
               ? state.accounts
@@ -1353,13 +1372,10 @@ class MoneySettingsSheet extends StatelessWidget {
     final palette = context.palette;
     final text = context.text;
 
-    return Material(
+    return _MoneySheetSurface(
       color: palette.card,
-      borderRadius: AppRadius.topXxl,
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-        child: BlocBuilder<MoneyBloc, MoneyState>(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+      child: BlocBuilder<MoneyBloc, MoneyState>(
         builder: (context, state) {
           if (state is! MoneyLoaded) return const SizedBox.shrink();
           final settings = state.settings;

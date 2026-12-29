@@ -1,3 +1,4 @@
+import '../../../../core/utils/currency_utils.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../entities/category_budget_entity.dart';
 import '../entities/money_account_entity.dart';
@@ -467,11 +468,22 @@ class ComputeMoneyInsightsUseCase {
       return 'Set a monthly budget or salary plan to unlock AI spend forecasting.';
     }
     if (projectedMonthSpend > monthlyBaseBudget) {
-      final overrun = (projectedMonthSpend - monthlyBaseBudget).round();
-      return 'At your current pace, month-end spend is projected to exceed budget by $overrun. Keep daily spend under ${dailySafeAllowance.round()}/day for the next $daysRemainingInMonth days.';
+      final overrun = CurrencyUtils.format(
+        projectedMonthSpend - monthlyBaseBudget,
+        decimals: 0,
+      );
+      final safePerDay = CurrencyUtils.format(dailySafeAllowance, decimals: 0);
+      return 'At your current pace, spending may exceed budget by $overrun. Aim for under $safePerDay/day for the next $daysRemainingInMonth days.';
     }
-    final headroom = (monthlyBaseBudget - projectedMonthSpend).round();
-    return 'On track to finish $headroom under budget with ${projectedMonthSavings > 0 ? projectedMonthSavings.round() : 0} in projected savings ($daysRemainingInMonth days left).';
+    final headroom = CurrencyUtils.format(
+      monthlyBaseBudget - projectedMonthSpend,
+      decimals: 0,
+    );
+    final savings = CurrencyUtils.format(
+      projectedMonthSavings > 0 ? projectedMonthSavings : 0,
+      decimals: 0,
+    );
+    return 'On track to finish $headroom under budget with $savings in projected savings ($daysRemainingInMonth days left).';
   }
 
   static List<AiFinancialInsight> _buildAiInsights({

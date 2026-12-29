@@ -44,16 +44,9 @@ class AppCrossLinkChip extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
             decoration: BoxDecoration(
               color: emphasized
-                  ? accentColor.withValues(alpha: palette.isDark ? 0.24 : 0.14)
+                  ? accentColor.withValues(alpha: palette.isDark ? 0.22 : 0.13)
                   : palette.surfaceMuted,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: accentColor.withValues(
-                  alpha: emphasized
-                      ? (palette.isDark ? 0.50 : 0.35)
-                      : (palette.isDark ? 0.30 : 0.20),
-                ),
-              ),
             ),
             child: FittedBox(
               fit: BoxFit.scaleDown,

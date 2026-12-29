@@ -540,6 +540,20 @@ class WorkspaceBackupService {
     );
   }
 
+  /// Exports the full workspace JSON encoded as UTF-8 bytes for encrypted
+  /// backup upload.
+  Future<Uint8List> exportWorkspaceBytes() async {
+    final json = await exportWorkspaceJson();
+    return Uint8List.fromList(utf8.encode(json));
+  }
+
+  /// Decodes UTF-8 JSON [bytes] and restores the workspace through
+  /// [restoreWorkspaceJson] so encrypted backups share the exact same format.
+  Future<WorkspaceRestoreResult> restoreWorkspaceBytes(Uint8List bytes) {
+    final rawJson = utf8.decode(bytes);
+    return restoreWorkspaceJson(rawJson);
+  }
+
   /// Clears seeded/demo workspace entries so the user starts with a clean slate
   /// while keeping their Profile appearance and currency preferences intact.
   Future<void> clearSampleDataAndStartFresh() async {

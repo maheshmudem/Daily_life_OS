@@ -16,6 +16,7 @@ import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/app_bottom_sheet.dart';
 import '../../../../core/widgets/confirmation_dialog.dart';
 import '../../../../di/injection_container.dart';
+import '../../../account/presentation/widgets/account_entry_card.dart';
 import '../../../money/presentation/bloc/money_bloc.dart';
 import '../../../notes/presentation/bloc/notes_bloc.dart';
 import '../../../planner/presentation/bloc/planner_bloc.dart';
@@ -24,19 +25,16 @@ import '../../domain/entities/user_profile_entity.dart';
 import '../bloc/profile_bloc.dart';
 import 'user_avatar_widget.dart';
 
+import '../pages/profile_page.dart';
+
 class ProfileSettingsSheet extends StatefulWidget {
   const ProfileSettingsSheet({super.key});
 
+  /// Opens the dedicated full-screen [ProfilePage] hub so Account, Appearance,
+  /// Regional Preferences, Workspace Layout, Backups, and App Care all breathe
+  /// comfortably without cramped bottom-sheet scrolling.
   static Future<void> show(BuildContext context) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.transparent,
-      builder: (_) => BlocProvider<ProfileBloc>.value(
-        value: sl<ProfileBloc>(),
-        child: const ProfileSettingsSheet(),
-      ),
-    );
+    return ProfilePage.open(context);
   }
 
   @override
@@ -1257,31 +1255,9 @@ class _ProfileSettingsSheetState extends State<ProfileSettingsSheet> {
                       ),
                       AppSpacing.gapH12,
 
-                      // Your data & local Wi-Fi sync honesty card
-                      _SectionCard(
-                        title: 'Your data & Wi-Fi sync',
-                        icon: Icons.wifi_rounded,
-                        accentColor: AppColors.secondary,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            AppText(
-                              'Everything stays privately in SQLite on this device by default. Optional sync runs only when you are on the same Wi-Fi as your Daily Life OS server.',
-                              style: text.bodySmall?.copyWith(
-                                color: palette.caption,
-                                height: 1.4,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            AppText(
-                              'Vault passwords and warranty files are encrypted with AES-256-GCM before saving or syncing. No third-party cloud database or ad tracking is used.',
-                              style: text.bodySmall?.copyWith(
-                                color: palette.caption,
-                                height: 1.4,
-                              ),
-                            ),
-                          ],
-                        ),
+                      // Optional Local-Server Account & Encrypted Backup Card
+                      AccountEntryCard(
+                        onBeforeNavigate: () => Navigator.of(context).pop(),
                       ),
                       AppSpacing.gapH12,
 

@@ -25,8 +25,16 @@ class SubscriptionEntity extends Equatable {
     try {
       final dt = DateTime.parse(renewalDate);
       final now = DateTime.now();
-      final diff = dt.difference(now).inDays;
+      final today = DateTime(now.year, now.month, now.day);
+      final target = DateTime(dt.year, dt.month, dt.day);
+      final diff = target.difference(today).inDays;
       final month = _monthAbbr(dt.month);
+      if (diff == 0) return '$month ${dt.day} (Today)';
+      if (diff == 1) return '$month ${dt.day} (Tomorrow)';
+      if (diff < 0) {
+        final ago = diff.abs();
+        return '$month ${dt.day} (${ago}d ago)';
+      }
       return '$month ${dt.day} (In $diff days)';
     } catch (_) {
       return renewalDate;

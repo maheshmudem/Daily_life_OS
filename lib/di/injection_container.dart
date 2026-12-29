@@ -72,6 +72,13 @@ import '../features/today_hub/presentation/bloc/today_hub_bloc.dart';
 import '../features/vault/data/datasources/vault_local_datasource.dart';
 import '../features/vault/data/repositories/vault_repository_impl.dart';
 import '../features/vault/domain/repositories/vault_repository.dart';
+import '../features/account/data/datasources/account_local_datasource.dart';
+import '../features/account/data/datasources/account_remote_datasource.dart';
+import '../features/account/data/repositories/account_repository_impl.dart';
+import '../features/account/domain/repositories/account_repository.dart';
+import '../features/account/domain/usecases/account_usecases.dart';
+import '../features/account/presentation/bloc/account_bloc.dart';
+import '../features/account/presentation/bloc/account_event.dart';
 import '../features/vault/domain/usecases/get_vault_items_usecase.dart';
 import '../features/vault/presentation/bloc/vault_bloc.dart';
 
@@ -141,6 +148,15 @@ Future<void> initDependencies({
   sl.registerLazySingleton<ProfileLocalDataSource>(
     () => ProfileLocalDataSourceImpl(),
   );
+  sl.registerLazySingleton<AccountLocalDataSource>(
+    () => AccountLocalDataSourceImpl(secureStorage: sl<FlutterSecureStorage>()),
+  );
+  sl.registerLazySingleton<AccountRemoteDataSource>(
+    () => AccountRemoteDataSourceImpl(
+      local: sl<AccountLocalDataSource>(),
+      secureStorage: sl<FlutterSecureStorage>(),
+    ),
+  );
 
   // ── Repositories ─────────────────────────────────────────────────────────
   sl.registerLazySingleton<TodayHubRepository>(
@@ -164,8 +180,56 @@ Future<void> initDependencies({
   sl.registerLazySingleton<ProfileRepository>(
     () => ProfileRepositoryImpl(sl<ProfileLocalDataSource>()),
   );
+  sl.registerLazySingleton<AccountRepository>(
+    () => AccountRepositoryImpl(
+      local: sl<AccountLocalDataSource>(),
+      remote: sl<AccountRemoteDataSource>(),
+      backupService: sl<WorkspaceBackupService>(),
+    ),
+  );
 
   // ── Use Cases ────────────────────────────────────────────────────────────
+  // Account
+  sl.registerLazySingleton(
+    () => LoadAccountStateUseCase(sl<AccountRepository>()),
+  );
+  sl.registerLazySingleton(() => ConnectServerUseCase(sl<AccountRepository>()));
+  sl.registerLazySingleton(
+    () => RegisterAccountUseCase(sl<AccountRepository>()),
+  );
+  sl.registerLazySingleton(() => SignInAccountUseCase(sl<AccountRepository>()));
+  sl.registerLazySingleton(
+    () => SignOutAccountUseCase(sl<AccountRepository>()),
+  );
+  sl.registerLazySingleton(() => ResetPasswordUseCase(sl<AccountRepository>()));
+  sl.registerLazySingleton(
+    () => ChangePasswordUseCase(sl<AccountRepository>()),
+  );
+  sl.registerLazySingleton(
+    () => GetAccountProfileUseCase(sl<AccountRepository>()),
+  );
+  sl.registerLazySingleton(
+    () => UpdateAccountNameUseCase(sl<AccountRepository>()),
+  );
+  sl.registerLazySingleton(
+    () => ListAccountSessionsUseCase(sl<AccountRepository>()),
+  );
+  sl.registerLazySingleton(
+    () => RevokeAccountSessionUseCase(sl<AccountRepository>()),
+  );
+  sl.registerLazySingleton(
+    () => DeleteUserAccountUseCase(sl<AccountRepository>()),
+  );
+  sl.registerLazySingleton(
+    () => BackUpWorkspaceNowUseCase(sl<AccountRepository>()),
+  );
+  sl.registerLazySingleton(
+    () => RestoreWorkspaceBackupUseCase(sl<AccountRepository>()),
+  );
+  sl.registerLazySingleton(
+    () => SaveRecoveryCodeUseCase(sl<AccountRepository>()),
+  );
+
   // Profile
   sl.registerLazySingleton(
     () => GetUserProfileUseCase(sl<ProfileRepository>()),
@@ -466,5 +530,26 @@ Future<void> initDependencies({
       syncBus: sl<WorkspaceSyncBus>(),
       initialProfile: preloadedProfile,
     )..add(const LoadProfile()),
+  );
+
+  sl.registerLazySingleton<AccountBloc>(
+    () => AccountBloc(
+      repository: sl<AccountRepository>(),
+      loadAccountState: sl<LoadAccountStateUseCase>(),
+      connectServer: sl<ConnectServerUseCase>(),
+      registerAccount: sl<RegisterAccountUseCase>(),
+      signInAccount: sl<SignInAccountUseCase>(),
+      signOutAccount: sl<SignOutAccountUseCase>(),
+      resetPassword: sl<ResetPasswordUseCase>(),
+      changePassword: sl<ChangePasswordUseCase>(),
+      getAccountProfile: sl<GetAccountProfileUseCase>(),
+      updateAccountName: sl<UpdateAccountNameUseCase>(),
+      listSessions: sl<ListAccountSessionsUseCase>(),
+      revokeSession: sl<RevokeAccountSessionUseCase>(),
+      deleteAccount: sl<DeleteUserAccountUseCase>(),
+      backupNow: sl<BackUpWorkspaceNowUseCase>(),
+      restoreBackup: sl<RestoreWorkspaceBackupUseCase>(),
+      saveRecoveryCode: sl<SaveRecoveryCodeUseCase>(),
+    )..add(const LoadAccountSession()),
   );
 }

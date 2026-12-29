@@ -39,8 +39,8 @@ void main() {
       );
 
       // Verify elements rendered
-      expect(find.text('⚡ DEEP WORK SPRINT'), findsOneWidget);
-      expect(find.text('STRICT'), findsOneWidget);
+      expect(find.text('Deep work sprint'), findsOneWidget);
+      expect(find.text('Strict'), findsOneWidget);
       expect(find.text('Round 2/4'), findsOneWidget);
       expect(find.text('12:30'), findsOneWidget);
       expect(find.text('Ready to start'), findsOneWidget);
@@ -131,8 +131,8 @@ void main() {
         ),
       );
 
-      expect(find.text('♾️ FLOW STOPWATCH'), findsOneWidget);
-      expect(find.text('Flow ⏱'), findsOneWidget);
+      expect(find.text('Flow stopwatch'), findsOneWidget);
+      expect(find.text('Flow'), findsOneWidget);
       expect(find.text('Finish & Log Flow'), findsOneWidget);
       expect(find.text('Subtasks 1/2'), findsOneWidget);
 

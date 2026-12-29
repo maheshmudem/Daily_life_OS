@@ -35,12 +35,20 @@ class NotesScratchpadCard extends StatefulWidget {
 
 class _NotesScratchpadCardState extends State<NotesScratchpadCard> {
   final FocusNode _focusNode = FocusNode();
-  bool _isCollapsed = false;
+  bool _isCollapsed = true;
 
   @override
   void initState() {
     super.initState();
+    _isCollapsed = widget.controller.text.trim().isEmpty;
     _focusNode.addListener(_onFocusChange);
+    widget.controller.addListener(_onTextChange);
+  }
+
+  void _onTextChange() {
+    if (widget.controller.text.trim().isNotEmpty && _isCollapsed && mounted) {
+      setState(() => _isCollapsed = false);
+    }
   }
 
   void _onFocusChange() {
@@ -49,6 +57,7 @@ class _NotesScratchpadCardState extends State<NotesScratchpadCard> {
 
   @override
   void dispose() {
+    widget.controller.removeListener(_onTextChange);
     _focusNode
       ..removeListener(_onFocusChange)
       ..dispose();
@@ -113,190 +122,166 @@ class _NotesScratchpadCardState extends State<NotesScratchpadCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // ── 1. Header Strip ─────────────────────────────────────────────
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-            decoration: BoxDecoration(
-              color: palette.surfaceMuted.withValues(
-                alpha: palette.isDark ? 0.42 : 0.62,
+          // ── 1. Tappable Header Strip (expands smoothly on tap) ──────────
+          InkWell(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              setState(() => _isCollapsed = !_isCollapsed);
+              if (!_isCollapsed) {
+                _focusNode.requestFocus();
+              }
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: _isCollapsed
+                    ? palette.card
+                    : palette.surfaceMuted.withValues(
+                        alpha: palette.isDark ? 0.42 : 0.62,
+                      ),
+                border: _isCollapsed
+                    ? null
+                    : Border(bottom: BorderSide(color: palette.divider)),
               ),
-              border: _isCollapsed
-                  ? null
-                  : Border(bottom: BorderSide(color: palette.divider)),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 24,
-                  height: 24,
-                  decoration: BoxDecoration(
-                    color: AppColors.moduleNotes.withValues(
-                      alpha: palette.isDark ? 0.22 : 0.14,
+              child: Row(
+                children: [
+                  Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      color: AppColors.moduleNotes.withValues(
+                        alpha: palette.isDark ? 0.22 : 0.14,
+                      ),
+                      borderRadius: BorderRadius.circular(7),
                     ),
-                    borderRadius: BorderRadius.circular(7),
+                    child: const Icon(
+                      Icons.bolt_rounded,
+                      color: AppColors.moduleNotes,
+                      size: 14,
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.bolt_rounded,
-                    color: AppColors.moduleNotes,
-                    size: 14,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: AppText(
-                      StringConstants.dailyScratchpad.toUpperCase(),
-                      maxLines: 1,
-                      style: textTheme.labelSmall?.copyWith(
-                        fontSize: 11,
-                        letterSpacing: 0.55,
-                        color: AppColors.moduleNotes,
-                        fontWeight: FontWeight.w700,
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: AppText(
+                        StringConstants.dailyScratchpad,
+                        maxLines: 1,
+                        style: textTheme.labelSmall?.copyWith(
+                          fontSize: 12.5,
+                          letterSpacing: 0,
+                          color: palette.heading,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: ValueListenableBuilder<TextEditingValue>(
-                    valueListenable: widget.controller,
-                    builder: (context, value, _) {
-                      final hasText = value.text.trim().isNotEmpty;
-                      if (!hasText) {
-                        return Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Flexible(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 3,
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: widget.controller,
+                      builder: (context, value, _) {
+                        final hasText = value.text.trim().isNotEmpty;
+                        if (!hasText) {
+                          return Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: AppText(
+                                  'Instant auto-save',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.labelSmall?.copyWith(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                    color: palette.caption,
+                                  ),
                                 ),
-                                decoration: BoxDecoration(
-                                  color: palette.card,
-                                  borderRadius: AppRadius.radiusFull,
-                                  border: Border.all(color: palette.divider),
-                                ),
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(
+                                _isCollapsed
+                                    ? Icons.keyboard_arrow_down_rounded
+                                    : Icons.keyboard_arrow_up_rounded,
+                                size: 17,
+                                color: palette.caption,
+                              ),
+                            ],
+                          );
+                        }
+
+                        return FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              InkWell(
+                                borderRadius: BorderRadius.circular(8),
+                                onTap: widget.onSaveAsNote,
+                                child: Container(
+                                  height: 27,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.moduleNotes,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Container(
-                                        width: 5,
-                                        height: 5,
-                                        decoration: const BoxDecoration(
-                                          color: AppColors.moduleNotes,
-                                          shape: BoxShape.circle,
-                                        ),
+                                      const Icon(
+                                        Icons.bookmark_add_outlined,
+                                        size: 13.5,
+                                        color: AppColors.textWhite,
                                       ),
-                                      const SizedBox(width: 5),
+                                      const SizedBox(width: 4),
                                       AppText(
-                                        'Instant auto-save',
-                                        maxLines: 1,
-                                        style: textTheme.labelSmall?.copyWith(
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.w600,
-                                          color: palette.caption,
+                                        StringConstants.save,
+                                        style: textTheme.labelMedium?.copyWith(
+                                          fontSize: 11.5,
+                                          color: AppColors.textWhite,
+                                          fontWeight: FontWeight.w700,
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 4),
-                            InkWell(
-                              borderRadius: BorderRadius.circular(7),
-                              onTap: () {
-                                HapticFeedback.selectionClick();
-                                setState(() => _isCollapsed = !_isCollapsed);
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.all(3),
-                                child: Icon(
-                                  _isCollapsed
-                                      ? Icons.keyboard_arrow_down_rounded
-                                      : Icons.keyboard_arrow_up_rounded,
-                                  size: 17,
-                                  color: palette.caption,
-                                ),
-                              ),
-                            ),
-                          ],
-                        );
-                      }
-
-                      return FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerRight,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            InkWell(
-                              borderRadius: BorderRadius.circular(8),
-                              onTap: widget.onSaveAsNote,
-                              child: Container(
-                                height: 27,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.moduleNotes,
+                              const SizedBox(width: 6),
+                              Tooltip(
+                                message: 'Clear scratchpad',
+                                child: InkWell(
                                   borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(
-                                      Icons.bookmark_add_outlined,
-                                      size: 13.5,
-                                      color: AppColors.textWhite,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    AppText(
-                                      StringConstants.save,
-                                      style: textTheme.labelMedium?.copyWith(
-                                        fontSize: 11.5,
-                                        color: AppColors.textWhite,
-                                        fontWeight: FontWeight.w700,
+                                  onTap: widget.onClear,
+                                  child: Container(
+                                    width: 27,
+                                    height: 27,
+                                    decoration: BoxDecoration(
+                                      color: palette.card,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: palette.divider,
                                       ),
                                     ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Tooltip(
-                              message: 'Clear scratchpad',
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(8),
-                                onTap: widget.onClear,
-                                child: Container(
-                                  width: 27,
-                                  height: 27,
-                                  decoration: BoxDecoration(
-                                    color: palette.card,
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: palette.divider),
-                                  ),
-                                  child: Icon(
-                                    Icons.close_rounded,
-                                    size: 14,
-                                    color: palette.caption,
+                                    child: Icon(
+                                      Icons.close_rounded,
+                                      size: 14,
+                                      color: palette.caption,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
+                            ],
+                          ),
+                        );
+                      },
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
 

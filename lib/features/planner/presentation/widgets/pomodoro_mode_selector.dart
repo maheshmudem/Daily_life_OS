@@ -34,7 +34,6 @@ class PomodoroModeSelector extends StatelessWidget {
       decoration: BoxDecoration(
         color: palette.surfaceMuted,
         borderRadius: BorderRadius.circular(11),
-        border: Border.all(color: palette.divider, width: 0.8),
       ),
       child: Row(
         children: [
@@ -57,7 +56,7 @@ class PomodoroModeSelector extends StatelessWidget {
             'Long (${longBreakMinutes}m)',
           ),
           if (showStopwatch)
-            _buildSegment(context, 3, Icons.all_inclusive_rounded, 'Flow ⏱'),
+            _buildSegment(context, 3, Icons.all_inclusive_rounded, 'Flow'),
         ],
       ),
     );
@@ -103,20 +102,12 @@ class PomodoroModeSelector extends StatelessWidget {
           decoration: BoxDecoration(
             color: isSelected ? palette.card : AppColors.transparent,
             borderRadius: BorderRadius.circular(8),
-            border: isSelected
-                ? Border.all(
-                    color: activeColor.withValues(
-                      alpha: palette.isDark ? 0.35 : 0.22,
-                    ),
-                    width: 0.85,
-                  )
-                : null,
             boxShadow: isSelected && !palette.isDark
                 ? [
                     BoxShadow(
-                      color: activeColor.withValues(alpha: 0.12),
-                      blurRadius: 6,
-                      offset: const Offset(0, 1.5),
+                      color: AppColors.black.withValues(alpha: 0.05),
+                      blurRadius: 4,
+                      offset: const Offset(0, 1),
                     ),
                   ]
                 : null,

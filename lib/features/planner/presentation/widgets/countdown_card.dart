@@ -215,10 +215,9 @@ class CountdownCard extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: palette.surfaceMuted.withValues(
-                        alpha: palette.isDark ? 0.55 : 0.75,
+                        alpha: palette.isDark ? 0.55 : 0.78,
                       ),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: palette.divider),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -377,15 +376,15 @@ class _SquareIconButton extends StatelessWidget {
     return IconButton(
       tooltip: tooltip,
       onPressed: onPressed,
-      icon: Icon(icon, size: 15.5),
+      icon: Icon(icon, size: 16),
       color: color,
       style: IconButton.styleFrom(
         fixedSize: const Size(34, 30),
         minimumSize: const Size(34, 30),
         padding: EdgeInsets.zero,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        backgroundColor: palette.surfaceMuted,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        side: BorderSide(color: palette.divider),
       ),
     );
   }

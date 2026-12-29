@@ -79,24 +79,21 @@ void main() {
       await tester.pumpAndSettle();
       expect(editCalled, isTrue);
 
-      // Reset and tap the Edit text action in the footer
-      editCalled = false;
-      final editOutlinedBtn = find.widgetWithText(TextButton, 'Edit');
-      expect(editOutlinedBtn, findsOneWidget);
-      await tester.tap(editOutlinedBtn);
-      expect(editCalled, isTrue);
-
       // Tap title text to trigger edit
       editCalled = false;
       await tester.tap(find.text('Standup Meeting'));
       expect(editCalled, isTrue);
 
-      // Tap Snooze
-      await tester.tap(find.text('Snooze +15m'));
+      // Open dropdown and tap Snooze...
+      await tester.tap(moreActionsBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Snooze...'));
+      await tester.pumpAndSettle();
       expect(snoozeCalled, isTrue);
 
-      // Tap Mark Done
-      await tester.tap(find.text('Mark Done'));
+      // Tap leading check circle to toggle completion
+      await tester.tap(find.byType(InkResponse).first);
+      await tester.pumpAndSettle();
       expect(toggleValue, isTrue);
 
       // Open dropdown and tap Delete Reminder

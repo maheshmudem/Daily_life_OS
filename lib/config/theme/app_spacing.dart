@@ -17,7 +17,7 @@ class AppSpacing {
 
   /// Horizontal page gutter shared by every tab so headers, cards and
   /// horizontally-scrolling rows all start on the same vertical line.
-  static const double pageGutter = lg;
+  static const double pageGutter = md;
 
   // Convenient EdgeInsets
   static const EdgeInsets edgeInsetsZero = EdgeInsets.zero;
@@ -31,8 +31,8 @@ class AppSpacing {
   static const EdgeInsets edgeInsetsHMd = EdgeInsets.symmetric(horizontal: md);
   static const EdgeInsets edgeInsetsHLg = EdgeInsets.symmetric(horizontal: lg);
   static const EdgeInsets edgeInsetsScreen = EdgeInsets.symmetric(
-    horizontal: 20,
-    vertical: 16,
+    horizontal: md,
+    vertical: md,
   );
 
   static const EdgeInsets edgeInsetsVSm = EdgeInsets.symmetric(vertical: sm);

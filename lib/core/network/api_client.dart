@@ -53,6 +53,7 @@ class ApiClient {
     VoidCallback? onUnauthorized,
     String? baseUrlOverride,
     String? pairedLanHost,
+    Interceptor? authInterceptorOverride,
   }) {
     final baseUrl = baseUrlOverride ?? defaultBaseUrl;
 
@@ -84,9 +85,33 @@ class ApiClient {
 
     _dio.interceptors.addAll([
       LoggingInterceptor(),
-      AuthInterceptor(secureStorage),
+      authInterceptorOverride ?? AuthInterceptor(secureStorage),
       ErrorInterceptor(secureStorage, onUnauthorized: onUnauthorized),
     ]);
+  }
+
+  /// Creates an isolated client bound to a user-paired server [serverBaseUrl]
+  /// (for example `http://10.0.2.2:8080/v1` or `http://192.168.1.5:8080/v1`
+  /// in debug builds, or `https://...` in release builds).
+  factory ApiClient.forServer(
+    String serverBaseUrl, {
+    required FlutterSecureStorage secureStorage,
+    Interceptor? tokenRefreshInterceptor,
+    VoidCallback? onUnauthorized,
+    bool allowLocalHttp = !kReleaseMode,
+  }) {
+    final normalized = serverBaseUrl.trim().replaceAll(RegExp(r'/+$'), '');
+    final uri = Uri.tryParse(normalized);
+    final lanHost = allowLocalHttp && uri != null && uri.host.isNotEmpty
+        ? uri.host
+        : null;
+    return ApiClient._internal(
+      secureStorage,
+      onUnauthorized: onUnauthorized,
+      baseUrlOverride: normalized,
+      pairedLanHost: lanHost,
+      authInterceptorOverride: tokenRefreshInterceptor,
+    );
   }
 
   factory ApiClient(
@@ -150,6 +175,20 @@ class ApiClient {
     Options? options,
   }) async {
     return _dio.put<T>(
+      path,
+      data: data,
+      queryParameters: queryParameters,
+      options: options,
+    );
+  }
+
+  Future<Response<T>> patch<T>(
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) async {
+    return _dio.patch<T>(
       path,
       data: data,
       queryParameters: queryParameters,

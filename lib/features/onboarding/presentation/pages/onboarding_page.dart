@@ -446,29 +446,79 @@ class _OnboardingPageState extends State<OnboardingPage> {
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: List.generate(_avatarColors.length, (i) {
-              final selected = i == _avatarIndex;
-              return ChoiceChip(
-                selected: selected,
-                onSelected: (_) => setState(() => _avatarIndex = i),
-                avatar: CircleAvatar(
-                  backgroundColor: _avatarColors[i],
-                  radius: 8,
+          Column(
+            children: [
+              for (var row = 0; row < _avatarColors.length; row += 2) ...[
+                if (row > 0) const SizedBox(height: 10),
+                Row(
+                  children: [
+                    for (var col = 0; col < 2; col++) ...[
+                      if (col > 0) const SizedBox(width: 10),
+                      Expanded(
+                        child: row + col < _avatarColors.length
+                            ? _buildBadgeColorOption(context, row + col)
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ],
                 ),
-                label: AppText(
-                  _avatarNames[i],
-                  style: text.labelMedium?.copyWith(
-                    color: selected ? AppColors.primary : palette.body,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              );
-            }),
+              ],
+            ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildBadgeColorOption(BuildContext context, int index) {
+    final palette = context.palette;
+    final text = context.text;
+    final selected = index == _avatarIndex;
+    final swatch = _avatarColors[index];
+
+    return Material(
+      color: selected
+          ? swatch.withValues(alpha: palette.isDark ? 0.18 : 0.10)
+          : palette.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.radiusMd,
+        side: BorderSide(
+          color: selected ? swatch : palette.border,
+          width: selected ? 1.5 : 1.0,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => setState(() => _avatarIndex = index),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          child: Row(
+            children: [
+              Container(
+                width: 16,
+                height: 16,
+                decoration: BoxDecoration(
+                  color: swatch,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: AppText(
+                  _avatarNames[index],
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.labelMedium?.copyWith(
+                    color: selected ? palette.heading : palette.body,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  ),
+                ),
+              ),
+              if (selected)
+                Icon(Icons.check_circle_rounded, size: 16, color: swatch),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -501,23 +551,27 @@ class _OnboardingPageState extends State<OnboardingPage> {
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: _currencies.map((code) {
-              final selected = code == _currency;
-              return ChoiceChip(
-                selected: selected,
-                onSelected: (_) => setState(() => _currency = code),
-                label: AppText(
-                  code,
-                  style: text.labelMedium?.copyWith(
-                    color: selected ? AppColors.primary : palette.body,
-                    fontWeight: FontWeight.w700,
-                  ),
+          Column(
+            children: [
+              for (var row = 0; row < _currencies.length; row += 3) ...[
+                if (row > 0) const SizedBox(height: 8),
+                Row(
+                  children: [
+                    for (var col = 0; col < 3; col++) ...[
+                      if (col > 0) const SizedBox(width: 8),
+                      Expanded(
+                        child: row + col < _currencies.length
+                            ? _buildCurrencyOption(
+                                context,
+                                _currencies[row + col],
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ],
                 ),
-              );
-            }).toList(),
+              ],
+            ],
           ),
           const SizedBox(height: AppSpacing.lg),
           TextField(
@@ -579,6 +633,41 @@ class _OnboardingPageState extends State<OnboardingPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildCurrencyOption(BuildContext context, String code) {
+    final palette = context.palette;
+    final text = context.text;
+    final selected = code == _currency;
+
+    return Material(
+      color: selected
+          ? AppColors.primary.withValues(alpha: palette.isDark ? 0.20 : 0.10)
+          : palette.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.radiusMd,
+        side: BorderSide(
+          color: selected ? AppColors.primary : palette.border,
+          width: selected ? 1.5 : 1.0,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => setState(() => _currency = code),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
+          child: Center(
+            child: AppText(
+              code,
+              style: text.labelMedium?.copyWith(
+                color: selected ? AppColors.primary : palette.body,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

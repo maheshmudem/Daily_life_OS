@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../config/theme/app_colors.dart';
 import '../../../../config/theme/app_radius.dart';
-import '../../../../config/theme/app_spacing.dart';
 import '../../../../config/theme/theme_context.dart';
 import '../../../../core/constants/string_constants.dart';
+import '../../../../core/widgets/app_premium_hero_card.dart';
 import 'money_shell_scope.dart';
 
 /// Dedicated Money bottom navigation bar:
@@ -51,10 +51,7 @@ class MoneyBottomNavBar extends StatelessWidget {
       );
     }
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: AppSpacing.xs,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
       decoration: BoxDecoration(
         color: activeColor.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(14),
@@ -65,27 +62,16 @@ class MoneyBottomNavBar extends StatelessWidget {
 
   static Widget _buildAddCtaIcon() {
     return Container(
-      width: 40,
+      width: 38,
       height: 28,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.moduleMoney, AppColors.primary],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: AppRadius.radiusMd,
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.moduleMoney.withValues(alpha: 0.32),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+      decoration: const BoxDecoration(
+        color: AppColors.moduleMoney,
+        borderRadius: AppRadius.radiusSm,
       ),
       child: const Icon(
         Icons.add_rounded,
         color: AppColors.textWhite,
-        size: 21,
+        size: 20,
       ),
     );
   }
@@ -95,26 +81,14 @@ class MoneyBottomNavBar extends StatelessWidget {
     final p = context.palette;
     final text = context.text;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: p.card,
-        border: Border(top: BorderSide(color: p.border, width: 1)),
-        boxShadow: p.isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: AppColors.black.withValues(alpha: 0.04),
-                  blurRadius: 14,
-                  offset: const Offset(0, -3),
-                ),
-              ],
-      ),
+    return AppFloatingGlassDock(
+      accentBorderColor: AppColors.moduleMoney,
       child: BottomNavigationBar(
         key: const ValueKey('money_bottom_nav_bar'),
         currentIndex: _visualIndex,
         onTap: _onTap,
         type: BottomNavigationBarType.fixed,
-        backgroundColor: p.card,
+        backgroundColor: AppColors.transparent,
         selectedItemColor: AppColors.moduleMoney,
         unselectedItemColor: p.caption,
         selectedFontSize: 11,
