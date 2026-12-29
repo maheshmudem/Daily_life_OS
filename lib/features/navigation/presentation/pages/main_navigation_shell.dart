@@ -10,6 +10,7 @@ import '../../../../core/constants/string_constants.dart';
 import '../../../../core/notifications/notification_service.dart';
 import '../../../../core/services/screen_security_service.dart';
 import '../../../../core/utils/snackbar_utils.dart';
+import '../../../../core/widgets_bridge/home_widget_sync_service.dart';
 import '../../../../core/widgets/app_premium_hero_card.dart';
 import '../../../../core/widgets/app_text.dart';
 import '../../../../di/injection_container.dart';
@@ -48,6 +49,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   late final NavigationBloc _navigationBloc;
   late final Set<int> _visitedTabs = {widget.initialTabIndex.clamp(0, 4)};
   StreamSubscription<NotificationActionEvent>? _notifSub;
+  StreamSubscription<String>? _widgetActionSub;
 
   void _syncScreenSecurity(int tabIndex) {
     if (!sl.isRegistered<ScreenSecurityService>()) return;
@@ -74,6 +76,46 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
         }
       });
     }
+    if (sl.isRegistered<HomeWidgetSyncService>()) {
+      final widgetSync = sl<HomeWidgetSyncService>();
+      widgetSync.startListening();
+      _widgetActionSub = widgetSync.launchActions.listen(_routeWidgetAction);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(_handlePendingWidgetAction(widgetSync));
+      });
+    }
+  }
+
+  Future<void> _handlePendingWidgetAction(
+    HomeWidgetSyncService widgetSync,
+  ) async {
+    final action = await widgetSync.consumeLaunchAction();
+    if (!mounted || action == null) return;
+    _routeWidgetAction(action);
+  }
+
+  void _routeWidgetAction(String action) {
+    if (!mounted) return;
+    switch (action) {
+      case 'capture':
+        unawaited(_openQuickCapture(context, QuickCaptureMode.text));
+        break;
+      case 'planner':
+        _navigationBloc.add(const SelectNavigationTab(1));
+        break;
+      case 'money':
+        _navigationBloc.add(const SelectNavigationTab(2));
+        break;
+      case 'notes':
+        _navigationBloc.add(const SelectNavigationTab(3));
+        break;
+      case 'vault':
+        _navigationBloc.add(const SelectNavigationTab(4));
+        break;
+      case 'today':
+        _navigationBloc.add(const SelectNavigationTab(0));
+        break;
+    }
   }
 
   @override
@@ -82,6 +124,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       unawaited(sl<ScreenSecurityService>().setSecure(false));
     }
     _notifSub?.cancel();
+    _widgetActionSub?.cancel();
     _navigationBloc.close();
     super.dispose();
   }

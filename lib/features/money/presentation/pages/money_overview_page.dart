@@ -27,6 +27,7 @@ import '../widgets/money_shell_scope.dart';
 import '../widgets/month_picker_sheet.dart';
 import '../widgets/safe_to_spend_hero_card.dart';
 import '../widgets/salary_plan_coach_card.dart';
+import '../widgets/savings_pockets_card.dart';
 import '../widgets/total_assets_card.dart';
 import '../widgets/transaction_tile.dart';
 import 'money_tools_sheets.dart';
@@ -366,7 +367,11 @@ class _MoneyOverviewPageState extends State<MoneyOverviewPage> {
         onEditBudget: () =>
             EditSafeSpendSheet.show(context, budget: state.budget),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: 14),
+
+      // 2b. V2.0 Savings Pockets & Life Goals strip
+      const SavingsPocketsCard(),
+      const SizedBox(height: 14),
 
       // 3. Pending Lend & Borrow (To Collect / To Pay) & Due Reminders Card
       _buildPendingIouAndAlertsCard(context, state),
@@ -746,7 +751,7 @@ class _MoneyOverviewPageState extends State<MoneyOverviewPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     AppText(
-                      'Pending Lend & Borrow Reminders',
+                      'Lend & Borrow',
                       softWrap: true,
                       style: text.titleSmall?.copyWith(
                         fontSize: 15,
@@ -756,7 +761,7 @@ class _MoneyOverviewPageState extends State<MoneyOverviewPage> {
                     ),
                     const SizedBox(height: 2),
                     AppText(
-                      'Track money given (to collect) & borrowed (to pay)',
+                      'Track IOUs and split bills',
                       softWrap: true,
                       style: text.labelSmall?.copyWith(
                         fontSize: 11.5,

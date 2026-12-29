@@ -6,6 +6,8 @@ import '../../../../config/theme/app_spacing.dart';
 import '../../../../config/theme/theme_context.dart';
 import '../../../../core/constants/string_constants.dart';
 import '../../../../core/utils/snackbar_utils.dart';
+import '../../../../core/widgets/app_inset_group.dart';
+import '../../../../core/widgets/app_text_field.dart';
 import '../../domain/entities/planner_item_entity.dart';
 
 class SetReminderSheet extends StatefulWidget {
@@ -189,6 +191,34 @@ class _SetReminderSheetState extends State<SetReminderSheet> {
     _priority = widget.initialPriority;
     _reminderOffsetMinutes = widget.initialReminderOffsetMinutes;
     _checklist = List.from(widget.initialChecklist);
+    _showMoreOptions =
+        widget.initialRepeatType != 'none' ||
+        widget.initialReminderOffsetMinutes != 0 ||
+        widget.initialNotes.trim().isNotEmpty;
+  }
+
+  late bool _showMoreOptions;
+
+  String get _moreOptionsSummary {
+    final parts = <String>[];
+    final repeatLabel =
+        _repeatOptions
+                .where((o) => o['type'] == _repeatType)
+                .firstOrNull?['label']
+            as String? ??
+        'Once';
+    parts.add(repeatLabel);
+    final leadLabel =
+        _leadTimeOptions
+                .where((o) => o['offset'] == _reminderOffsetMinutes)
+                .firstOrNull?['label']
+            as String? ??
+        'At time';
+    parts.add('alert $leadLabel'.toLowerCase());
+    if (_notesController.text.trim().isNotEmpty) {
+      parts.add('note added');
+    }
+    return parts.join(', ');
   }
 
   @override
@@ -342,74 +372,68 @@ class _SetReminderSheetState extends State<SetReminderSheet> {
                   AppSpacing.gapH16,
 
                   // ── Title Input ────────────────────────────────────────────
-                  TextField(
+                  AppTextField(
                     controller: _titleController,
+                    label: 'Reminder title',
+                    hint: StringConstants.reminderHint,
+                    showExternalLabel: true,
                     autofocus: widget.initialTitle.isEmpty,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: palette.heading,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    decoration: const InputDecoration(
-                      labelText: 'Reminder Title',
-                      hintText: StringConstants.reminderHint,
-                      prefixIcon: Icon(Icons.edit_note_rounded),
-                      border: OutlineInputBorder(
-                        borderRadius: AppRadius.radiusMd,
-                      ),
+                    accentColor: AppColors.moduleTime,
+                    prefixIcon: const Icon(
+                      Icons.edit_note_rounded,
+                      size: 19,
+                      color: AppColors.moduleTime,
                     ),
                   ),
                   AppSpacing.gapH16,
 
-                  // ── Schedule: Start Date & Time + Quick Presets ────────────
-                  Row(
-                    children: [
-                      Expanded(
-                        child: AppText.captionBold(
-                          'Schedule:',
-                          color: palette.caption,
-                        ),
-                      ),
-                      for (final preset in const [
-                        (label: 'Now', days: 0),
-                        (label: '+1d', days: 1),
-                        (label: '+7d', days: 7),
-                      ]) ...[
-                        const SizedBox(width: 6),
-                        InkWell(
-                          borderRadius: AppRadius.radiusFull,
-                          onTap: () {
-                            final now = DateTime.now();
-                            setState(() {
-                              _startDate = DateTime(
-                                now.year,
-                                now.month,
-                                now.day,
-                              ).add(Duration(days: preset.days));
-                            });
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.moduleTime.withValues(
-                                alpha: palette.isDark ? 0.2 : 0.1,
+                  // ── When: Start Date & Time + Quick Presets ────────────────
+                  AppFieldLabel(
+                    'When',
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final preset in const [
+                          (label: 'Today', days: 0),
+                          (label: 'Tomorrow', days: 1),
+                          (label: '+7d', days: 7),
+                        ]) ...[
+                          const SizedBox(width: 6),
+                          InkWell(
+                            borderRadius: AppRadius.radiusFull,
+                            onTap: () {
+                              final now = DateTime.now();
+                              setState(() {
+                                _startDate = DateTime(
+                                  now.year,
+                                  now.month,
+                                  now.day,
+                                ).add(Duration(days: preset.days));
+                              });
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
                               ),
-                              borderRadius: AppRadius.radiusFull,
-                            ),
-                            child: AppText.captionBold(
-                              preset.label,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.moduleTime,
+                              decoration: BoxDecoration(
+                                color: AppColors.moduleTime.withValues(
+                                  alpha: palette.isDark ? 0.2 : 0.1,
+                                ),
+                                borderRadius: AppRadius.radiusFull,
+                              ),
+                              child: AppText.captionBold(
+                                preset.label,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.moduleTime,
+                              ),
                             ),
                           ),
-                        ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                  AppSpacing.gapH8,
                   Row(
                     children: [
                       Expanded(
@@ -493,214 +517,8 @@ class _SetReminderSheetState extends State<SetReminderSheet> {
                   ),
                   AppSpacing.gapH16,
 
-                  // ── Recurrence Frequency ───────────────────────────────────────
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      AppText.captionBold(
-                        'Repeat Frequency:',
-                        color: palette.caption,
-                      ),
-                      if (_repeatType != 'none')
-                        const AppText.captionBold(
-                          'Recurring',
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.moduleTime,
-                        ),
-                    ],
-                  ),
-                  AppSpacing.gapH8,
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: _repeatOptions.map((opt) {
-                        final type = opt['type'] as String;
-                        final label = opt['label'] as String;
-                        final isSelected = _repeatType == type;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            label: AppText(label),
-                            selected: isSelected,
-                            selectedColor: AppColors.moduleTime.withValues(
-                              alpha: 0.2,
-                            ),
-                            labelStyle: textTheme.bodySmall?.copyWith(
-                              fontSize: 12,
-                              fontWeight: isSelected
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                              color: isSelected
-                                  ? AppColors.moduleTime
-                                  : palette.caption,
-                            ),
-                            onSelected: (val) {
-                              if (val) setState(() => _repeatType = type);
-                            },
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-
-                  // ── Weekly Day Selector (if Weekly chosen) ──────────────────────
-                  if (_repeatType == 'weekly') ...[
-                    AppSpacing.gapH12,
-                    AppText(
-                      'Repeat on days:',
-                      style: textTheme.labelSmall?.copyWith(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: palette.caption,
-                      ),
-                    ),
-                    AppSpacing.gapH8,
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children:
-                          [
-                            {'d': 1, 'name': 'M'},
-                            {'d': 2, 'name': 'T'},
-                            {'d': 3, 'name': 'W'},
-                            {'d': 4, 'name': 'T'},
-                            {'d': 5, 'name': 'F'},
-                            {'d': 6, 'name': 'S'},
-                            {'d': 7, 'name': 'S'},
-                          ].map((entry) {
-                            final dayNum = entry['d'] as int;
-                            final dayLabel = entry['name'] as String;
-                            final isPicked = _selectedWeekdays.contains(dayNum);
-                            return InkWell(
-                              onTap: () {
-                                setState(() {
-                                  if (isPicked) {
-                                    if (_selectedWeekdays.length > 1) {
-                                      _selectedWeekdays.remove(dayNum);
-                                    }
-                                  } else {
-                                    _selectedWeekdays.add(dayNum);
-                                  }
-                                });
-                              },
-                              borderRadius: AppRadius.radiusFull,
-                              child: Container(
-                                width: 38,
-                                height: 38,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: isPicked
-                                      ? AppColors.moduleTime
-                                      : palette.surfaceMuted,
-                                  border: Border.all(
-                                    color: isPicked
-                                        ? AppColors.moduleTime
-                                        : palette.divider,
-                                  ),
-                                ),
-                                child: AppText(
-                                  dayLabel,
-                                  style: textTheme.bodySmall?.copyWith(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: isPicked
-                                        ? AppColors.textWhite
-                                        : palette.heading,
-                                  ),
-                                ),
-                              ),
-                            );
-                          }).toList(),
-                    ),
-                  ],
-
-                  // ── Date Range End Condition (if Recurring) ───────────────────
-                  if (_repeatType != 'none') ...[
-                    AppSpacing.gapH12,
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        AppText.captionBold(
-                          'End Repeat:',
-                          color: palette.caption,
-                        ),
-                        Row(
-                          children: [
-                            AppText(
-                              _hasEndDate ? 'Until Date' : 'Forever',
-                              style: textTheme.bodySmall?.copyWith(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: palette.caption,
-                              ),
-                            ),
-                            Switch(
-                              value: _hasEndDate,
-                              activeThumbColor: AppColors.moduleTime,
-                              onChanged: (val) {
-                                setState(() {
-                                  _hasEndDate = val;
-                                  if (val && _endDate == null) {
-                                    _endDate = _startDate.add(
-                                      const Duration(days: 30),
-                                    );
-                                  }
-                                });
-                              },
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    if (_hasEndDate)
-                      OutlinedButton.icon(
-                        onPressed: () async {
-                          final picked = await showDatePicker(
-                            context: context,
-                            initialDate:
-                                _endDate ??
-                                _startDate.add(const Duration(days: 30)),
-                            firstDate: _startDate,
-                            lastDate: _startDate.add(
-                              const Duration(days: 365 * 5),
-                            ),
-                          );
-                          if (picked != null) {
-                            setState(() => _endDate = picked);
-                          }
-                        },
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 10,
-                          ),
-                          shape: const RoundedRectangleBorder(
-                            borderRadius: AppRadius.radiusMd,
-                          ),
-                          side: BorderSide(color: palette.divider),
-                        ),
-                        icon: const Icon(
-                          Icons.event_busy_rounded,
-                          size: 16,
-                          color: AppColors.moduleTime,
-                        ),
-                        label: AppText.captionBold(
-                          _endDate != null
-                              ? 'Repeat until: ${_formatDateShort(_endDate!)}'
-                              : 'Set End Date',
-                          color: palette.heading,
-                        ),
-                      ),
-                  ],
-                  AppSpacing.gapH16,
-
-                  // ── Priority Matrix ───────────────────────────────────────────
-                  AppText.captionBold(
-                    'Priority Level:',
-                    color: palette.caption,
-                  ),
-                  AppSpacing.gapH8,
+                  // ── Priority ──────────────────────────────────────────────────
+                  const AppFieldLabel('Priority'),
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
@@ -736,51 +554,8 @@ class _SetReminderSheetState extends State<SetReminderSheet> {
                   ),
                   AppSpacing.gapH16,
 
-                  // ── Early Alert Lead Time ─────────────────────────────────────
-                  AppText.captionBold(
-                    'Advance Alert Notice:',
-                    color: palette.caption,
-                  ),
-                  AppSpacing.gapH8,
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: _leadTimeOptions.map((opt) {
-                        final offset = opt['offset'] as int;
-                        final label = opt['label'] as String;
-                        final isSelected = _reminderOffsetMinutes == offset;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            label: AppText(label),
-                            selected: isSelected,
-                            selectedColor: AppColors.primary.withValues(
-                              alpha: 0.2,
-                            ),
-                            labelStyle: textTheme.bodySmall?.copyWith(
-                              fontSize: 12,
-                              fontWeight: isSelected
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                              color: isSelected
-                                  ? AppColors.primary
-                                  : palette.caption,
-                            ),
-                            onSelected: (val) {
-                              if (val) {
-                                setState(() => _reminderOffsetMinutes = offset);
-                              }
-                            },
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                  AppSpacing.gapH16,
-
                   // ── Category ──────────────────────────────────────────────────
-                  AppText.captionBold('Category:', color: palette.caption),
-                  AppSpacing.gapH8,
+                  const AppFieldLabel('Category'),
                   Wrap(
                     spacing: 8,
                     children: _categories.map((cat) {
@@ -806,16 +581,11 @@ class _SetReminderSheetState extends State<SetReminderSheet> {
                   AppSpacing.gapH16,
 
                   // ── Subtasks / Checklist Builder ──────────────────────────────
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      AppText.captionBold(
-                        'Checklist Subtasks (${_checklist.length}):',
-                        color: palette.caption,
-                      ),
-                    ],
+                  AppFieldLabel(
+                    _checklist.isEmpty
+                        ? 'Subtasks'
+                        : 'Subtasks (${_checklist.length})',
                   ),
-                  AppSpacing.gapH8,
                   ..._checklist.map((item) {
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 6),
@@ -868,18 +638,14 @@ class _SetReminderSheetState extends State<SetReminderSheet> {
                         child: TextField(
                           controller: _newChecklistController,
                           style: textTheme.bodySmall?.copyWith(
-                            fontSize: 13,
+                            fontSize: 13.5,
                             color: palette.heading,
                           ),
-                          decoration: InputDecoration(
+                          decoration: const InputDecoration(
                             hintText: 'Add a subtask...',
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: AppRadius.radiusMd,
-                              borderSide: BorderSide(color: palette.divider),
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 11,
                             ),
                           ),
                           onSubmitted: (_) => _addChecklistItem(),
@@ -894,23 +660,285 @@ class _SetReminderSheetState extends State<SetReminderSheet> {
                   ),
                   AppSpacing.gapH16,
 
-                  // ── Notes / Description ────────────────────────────────────────
-                  TextField(
-                    controller: _notesController,
-                    maxLines: 2,
-                    style: textTheme.bodySmall?.copyWith(
-                      fontSize: 13,
-                      color: palette.heading,
-                    ),
-                    decoration: const InputDecoration(
-                      labelText: 'Notes / Details (Optional)',
-                      hintText: 'Add extra details or reminders here...',
-                      border: OutlineInputBorder(
-                        borderRadius: AppRadius.radiusMd,
+                  // ── Progressive Disclosure: Repeat, Alert & Notes ─────────────
+                  AppInsetGroup(
+                    children: [
+                      AppInsetRow(
+                        key: const ValueKey('reminder_more_options_toggle'),
+                        icon: Icons.tune_rounded,
+                        iconColor: AppColors.moduleTime,
+                        title: 'Repeat, alert & notes',
+                        subtitle: _moreOptionsSummary,
+                        onTap: () => setState(
+                          () => _showMoreOptions = !_showMoreOptions,
+                        ),
+                        trailing: Icon(
+                          _showMoreOptions
+                              ? Icons.keyboard_arrow_up_rounded
+                              : Icons.keyboard_arrow_down_rounded,
+                          size: 20,
+                          color: palette.caption,
+                        ),
                       ),
-                    ),
+                      if (_showMoreOptions)
+                        Padding(
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              AppFieldLabel(
+                                'Repeat',
+                                trailing: _repeatType != 'none'
+                                    ? const AppText.captionBold(
+                                        'Recurring',
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.moduleTime,
+                                      )
+                                    : null,
+                              ),
+                              SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  children: _repeatOptions.map((opt) {
+                                    final type = opt['type'] as String;
+                                    final label = opt['label'] as String;
+                                    final isSelected = _repeatType == type;
+                                    return Padding(
+                                      padding: const EdgeInsets.only(right: 8),
+                                      child: ChoiceChip(
+                                        label: AppText(label),
+                                        selected: isSelected,
+                                        selectedColor: AppColors.moduleTime
+                                            .withValues(alpha: 0.2),
+                                        labelStyle: textTheme.bodySmall
+                                            ?.copyWith(
+                                              fontSize: 12,
+                                              fontWeight: isSelected
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w500,
+                                              color: isSelected
+                                                  ? AppColors.moduleTime
+                                                  : palette.caption,
+                                            ),
+                                        onSelected: (val) {
+                                          if (val) {
+                                            setState(() => _repeatType = type);
+                                          }
+                                        },
+                                      ),
+                                    );
+                                  }).toList(),
+                                ),
+                              ),
+                              if (_repeatType == 'weekly') ...[
+                                AppSpacing.gapH12,
+                                const AppFieldLabel('Repeat on days'),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children:
+                                      [
+                                        {'d': 1, 'name': 'M'},
+                                        {'d': 2, 'name': 'T'},
+                                        {'d': 3, 'name': 'W'},
+                                        {'d': 4, 'name': 'T'},
+                                        {'d': 5, 'name': 'F'},
+                                        {'d': 6, 'name': 'S'},
+                                        {'d': 7, 'name': 'S'},
+                                      ].map((entry) {
+                                        final dayNum = entry['d'] as int;
+                                        final dayLabel =
+                                            entry['name'] as String;
+                                        final isPicked = _selectedWeekdays
+                                            .contains(dayNum);
+                                        return InkWell(
+                                          onTap: () {
+                                            setState(() {
+                                              if (isPicked) {
+                                                if (_selectedWeekdays.length >
+                                                    1) {
+                                                  _selectedWeekdays.remove(
+                                                    dayNum,
+                                                  );
+                                                }
+                                              } else {
+                                                _selectedWeekdays.add(dayNum);
+                                              }
+                                            });
+                                          },
+                                          borderRadius: AppRadius.radiusFull,
+                                          child: Container(
+                                            width: 36,
+                                            height: 36,
+                                            alignment: Alignment.center,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: isPicked
+                                                  ? AppColors.moduleTime
+                                                  : palette.surfaceMuted,
+                                              border: Border.all(
+                                                color: isPicked
+                                                    ? AppColors.moduleTime
+                                                    : palette.divider,
+                                              ),
+                                            ),
+                                            child: AppText(
+                                              dayLabel,
+                                              style: textTheme.bodySmall
+                                                  ?.copyWith(
+                                                    fontSize: 13,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: isPicked
+                                                        ? AppColors.textWhite
+                                                        : palette.heading,
+                                                  ),
+                                            ),
+                                          ),
+                                        );
+                                      }).toList(),
+                                ),
+                              ],
+                              if (_repeatType != 'none') ...[
+                                AppSpacing.gapH12,
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    AppText.labelMedium(
+                                      'End repeat',
+                                      color: palette.body,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                    Row(
+                                      children: [
+                                        AppText(
+                                          _hasEndDate
+                                              ? 'Until date'
+                                              : 'Forever',
+                                          style: textTheme.bodySmall?.copyWith(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: palette.caption,
+                                          ),
+                                        ),
+                                        Switch(
+                                          value: _hasEndDate,
+                                          activeThumbColor:
+                                              AppColors.moduleTime,
+                                          onChanged: (val) {
+                                            setState(() {
+                                              _hasEndDate = val;
+                                              if (val && _endDate == null) {
+                                                _endDate = _startDate.add(
+                                                  const Duration(days: 30),
+                                                );
+                                              }
+                                            });
+                                          },
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                                if (_hasEndDate)
+                                  OutlinedButton.icon(
+                                    onPressed: () async {
+                                      final picked = await showDatePicker(
+                                        context: context,
+                                        initialDate:
+                                            _endDate ??
+                                            _startDate.add(
+                                              const Duration(days: 30),
+                                            ),
+                                        firstDate: _startDate,
+                                        lastDate: _startDate.add(
+                                          const Duration(days: 365 * 5),
+                                        ),
+                                      );
+                                      if (picked != null) {
+                                        setState(() => _endDate = picked);
+                                      }
+                                    },
+                                    style: OutlinedButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 10,
+                                      ),
+                                      shape: const RoundedRectangleBorder(
+                                        borderRadius: AppRadius.radiusMd,
+                                      ),
+                                      side: BorderSide(color: palette.divider),
+                                    ),
+                                    icon: const Icon(
+                                      Icons.event_busy_rounded,
+                                      size: 16,
+                                      color: AppColors.moduleTime,
+                                    ),
+                                    label: AppText.captionBold(
+                                      _endDate != null
+                                          ? 'Repeat until ${_formatDateShort(_endDate!)}'
+                                          : 'Choose end date',
+                                      color: palette.heading,
+                                    ),
+                                  ),
+                              ],
+                              AppSpacing.gapH16,
+                              const AppFieldLabel('Alert before'),
+                              SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  children: _leadTimeOptions.map((opt) {
+                                    final offset = opt['offset'] as int;
+                                    final label = opt['label'] as String;
+                                    final isSelected =
+                                        _reminderOffsetMinutes == offset;
+                                    return Padding(
+                                      padding: const EdgeInsets.only(right: 8),
+                                      child: ChoiceChip(
+                                        label: AppText(label),
+                                        selected: isSelected,
+                                        selectedColor: AppColors.primary
+                                            .withValues(alpha: 0.2),
+                                        labelStyle: textTheme.bodySmall
+                                            ?.copyWith(
+                                              fontSize: 12,
+                                              fontWeight: isSelected
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w500,
+                                              color: isSelected
+                                                  ? AppColors.primary
+                                                  : palette.caption,
+                                            ),
+                                        onSelected: (val) {
+                                          if (val) {
+                                            setState(
+                                              () => _reminderOffsetMinutes =
+                                                  offset,
+                                            );
+                                          }
+                                        },
+                                      ),
+                                    );
+                                  }).toList(),
+                                ),
+                              ),
+                              AppSpacing.gapH16,
+                              AppTextField(
+                                controller: _notesController,
+                                label: 'Notes (optional)',
+                                hint: 'Add extra context or details...',
+                                showExternalLabel: true,
+                                maxLines: 2,
+                                accentColor: AppColors.moduleTime,
+                                onChanged: (_) => setState(() {}),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
                   ),
-                  AppSpacing.gapH24,
+                  AppSpacing.gapH20,
 
                   // ── Submit Button ─────────────────────────────────────────────
                   SizedBox(

@@ -64,8 +64,8 @@ void main() {
 
     // Verify Title field contains initialTitle
     expect(find.text('Review Tax Invoices'), findsOneWidget);
-    expect(find.text('Schedule:'), findsOneWidget);
-    expect(find.text('Category:'), findsOneWidget);
+    expect(find.text('When'), findsOneWidget);
+    expect(find.text('Category'), findsOneWidget);
 
     // Select different Category Chip
     final importantChip = find.widgetWithText(ChoiceChip, 'Important');
@@ -159,7 +159,14 @@ void main() {
       await tester.tap(personalChip);
       await tester.pumpAndSettle();
 
-      // Select Repeat Frequency 'Daily'
+      // Expand progressive-disclosure Repeat, alert & notes group, then select 'Daily'
+      final moreToggle = find.byKey(
+        const ValueKey('reminder_more_options_toggle'),
+      );
+      await tester.ensureVisible(moreToggle);
+      await tester.tap(moreToggle);
+      await tester.pumpAndSettle();
+
       final dailyChip = find.widgetWithText(ChoiceChip, 'Daily');
       await tester.ensureVisible(dailyChip);
       await tester.tap(dailyChip);

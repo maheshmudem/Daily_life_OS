@@ -115,8 +115,15 @@ void main() {
       Navigator.of(tester.element(find.text('Current Streak'))).pop();
       await tester.pumpAndSettle();
 
-      // 3. Tap Evening Wrap-Up card to open EveningWrapUpSheet
-      await tester.tap(find.text(StringConstants.eveningWrapUpTitle));
+      // 3. Open Evening Wrap-Up via the time-aware Ritual Strip (primary in evening,
+      // quick-switch moon button during daytime)
+      final eveningPrimary = find.text('Evening Wrap-Up');
+      final eveningAlt = find.byTooltip('Open Evening Wrap-Up');
+      if (eveningPrimary.evaluate().isNotEmpty) {
+        await tester.tap(eveningPrimary);
+      } else {
+        await tester.tap(eveningAlt);
+      }
       await tester.pumpAndSettle();
 
       expect(find.text('Evening Wrap-Up & Daily Review'), findsOneWidget);

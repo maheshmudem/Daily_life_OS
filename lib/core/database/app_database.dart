@@ -292,6 +292,59 @@ class SyncOutbox extends Table {
   IntColumn get attempts => integer().withDefault(const Constant(0))();
 }
 
+// ─── LEARNED MERCHANT RULES TABLE (v6) ───────────────────────────────────────
+class MerchantRules extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get normalizedMerchant => text().unique()();
+  TextColumn get displayTitle => text()();
+  TextColumn get categoryKey => text()();
+  TextColumn get defaultMode => text().withDefault(const Constant('UPI'))();
+  IntColumn get usageCount => integer().withDefault(const Constant(1))();
+  IntColumn get updatedAtMs => integer().withDefault(const Constant(0))();
+}
+
+// ─── SAVINGS POCKETS & LIFE GOALS TABLE (v6) ─────────────────────────────────
+class LifeGoals extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get title => text()();
+  TextColumn get kind => text()(); // 'financial' | 'milestone'
+  RealColumn get targetAmount => real().withDefault(const Constant(0))();
+  RealColumn get savedAmount => real().withDefault(const Constant(0))();
+  RealColumn get monthlyContribution => real().withDefault(const Constant(0))();
+  TextColumn get targetDateIso => text().nullable()();
+  IntColumn get linkedHabitId => integer().nullable()();
+  BoolColumn get roundUpEnabled =>
+      boolean().withDefault(const Constant(false))();
+  IntColumn get colorValue => integer()();
+  IntColumn get iconCodePoint => integer()();
+  TextColumn get syncUuid => text().nullable()();
+  IntColumn get updatedAtMs => integer().withDefault(const Constant(0))();
+  IntColumn get deletedAtMs => integer().nullable()();
+  BoolColumn get syncDirty => boolean().withDefault(const Constant(false))();
+}
+
+// ─── DAILY ENERGY & FOCUS INTENTION LOGS TABLE (v6) ──────────────────────────
+class DailyEnergyLogs extends Table {
+  TextColumn get dateIso => text()(); // 'YYYY-MM-DD'
+  IntColumn get energyLevel => integer()(); // 1=Low, 2=Steady, 3=High
+  TextColumn get focusIntention => text().withDefault(const Constant(''))();
+  IntColumn get updatedAtMs => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column> get primaryKey => {dateIso};
+}
+
+// ─── PERSONAL AUTOMATION RULES TABLE (v6) ────────────────────────────────────
+class AutomationRules extends Table {
+  TextColumn get ruleKey => text()();
+  BoolColumn get isEnabled => boolean().withDefault(const Constant(true))();
+  TextColumn get configJson => text().withDefault(const Constant('{}'))();
+  IntColumn get lastTriggeredAtMs => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column> get primaryKey => {ruleKey};
+}
+
 // ─── DATABASE ────────────────────────────────────────────────────────────────
 @DriftDatabase(
   tables: [
@@ -311,13 +364,17 @@ class SyncOutbox extends Table {
     VaultItems,
     VaultAttachments,
     SyncOutbox,
+    MerchantRules,
+    LifeGoals,
+    DailyEnergyLogs,
+    AutomationRules,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? e]) : super(e ?? _openConnection());
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

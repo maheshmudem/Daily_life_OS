@@ -140,8 +140,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify Modal sheet opened
-    expect(find.text('Schedule:'), findsOneWidget);
-    expect(find.text('Category:'), findsOneWidget);
+    expect(find.text('When'), findsOneWidget);
+    expect(find.text('Category'), findsOneWidget);
 
     final sheetTitleFinder = find.widgetWithText(
       TextField,

@@ -10,9 +10,20 @@ import '../../../../config/theme/app_spacing.dart';
 import '../../../../config/theme/theme_context.dart';
 import '../../../../core/constants/string_constants.dart';
 import '../../../../core/monitoring/app_monitor.dart';
+import '../../../../core/services/on_device_ocr_service.dart';
+import '../../../../core/services/on_device_voice_service.dart';
+import '../../../../core/utils/currency_utils.dart';
+import '../../../../core/utils/date_utils.dart';
+import '../../../../core/utils/snackbar_utils.dart';
+import '../../../../core/widgets/app_inset_group.dart';
+import '../../../../core/widgets/app_segmented_control.dart';
 import '../../../../core/widgets/bloc_effect_listener.dart';
 import '../../../../di/injection_container.dart';
+import '../../../money/data/datasources/merchant_rules_service.dart';
+import '../../../money/domain/services/bank_sms_transaction_parser.dart';
+import '../../data/datasources/quick_capture_local_datasource.dart';
 import '../../domain/entities/quick_capture_entities.dart';
+import '../../domain/services/brain_dump_parser.dart';
 import '../bloc/quick_capture_bloc.dart';
 
 export '../../domain/entities/quick_capture_entities.dart';
@@ -76,6 +87,59 @@ class _QuickCaptureSheetState extends State<QuickCaptureSheet> {
 
   // Selected Scan Preset Index
   int _selectedScanPreset = 0;
+
+  // V2.0 Multi-Intent Brain Dump Ghost Preview state
+  final BrainDumpParser _brainDumpParser = const BrainDumpParser();
+  List<BrainDumpDraftItem> _ghostDrafts = const [];
+  final Set<String> _dismissedDraftIds = {};
+  final Map<String, BrainDumpItemKind> _draftKindOverrides = {};
+  Map<String, MerchantRuleMemory> _learnedRules = const {};
+  bool _isBatchSaving = false;
+
+  List<BrainDumpDraftItem> get _activeGhostDrafts =>
+      _ghostDrafts.where((d) => !_dismissedDraftIds.contains(d.id)).map((d) {
+        final override = _draftKindOverrides[d.id];
+        if (override == null || override == d.kind) return d;
+        return BrainDumpDraftItem(
+          id: d.id,
+          kind: override,
+          title: d.title,
+          rawClause: d.rawClause,
+          amount: d.amount,
+          categoryKey: d.categoryKey ?? 'other',
+          paymentMode: d.paymentMode ?? 'UPI',
+          targetDate: d.targetDate,
+          timeLabel: d.timeLabel ?? '09:00 AM',
+          priority: d.priority,
+          noteTag: d.noteTag,
+          iouPerson: d.iouPerson,
+          iouIsLent: d.iouIsLent,
+          matchedLearnedRule: d.matchedLearnedRule,
+        );
+      }).toList();
+
+  void _cycleGhostDraftKind(BrainDumpDraftItem draft) {
+    if (draft.kind == BrainDumpItemKind.iou) return;
+    HapticFeedback.selectionClick();
+    final next = switch (draft.kind) {
+      BrainDumpItemKind.expense => BrainDumpItemKind.reminder,
+      BrainDumpItemKind.income => BrainDumpItemKind.expense,
+      BrainDumpItemKind.reminder => BrainDumpItemKind.note,
+      BrainDumpItemKind.note =>
+        draft.amount != null
+            ? BrainDumpItemKind.expense
+            : BrainDumpItemKind.habit,
+      BrainDumpItemKind.habit => BrainDumpItemKind.reminder,
+      BrainDumpItemKind.iou => BrainDumpItemKind.iou,
+    };
+    setState(() => _draftKindOverrides[draft.id] = next);
+  }
+
+  bool get _isBrainDumpBatchMode =>
+      _manualIntentOverride == null &&
+      (_activeGhostDrafts.length >= 2 ||
+          (_activeGhostDrafts.length == 1 &&
+              _activeGhostDrafts.first.kind == BrainDumpItemKind.iou));
 
   static const List<({String label, String transcript, String hint})>
   _voiceSamplePhrases = [
@@ -181,14 +245,128 @@ class _QuickCaptureSheetState extends State<QuickCaptureSheet> {
     }
 
     _textController.addListener(_dispatchParseIntent);
+    unawaited(_loadLearnedMerchantRules());
+  }
+
+  Future<void> _loadLearnedMerchantRules() async {
+    if (!sl.isRegistered<MerchantRulesService>()) return;
+    try {
+      final rules = await sl<MerchantRulesService>().loadRules();
+      if (!mounted) return;
+      _learnedRules = rules;
+      if (_textController.text.trim().isNotEmpty) {
+        _reparseBrainDump(_textController.text);
+      }
+    } catch (_) {}
+  }
+
+  void _reparseBrainDump(String raw) {
+    final drafts = _brainDumpParser.parseAll(raw, learnedRules: _learnedRules);
+    _dismissedDraftIds.clear();
+    _draftKindOverrides.clear();
+    if (mounted) {
+      setState(() => _ghostDrafts = drafts);
+    }
+  }
+
+  Future<void> _pasteBankSmsFromClipboard() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final raw = data?.text?.trim() ?? '';
+    if (!mounted) return;
+    if (raw.isEmpty) {
+      SnackbarUtils.showInfo(
+        context,
+        'Copy a bank or UPI alert first, then tap Paste SMS.',
+      );
+      return;
+    }
+    unawaited(HapticFeedback.selectionClick());
+    _manualIntentOverride = null;
+    _textController.text = raw;
   }
 
   @override
   void dispose() {
+    if (sl.isRegistered<OnDeviceVoiceService>()) {
+      unawaited(sl<OnDeviceVoiceService>().stopListening());
+    }
     _textController.dispose();
     _amountController.dispose();
     _bloc.close();
     super.dispose();
+  }
+
+  Future<void> _toggleLiveVoiceDictation() async {
+    unawaited(HapticFeedback.lightImpact());
+    final voice = sl.isRegistered<OnDeviceVoiceService>()
+        ? sl<OnDeviceVoiceService>()
+        : OnDeviceVoiceService();
+
+    if (_isRecording && voice.isListening) {
+      await voice.stopListening();
+      if (mounted) setState(() => _isRecording = false);
+      return;
+    }
+
+    setState(() {
+      _isRecording = true;
+      _voiceWaveStep++;
+    });
+
+    final started = await voice.startListening(
+      onTranscript: (words) {
+        if (!mounted) return;
+        _manualIntentOverride = null;
+        _textController.text = words;
+        _textController.selection = TextSelection.collapsed(
+          offset: words.length,
+        );
+      },
+      onStopped: () {
+        if (mounted) setState(() => _isRecording = false);
+      },
+      onError: (msg) {
+        if (mounted) {
+          setState(() => _isRecording = false);
+          SnackbarUtils.showInfo(context, msg);
+        }
+      },
+    );
+    if (!started && mounted) {
+      setState(() => _isRecording = false);
+    }
+  }
+
+  Future<void> _scanRealReceiptInCapture() async {
+    final ocr = sl.isRegistered<OnDeviceOcrService>()
+        ? sl<OnDeviceOcrService>()
+        : OnDeviceOcrService();
+    final cap = ocr.checkAvailability();
+    if (!cap.canAttemptHardware) {
+      SnackbarUtils.showInfo(context, cap.userMessage);
+      return;
+    }
+    final res = await ocr.scanReceipt(fromCamera: true);
+    if (!mounted || res == null) return;
+    if (res.usedFallback || res.rawText.isEmpty) {
+      SnackbarUtils.showInfo(
+        context,
+        'Could not read receipt text clearly. Try better lighting or pick a sample below.',
+      );
+      return;
+    }
+    unawaited(HapticFeedback.selectionClick());
+    setState(() {
+      _manualIntentOverride = DetectedIntent.expense;
+      _detectedIntent = DetectedIntent.expense;
+      if (res.detectedAmount != null) {
+        _amountController.text = res.detectedAmount!.toStringAsFixed(0);
+      }
+      _textController.text = res.detectedVendor != null
+          ? 'Paid ${res.detectedAmount?.toStringAsFixed(0) ?? ''} at ${res.detectedVendor}'
+          : res.rawText;
+    });
+    SnackbarUtils.showSuccess(context, 'Receipt text extracted offline');
   }
 
   void _applyScanTemplate(int index) {
@@ -212,11 +390,10 @@ class _QuickCaptureSheetState extends State<QuickCaptureSheet> {
   }
 
   void _dispatchParseIntent() {
+    final raw = _textController.text;
+    _reparseBrainDump(raw);
     _bloc.add(
-      ParseQuickCaptureText(
-        _textController.text,
-        manualOverride: _manualIntentOverride,
-      ),
+      ParseQuickCaptureText(raw, manualOverride: _manualIntentOverride),
     );
   }
 
@@ -252,6 +429,10 @@ class _QuickCaptureSheetState extends State<QuickCaptureSheet> {
 
   Future<void> _submitQuickCapture(BuildContext context) async {
     unawaited(HapticFeedback.mediumImpact());
+    if (_isBrainDumpBatchMode) {
+      await _submitBrainDumpBatch(context);
+      return;
+    }
     final submission = QuickCaptureSubmissionEntity(
       mode: _mode,
       intent: _detectedIntent,
@@ -269,6 +450,114 @@ class _QuickCaptureSheetState extends State<QuickCaptureSheet> {
       pinNote: _pinNote,
     );
     _bloc.add(SubmitQuickCapture(submission));
+  }
+
+  Future<void> _submitBrainDumpBatch(BuildContext context) async {
+    final drafts = _activeGhostDrafts;
+    if (drafts.isEmpty || _isBatchSaving) return;
+    if (!sl.isRegistered<QuickCaptureLocalDataSource>()) return;
+
+    setState(() => _isBatchSaving = true);
+    try {
+      final ds = sl<QuickCaptureLocalDataSource>();
+      final rulesService = sl.isRegistered<MerchantRulesService>()
+          ? sl<MerchantRulesService>()
+          : null;
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+
+      for (final d in drafts) {
+        switch (d.kind) {
+          case BrainDumpItemKind.expense:
+          case BrainDumpItemKind.income:
+            final amt = d.amount ?? 0;
+            if (amt > 0) {
+              final cat = d.categoryKey ?? 'other';
+              final mode = d.paymentMode ?? 'UPI';
+              await ds.insertTransaction(
+                title: d.title,
+                amount: amt,
+                isIncome: d.kind == BrainDumpItemKind.income,
+                category: cat,
+                paymentMode: mode,
+                source: _mode,
+              );
+              if (rulesService != null) {
+                unawaited(
+                  rulesService.learnRule(
+                    displayTitle: d.title,
+                    categoryKey: cat,
+                    defaultMode: mode,
+                  ),
+                );
+              }
+            }
+            break;
+          case BrainDumpItemKind.iou:
+            final amt = d.amount ?? 0;
+            if (amt > 0 && d.iouPerson != null) {
+              await ds.insertIou(
+                person: d.iouPerson!,
+                amount: amt,
+                isLent: d.iouIsLent,
+                note: d.rawClause,
+              );
+            }
+            break;
+          case BrainDumpItemKind.reminder:
+            final target = d.targetDate ?? today;
+            final isToday = AppDateUtils.isSameDay(target, today);
+            await ds.insertReminder(
+              title: d.title,
+              date: target,
+              time: d.timeLabel ?? '09:00 AM',
+              priority: d.priority,
+              category: _reminderCategory,
+              addToTodayTimeline: isToday,
+              notifyAt: null,
+              source: _mode,
+            );
+            break;
+          case BrainDumpItemKind.habit:
+            await ds.insertHabit(title: d.title, category: _habitCategory);
+            break;
+          case BrainDumpItemKind.note:
+            await ds.insertNote(
+              title: d.title,
+              content: d.rawClause,
+              tag: d.noteTag ?? '@QuickCapture',
+              isPinned: _pinNote,
+            );
+            break;
+        }
+      }
+
+      if (!context.mounted) return;
+      final first = drafts.first;
+      final targetTab = switch (first.kind) {
+        BrainDumpItemKind.expense ||
+        BrainDumpItemKind.income ||
+        BrainDumpItemKind.iou => 2,
+        BrainDumpItemKind.reminder => 1,
+        BrainDumpItemKind.habit => 0,
+        BrainDumpItemKind.note => 3,
+      };
+      Navigator.of(context).pop(
+        QuickCaptureResult(
+          intent: first.asDetectedIntent,
+          summary: '${drafts.length} items from Brain Dump',
+          targetTabIndex: targetTab,
+        ),
+      );
+    } catch (e) {
+      if (context.mounted) {
+        setState(() => _isBatchSaving = false);
+        SnackbarUtils.showError(
+          context,
+          AppMonitor.friendlyMessage(e, fallbackAction: 'save brain dump'),
+        );
+      }
+    }
   }
 
   @override
@@ -336,48 +625,71 @@ class _QuickCaptureSheetState extends State<QuickCaptureSheet> {
                       ),
                       AppSpacing.gapH12,
 
-                      // Header with Title, Active Intent Badge & 3 Mode Tabs
+                      // Clean Single-Line Header + Compact Segmented Mode Bar
                       Row(
                         children: [
                           Expanded(
-                            child: Wrap(
-                              spacing: AppSpacing.xs,
-                              runSpacing: AppSpacing.xxs,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                AppText.titleLarge(
-                                  StringConstants.quickCaptureTitle,
-                                  color: headingColor,
-                                ),
-                                _buildIntentBadge(),
-                              ],
+                            child: AppText.titleMedium(
+                              StringConstants.quickCaptureTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              color: headingColor,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
-                          AppSpacing.gapW8,
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _buildModeTab(
-                                Icons.keyboard_rounded,
-                                'Type',
-                                QuickCaptureMode.text,
-                                isDark,
+                          const SizedBox(width: 8),
+                          if (_isBrainDumpBatchMode)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
                               ),
-                              const SizedBox(width: AppSpacing.xxs + 2),
-                              _buildModeTab(
-                                Icons.mic_rounded,
-                                'Speak',
-                                QuickCaptureMode.voice,
-                                isDark,
+                              decoration: BoxDecoration(
+                                color: AppColors.primary.withValues(
+                                  alpha: 0.14,
+                                ),
+                                borderRadius: AppRadius.radiusFull,
                               ),
-                              const SizedBox(width: AppSpacing.xxs + 2),
-                              _buildModeTab(
-                                Icons.document_scanner_rounded,
-                                'Scan',
-                                QuickCaptureMode.scan,
-                                isDark,
+                              child: AppText.labelSmall(
+                                '${_activeGhostDrafts.length} items',
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primary,
                               ),
-                            ],
+                            )
+                          else
+                            _buildIntentBadge(),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      AppSegmentedControl<QuickCaptureMode>(
+                        height: 36,
+                        selected: _mode,
+                        accentColor: AppColors.primary,
+                        onChanged: (mode) {
+                          setState(() {
+                            _mode = mode;
+                            _isRecording = mode == QuickCaptureMode.voice;
+                            if (mode == QuickCaptureMode.scan &&
+                                _textController.text.trim().isEmpty) {
+                              _applyScanTemplate(_selectedScanPreset);
+                            }
+                          });
+                        },
+                        options: const [
+                          AppSegmentOption(
+                            value: QuickCaptureMode.text,
+                            icon: Icons.keyboard_rounded,
+                            label: 'Type',
+                          ),
+                          AppSegmentOption(
+                            value: QuickCaptureMode.voice,
+                            icon: Icons.mic_rounded,
+                            label: 'Speak',
+                          ),
+                          AppSegmentOption(
+                            value: QuickCaptureMode.scan,
+                            icon: Icons.document_scanner_rounded,
+                            label: 'Scan',
                           ),
                         ],
                       ),
@@ -417,108 +729,144 @@ class _QuickCaptureSheetState extends State<QuickCaptureSheet> {
                       ),
                       AppSpacing.gapH12,
 
-                      // Target Module Selector Pills
-                      AppText.overline(
-                        StringConstants.quickCaptureModuleLabel,
-                        fontWeight: FontWeight.w800,
-                        color: captionColor,
+                      // V2.0 Live Ghost-Preview Cards OR Single-Item Module Selector
+                      if (_isBrainDumpBatchMode) ...[
+                        _buildGhostPreviewStack(
+                          headingColor: headingColor,
+                          captionColor: captionColor,
+                        ),
+                        AppSpacing.gapH12,
+                      ] else ...[
+                        const AppFieldLabel(
+                          'Save to',
+                          padding: EdgeInsets.only(bottom: 6),
+                        ),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: DetectedIntent.values.map((intent) {
+                              final selected = _detectedIntent == intent;
+                              final color = _intentColor(intent);
+                              return Padding(
+                                padding: const EdgeInsets.only(
+                                  right: AppSpacing.xs,
+                                ),
+                                child: ChoiceChip(
+                                  selected: selected,
+                                  showCheckmark: false,
+                                  avatar: Icon(
+                                    _intentIcon(intent),
+                                    size: AppSpacing.sm + AppSpacing.xxxs,
+                                    color: selected
+                                        ? AppColors.textWhite
+                                        : color,
+                                  ),
+                                  label: AppText(_intentLabel(intent)),
+                                  labelStyle: context.text.captionBold.copyWith(
+                                    color: selected
+                                        ? AppColors.textWhite
+                                        : headingColor,
+                                  ),
+                                  selectedColor: color,
+                                  backgroundColor: palette.surfaceMuted,
+                                  visualDensity: VisualDensity.compact,
+                                  materialTapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  onSelected: (_) {
+                                    HapticFeedback.selectionClick();
+                                    setState(() {
+                                      _manualIntentOverride = intent;
+                                      _detectedIntent = intent;
+                                    });
+                                  },
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                        AppSpacing.gapH8,
+                        _buildSmartParametersCard(
+                          isDark: isDark,
+                          headingColor: headingColor,
+                          captionColor: captionColor,
+                          dividerColor: dividerColor,
+                        ),
+                        AppSpacing.gapH12,
+                      ],
+
+                      // Clean 2-Action Utility Bar (Paste Bank SMS | Scan Receipt)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildUtilityActionButton(
+                              icon: Icons.sms_outlined,
+                              label: 'Paste Bank / UPI SMS',
+                              accent: AppColors.primary,
+                              onTap: _pasteBankSmsFromClipboard,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _buildUtilityActionButton(
+                              icon: Icons.document_scanner_outlined,
+                              label: 'Scan Receipt',
+                              accent: AppColors.moduleMoney,
+                              onTap: _scanRealReceiptInCapture,
+                            ),
+                          ),
+                        ],
                       ),
-                      AppSpacing.gapH8,
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: DetectedIntent.values.map((intent) {
-                            final selected = _detectedIntent == intent;
-                            final color = _intentColor(intent);
-                            return Padding(
-                              padding: const EdgeInsets.only(
-                                right: AppSpacing.xs,
-                              ),
-                              child: ChoiceChip(
-                                selected: selected,
-                                showCheckmark: false,
-                                avatar: Icon(
-                                  _intentIcon(intent),
-                                  size: AppSpacing.sm + AppSpacing.xxxs,
-                                  color: selected ? AppColors.textWhite : color,
-                                ),
-                                label: AppText(_intentLabel(intent)),
-                                labelStyle: context.text.captionBold.copyWith(
-                                  color: selected
-                                      ? AppColors.textWhite
-                                      : headingColor,
-                                ),
-                                selectedColor: color,
-                                backgroundColor: palette.surfaceMuted,
-                                visualDensity: VisualDensity.compact,
-                                materialTapTargetSize:
-                                    MaterialTapTargetSize.shrinkWrap,
-                                onSelected: (_) {
-                                  HapticFeedback.selectionClick();
-                                  setState(() {
-                                    _manualIntentOverride = intent;
-                                    _detectedIntent = intent;
-                                  });
+
+                      // Contextual Example Chips (shown only when input is empty)
+                      if (_textController.text.trim().isEmpty) ...[
+                        const SizedBox(height: 8),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              _buildQuickChip(
+                                'Lunch 340 UPI, call bank 5pm',
+                                isDark,
+                                () {
+                                  _manualIntentOverride = null;
+                                  _textController.text =
+                                      'Lunch 340 UPI, call bank tomorrow 5pm';
                                 },
                               ),
-                            );
-                          }).toList(),
+                              AppSpacing.gapW8,
+                              _buildQuickChip(
+                                'Spent ₹450 Electricity',
+                                isDark,
+                                () {
+                                  _manualIntentOverride = null;
+                                  _textController.text =
+                                      'Spent ₹450 on electricity bill';
+                                },
+                              ),
+                              AppSpacing.gapW8,
+                              _buildQuickChip(
+                                'Daily Habit: Read 20m',
+                                isDark,
+                                () {
+                                  _manualIntentOverride = null;
+                                  _textController.text =
+                                      'Daily habit Read 20 mins before bed';
+                                },
+                              ),
+                              AppSpacing.gapW8,
+                              _buildQuickChip(
+                                'Buy charger @Market',
+                                isDark,
+                                () {
+                                  _manualIntentOverride = null;
+                                  _textController.text =
+                                      'Buy phone charger @Market';
+                                },
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      AppSpacing.gapH8,
-
-                      // Context-Aware Smart Parameter Editor Strip
-                      _buildSmartParametersCard(
-                        isDark: isDark,
-                        headingColor: headingColor,
-                        captionColor: captionColor,
-                        dividerColor: dividerColor,
-                      ),
-                      AppSpacing.gapH12,
-
-                      // Quick Suggestion Chips
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            _buildQuickChip(
-                              'Spent ₹450 Electricity',
-                              isDark,
-                              () {
-                                _manualIntentOverride = null;
-                                _textController.text =
-                                    'Spent ₹450 on electricity bill';
-                              },
-                            ),
-                            AppSpacing.gapW8,
-                            _buildQuickChip(
-                              'Call Bank Tomorrow 5PM',
-                              isDark,
-                              () {
-                                _manualIntentOverride = null;
-                                _textController.text =
-                                    'Call bank tomorrow at 5pm';
-                              },
-                            ),
-                            AppSpacing.gapW8,
-                            _buildQuickChip(
-                              'Daily Habit: Read 20m',
-                              isDark,
-                              () {
-                                _manualIntentOverride = null;
-                                _textController.text =
-                                    'Daily habit Read 20 mins before bed';
-                              },
-                            ),
-                            AppSpacing.gapW8,
-                            _buildQuickChip('Buy charger @Market', isDark, () {
-                              _manualIntentOverride = null;
-                              _textController.text =
-                                  'Buy phone charger @Market';
-                            }),
-                          ],
-                        ),
-                      ),
+                      ],
                       AppSpacing.gapH12,
 
                       // Save / Execute Button (+ inline failure message)
@@ -559,17 +907,22 @@ class _QuickCaptureSheetState extends State<QuickCaptureSheet> {
                               SizedBox(
                                 height: AppSpacing.huge,
                                 child: ElevatedButton.icon(
-                                  onPressed: isSubmitting
+                                  key: const ValueKey(
+                                    'quick_capture_submit_btn',
+                                  ),
+                                  onPressed: (isSubmitting || _isBatchSaving)
                                       ? null
                                       : () => _submitQuickCapture(context),
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: _intentColor(
-                                      _detectedIntent,
-                                    ),
+                                    backgroundColor: _isBrainDumpBatchMode
+                                        ? AppColors.primary
+                                        : _intentColor(_detectedIntent),
                                     foregroundColor: AppColors.textWhite,
-                                    disabledBackgroundColor: _intentColor(
-                                      _detectedIntent,
-                                    ).withValues(alpha: 0.6),
+                                    disabledBackgroundColor:
+                                        (_isBrainDumpBatchMode
+                                                ? AppColors.primary
+                                                : _intentColor(_detectedIntent))
+                                            .withValues(alpha: 0.6),
                                     disabledForegroundColor:
                                         AppColors.textWhite,
                                     shape: const RoundedRectangleBorder(
@@ -577,7 +930,7 @@ class _QuickCaptureSheetState extends State<QuickCaptureSheet> {
                                     ),
                                     elevation: 0,
                                   ),
-                                  icon: isSubmitting
+                                  icon: (isSubmitting || _isBatchSaving)
                                       ? const SizedBox.square(
                                           dimension: AppSpacing.md,
                                           child: CircularProgressIndicator(
@@ -585,9 +938,15 @@ class _QuickCaptureSheetState extends State<QuickCaptureSheet> {
                                             color: AppColors.textWhite,
                                           ),
                                         )
-                                      : const Icon(Icons.bolt_rounded),
+                                      : Icon(
+                                          _isBrainDumpBatchMode
+                                              ? Icons.auto_awesome_rounded
+                                              : Icons.bolt_rounded,
+                                        ),
                                   label: AppText.titleSmall(
-                                    'Log to ${_intentLabel(_detectedIntent)} (Instant)',
+                                    _isBrainDumpBatchMode
+                                        ? 'Save All (${_activeGhostDrafts.length} ${_activeGhostDrafts.length == 1 ? 'item' : 'items'})'
+                                        : 'Log to ${_intentLabel(_detectedIntent)} (Instant)',
                                     color: AppColors.textWhite,
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -604,6 +963,184 @@ class _QuickCaptureSheetState extends State<QuickCaptureSheet> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildGhostPreviewStack({
+    required Color headingColor,
+    required Color captionColor,
+  }) {
+    final palette = context.palette;
+    final drafts = _activeGhostDrafts;
+
+    Color colorFor(BrainDumpItemKind k) => switch (k) {
+      BrainDumpItemKind.expense ||
+      BrainDumpItemKind.income ||
+      BrainDumpItemKind.iou => AppColors.moduleMoney,
+      BrainDumpItemKind.reminder => AppColors.moduleTime,
+      BrainDumpItemKind.habit => AppColors.primary,
+      BrainDumpItemKind.note => AppColors.moduleNotes,
+    };
+
+    IconData iconFor(BrainDumpItemKind k) => switch (k) {
+      BrainDumpItemKind.expense => Icons.arrow_outward_rounded,
+      BrainDumpItemKind.income => Icons.south_west_rounded,
+      BrainDumpItemKind.iou => Icons.swap_horiz_rounded,
+      BrainDumpItemKind.reminder => Icons.notifications_active_outlined,
+      BrainDumpItemKind.habit => Icons.repeat_rounded,
+      BrainDumpItemKind.note => Icons.sticky_note_2_outlined,
+    };
+
+    String badgeFor(BrainDumpItemKind k) => switch (k) {
+      BrainDumpItemKind.expense => 'Expense',
+      BrainDumpItemKind.income => 'Income',
+      BrainDumpItemKind.iou => 'Lend / Borrow',
+      BrainDumpItemKind.reminder => 'Reminder',
+      BrainDumpItemKind.habit => 'Habit',
+      BrainDumpItemKind.note => 'Note',
+    };
+
+    return Container(
+      key: const ValueKey('brain_dump_ghost_stack'),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: palette.surfaceMuted,
+        borderRadius: AppRadius.radiusMd,
+        border: Border.all(color: palette.divider),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.auto_awesome_rounded,
+                size: 14,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: AppText.labelSmall(
+                  'Detected ${drafts.length} items — tap an icon to switch type',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  color: headingColor,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          for (var i = 0; i < drafts.length; i++) ...[
+            if (i > 0) const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: palette.card,
+                borderRadius: AppRadius.radiusSm,
+                border: Border.all(color: palette.divider),
+              ),
+              child: Row(
+                children: [
+                  Tooltip(
+                    message: 'Change item type',
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => _cycleGhostDraftKind(drafts[i]),
+                      child: Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          color: colorFor(
+                            drafts[i].kind,
+                          ).withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Icon(
+                          iconFor(drafts[i].kind),
+                          size: 16,
+                          color: colorFor(drafts[i].kind),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AppText.bodySmall(
+                          drafts[i].title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          color: headingColor,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        const SizedBox(height: 2),
+                        AppText.labelSmall(
+                          [
+                            badgeFor(drafts[i].kind),
+                            if (drafts[i].paymentMode != null &&
+                                (drafts[i].kind == BrainDumpItemKind.expense ||
+                                    drafts[i].kind == BrainDumpItemKind.income))
+                              drafts[i].paymentMode!,
+                            if (drafts[i].timeLabel != null &&
+                                drafts[i].kind == BrainDumpItemKind.reminder)
+                              drafts[i].timeLabel!,
+                            if (drafts[i].noteTag != null) drafts[i].noteTag!,
+                            if (drafts[i].matchedLearnedRule) 'Learned',
+                          ].join(', '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          color: captionColor,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (drafts[i].amount != null) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colorFor(drafts[i].kind).withValues(alpha: 0.12),
+                        borderRadius: AppRadius.radiusFull,
+                      ),
+                      child: AppText(
+                        CurrencyUtils.format(drafts[i].amount!, decimals: 0),
+                        style: context.text.labelSmall?.copyWith(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: colorFor(drafts[i].kind),
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ],
+                  IconButton(
+                    tooltip: 'Remove item',
+                    constraints: const BoxConstraints(
+                      minWidth: 28,
+                      minHeight: 28,
+                    ),
+                    padding: EdgeInsets.zero,
+                    onPressed: () {
+                      setState(() => _dismissedDraftIds.add(drafts[i].id));
+                    },
+                    icon: Icon(
+                      Icons.close_rounded,
+                      size: 15,
+                      color: captionColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -687,13 +1224,7 @@ class _QuickCaptureSheetState extends State<QuickCaptureSheet> {
           Row(
             children: [
               GestureDetector(
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  setState(() {
-                    _isRecording = !_isRecording;
-                    _voiceWaveStep++;
-                  });
-                },
+                onTap: () => unawaited(_toggleLiveVoiceDictation()),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 220),
                   width: AppSpacing.xxxl + AppSpacing.xxs,
@@ -1089,7 +1620,7 @@ class _QuickCaptureSheetState extends State<QuickCaptureSheet> {
                     right: AppSpacing.xxs + AppSpacing.xxxs,
                   ),
                   child: ChoiceChip(
-                    label: AppText(p.toUpperCase()),
+                    label: AppText(p[0].toUpperCase() + p.substring(1)),
                     selected: _reminderPriority == p,
                     showCheckmark: false,
                     visualDensity: VisualDensity.compact,
@@ -1195,51 +1726,47 @@ class _QuickCaptureSheetState extends State<QuickCaptureSheet> {
     );
   }
 
-  Widget _buildModeTab(
-    IconData icon,
-    String label,
-    QuickCaptureMode mode,
-    bool isDark,
-  ) {
+  Widget _buildUtilityActionButton({
+    required IconData icon,
+    required String label,
+    required Color accent,
+    required VoidCallback onTap,
+  }) {
     final palette = context.palette;
-    final isSelected = _mode == mode;
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        setState(() {
-          _mode = mode;
-          _isRecording = mode == QuickCaptureMode.voice;
-          if (mode == QuickCaptureMode.scan &&
-              _textController.text.trim().isEmpty) {
-            _applyScanTemplate(_selectedScanPreset);
-          }
-        });
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.xs + 1,
-          vertical: AppSpacing.xxs + AppSpacing.xxxs,
-        ),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary : palette.surfaceMuted,
-          borderRadius: AppRadius.radiusMd,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: AppSpacing.md - 1,
-              color: isSelected ? AppColors.textWhite : palette.icon,
+    return Material(
+      color: accent.withValues(alpha: palette.isDark ? 0.14 : 0.08),
+      borderRadius: AppRadius.radiusMd,
+      child: InkWell(
+        borderRadius: AppRadius.radiusMd,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        child: Container(
+          height: 38,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            borderRadius: AppRadius.radiusMd,
+            border: Border.all(
+              color: accent.withValues(alpha: palette.isDark ? 0.28 : 0.20),
             ),
-            AppSpacing.gapW4,
-            AppText.labelSmall(
-              label,
-              fontWeight: FontWeight.w700,
-              color: isSelected ? AppColors.textWhite : palette.body,
-            ),
-          ],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 15, color: accent),
+              const SizedBox(width: 6),
+              Flexible(
+                child: AppText.labelSmall(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  fontWeight: FontWeight.w700,
+                  color: accent,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

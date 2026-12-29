@@ -21,6 +21,7 @@ import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/app_premium_hero_card.dart';
 import '../../../../core/widgets/confirmation_dialog.dart';
 import '../../../../core/widgets/feature_scaffold.dart';
+import '../../../../core/widgets/search_bar_widget.dart';
 import '../../../../di/injection_container.dart';
 import '../../domain/entities/vault_item_entity.dart';
 import '../bloc/vault_bloc.dart';
@@ -1725,58 +1726,15 @@ class _VaultViewState extends State<_VaultView>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // 40px Search Bar matching Notes & Money
-        Container(
-          height: AppSpacing.xxxl,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: palette.card,
-            borderRadius: AppRadius.borderMd,
-            border: Border.all(color: palette.border),
-          ),
-          child: TextField(
-            controller: controller,
-            onChanged: onQueryChanged,
-            textAlignVertical: TextAlignVertical.center,
-            style: context.text.bodySmall?.copyWith(
-              fontSize: 13.5,
-              color: palette.heading,
-              fontWeight: FontWeight.w500,
-            ),
-            decoration: InputDecoration(
-              filled: false,
-              isDense: true,
-              hintText: hintText,
-              hintStyle: context.text.bodySmall?.copyWith(
-                fontSize: 13,
-                color: palette.caption,
-              ),
-              prefixIcon: Icon(
-                Icons.search_rounded,
-                size: AppSpacing.lg - AppSpacing.xxxs,
-                color: palette.caption,
-              ),
-              prefixIconConstraints: const BoxConstraints(
-                minWidth: 38,
-                minHeight: 40,
-              ),
-              suffixIcon: query.isNotEmpty
-                  ? IconButton(
-                      visualDensity: VisualDensity.compact,
-                      onPressed: onClearQuery,
-                      icon: Icon(
-                        Icons.close_rounded,
-                        size: AppSpacing.md,
-                        color: palette.caption,
-                      ),
-                    )
-                  : null,
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              contentPadding: const EdgeInsets.only(right: AppSpacing.sm),
-            ),
-          ),
+        // Unified 42px Search Bar matching Planner, Notes & Money
+        SearchBarWidget(
+          controller: controller,
+          hintText: hintText,
+          debounceDuration: Duration.zero,
+          height: 42,
+          accentColor: AppColors.moduleVault,
+          onChanged: onQueryChanged,
+          onClear: onClearQuery,
         ),
         AppSpacing.gapH8,
         // 32px Horizontal Filter Pills with Counts

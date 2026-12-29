@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_daily_pulse_desc">Today Pulse, Safe-to-Spend, Habits &amp; Next Task</string>
+    <string name="widget_quick_capture_desc">1-tap Brain Dump, Expense &amp; Focus Sprint</string>
+    <string name="shortcut_capture_short">Brain Dump</string>
+    <string name="shortcut_capture_long">Quick Brain Dump Capture</string>
+    <string name="shortcut_expense_short">Log Expense</string>
+    <string name="shortcut_expense_long">Open Money &amp; Log Expense</string>
+    <string name="shortcut_focus_short">Focus Sprint</string>
+    <string name="shortcut_focus_long">Open Planner Focus Studio</string>
+    <string name="shortcut_vault_short">Open Vault</string>
+    <string name="shortcut_vault_long">Open Encrypted Vault</string>
+</resources>

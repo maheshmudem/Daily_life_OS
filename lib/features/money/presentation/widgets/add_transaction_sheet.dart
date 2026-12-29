@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:daily_life_os/core/widgets/app_text.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -8,16 +10,23 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../config/theme/app_colors.dart';
 import '../../../../config/theme/app_radius.dart';
 import '../../../../config/theme/theme_context.dart';
+import '../../../../core/automation/life_automation_engine.dart';
 import '../../../../core/constants/string_constants.dart';
+import '../../../../core/services/on_device_ocr_service.dart';
 import '../../../../core/sync/workspace_sync_bus.dart';
 import '../../../../core/utils/currency_utils.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_cross_link_chip.dart';
+import '../../../../core/widgets/app_inset_group.dart';
+import '../../../../core/widgets/app_text_field.dart';
 import '../../../../di/injection_container.dart';
+import '../../data/datasources/life_goals_service.dart';
+import '../../data/datasources/merchant_rules_service.dart';
 import '../../domain/entities/money_category.dart';
 import '../../domain/entities/transaction_entity.dart';
+import '../../domain/services/bank_sms_transaction_parser.dart';
 import '../bloc/money_bloc.dart';
 import 'amount_input_card.dart';
 import 'category_grid_selector.dart';
@@ -191,9 +200,16 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
       ? MoneyCategory.incomeCategories
       : MoneyCategory.expenseCategories;
 
+  final BankSmsTransactionParser _smsParser = const BankSmsTransactionParser();
+  Map<String, MerchantRuleMemory> _learnedRules = const {};
+  bool _smsAutofilled = false;
+  bool _isScanningReceipt = false;
+  bool _showOptionalDetails = false;
+
   @override
   void initState() {
     super.initState();
+    unawaited(_loadLearnedRules());
     final existing = widget.existing;
     if (existing != null) {
       _type = existing.type;
@@ -208,6 +224,9 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
           : 'UPI';
       _selectedDate = existing.dateTime;
       _selectedAccountId = existing.accountId;
+      _showOptionalDetails =
+          existing.accountId != null ||
+          (existing.note?.trim().isNotEmpty ?? false);
     } else {
       _type = widget.initialCategory?.isIncome == true
           ? 'income'
@@ -228,6 +247,117 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
     _titleCtrl.dispose();
     _noteCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadLearnedRules() async {
+    if (!sl.isRegistered<MerchantRulesService>()) return;
+    try {
+      final rules = await sl<MerchantRulesService>().loadRules();
+      if (mounted) _learnedRules = rules;
+    } catch (_) {}
+  }
+
+  Future<void> _pasteFromBankSms() async {
+    final clip = await Clipboard.getData(Clipboard.kTextPlain);
+    final raw = clip?.text?.trim() ?? '';
+    if (!mounted) return;
+    if (raw.isEmpty) {
+      SnackbarUtils.showInfo(
+        context,
+        'Copy a bank or UPI alert first, then tap Paste Bank SMS.',
+      );
+      return;
+    }
+    final parsed = _smsParser.parse(raw, learnedRules: _learnedRules);
+    if (parsed == null) {
+      SnackbarUtils.showInfo(
+        context,
+        'Clipboard text did not look like a bank or UPI debit/credit alert.',
+      );
+      return;
+    }
+    unawaited(HapticFeedback.selectionClick());
+    setState(() {
+      _type = parsed.isIncome ? 'income' : 'expense';
+      _amountCtrl.text = parsed.amount.toStringAsFixed(
+        parsed.amount == parsed.amount.roundToDouble() ? 0 : 2,
+      );
+      _titleCtrl.text = parsed.merchantTitle;
+      _selectedCategoryKey = parsed.categoryKey;
+      _selectedMode = _paymentModes.contains(parsed.paymentMode)
+          ? parsed.paymentMode
+          : 'UPI';
+      if (parsed.parsedDate != null) {
+        _selectedDate = parsed.parsedDate!;
+      }
+      _aiAutoCategorized = true;
+      _smsAutofilled = true;
+    });
+    SnackbarUtils.showSuccess(
+      context,
+      parsed.matchedLearnedRule
+          ? 'Filled from SMS using your saved rule for ${parsed.merchantTitle}'
+          : 'Filled from bank / UPI SMS: ${parsed.merchantTitle}',
+    );
+  }
+
+  Future<void> _scanReceiptOcr() async {
+    if (_isScanningReceipt) return;
+    final ocr = sl.isRegistered<OnDeviceOcrService>()
+        ? sl<OnDeviceOcrService>()
+        : OnDeviceOcrService();
+    final cap = ocr.checkAvailability();
+    if (!cap.canAttemptHardware) {
+      SnackbarUtils.showInfo(context, cap.userMessage);
+      return;
+    }
+    setState(() => _isScanningReceipt = true);
+    try {
+      final result = await ocr.scanReceipt(fromCamera: true);
+      if (!mounted) return;
+      if (result == null) return;
+      if (result.usedFallback ||
+          (result.detectedAmount == null && result.detectedVendor == null)) {
+        SnackbarUtils.showInfo(
+          context,
+          'Could not read receipt text clearly. Try better lighting or enter details manually.',
+        );
+        return;
+      }
+      unawaited(HapticFeedback.selectionClick());
+      setState(() {
+        _type = 'expense';
+        if (result.detectedAmount != null && result.detectedAmount! > 0) {
+          _amountCtrl.text = result.detectedAmount!.toStringAsFixed(
+            result.detectedAmount == result.detectedAmount!.roundToDouble()
+                ? 0
+                : 2,
+          );
+        }
+        if (result.detectedVendor != null &&
+            result.detectedVendor!.isNotEmpty) {
+          _titleCtrl.text = result.detectedVendor!;
+          final inferred = _inferCategoryFromTitle(
+            result.detectedVendor!,
+            isIncome: false,
+          );
+          if (inferred != null) {
+            _selectedCategoryKey = inferred.key;
+            _aiAutoCategorized = true;
+          }
+        }
+        if (result.detectedDateIso != null) {
+          final parsedDate = DateTime.tryParse(result.detectedDateIso!);
+          if (parsedDate != null) _selectedDate = parsedDate;
+        }
+      });
+      SnackbarUtils.showSuccess(
+        context,
+        'Receipt scanned offline on this device',
+      );
+    } finally {
+      if (mounted) setState(() => _isScanningReceipt = false);
+    }
   }
 
   void _resetForm() {
@@ -307,6 +437,16 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
       isIncome: _isIncome,
     );
     final bloc = context.read<MoneyBloc>();
+
+    if (sl.isRegistered<MerchantRulesService>()) {
+      unawaited(
+        sl<MerchantRulesService>().learnRule(
+          displayTitle: title,
+          categoryKey: cat.key,
+          defaultMode: _selectedMode,
+        ),
+      );
+    }
 
     if (_isEditing) {
       final updated = widget.existing!.copyWith(
@@ -389,8 +529,17 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
     required String title,
     required double amount,
     required MoneyCategory category,
-  }) {
+  }) async {
     var warrantySaved = false;
+    var roundUpSwept = false;
+    final roundUpDelta = !_isIncome
+        ? LifeAutomationEngine.computeRoundUpDelta(amount, unit: 100)
+        : 0.0;
+    final roundUpPocket =
+        (roundUpDelta > 0 && sl.isRegistered<LifeGoalsService>())
+        ? await sl<LifeGoalsService>().activeRoundUpPocket()
+        : null;
+    if (!mounted) return false;
     return showDialog<bool>(
       context: context,
       builder: (dialogCtx) {
@@ -433,6 +582,32 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                     textAlign: TextAlign.center,
                     style: text.bodySmall?.copyWith(color: palette.body),
                   ),
+                  if (!_isIncome &&
+                      roundUpPocket != null &&
+                      roundUpDelta > 0) ...[
+                    const SizedBox(height: 10),
+                    if (roundUpSwept)
+                      AppText.captionBold(
+                        'Swept ${CurrencyUtils.format(roundUpDelta, decimals: 0)} into ${roundUpPocket.title}',
+                        color: AppColors.moduleMoney,
+                      )
+                    else
+                      AppCrossLinkChip(
+                        key: const ValueKey('sweep_round_up_pocket_chip'),
+                        icon: Icons.savings_outlined,
+                        label:
+                            'Sweep ${CurrencyUtils.format(roundUpDelta, decimals: 0)} spare change to ${roundUpPocket.title}',
+                        accentColor: AppColors.moduleMoney,
+                        emphasized: true,
+                        onTap: () async {
+                          await sl<LifeGoalsService>().topUpGoal(
+                            roundUpPocket.id,
+                            roundUpDelta,
+                          );
+                          setDialogState(() => roundUpSwept = true);
+                        },
+                      ),
+                  ],
                   if (!_isIncome) ...[
                     const SizedBox(height: 12),
                     if (warrantySaved)
@@ -628,6 +803,38 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (!_isEditing) ...[
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildQuickFillButton(
+                              key: const ValueKey('paste_bank_sms_chip'),
+                              icon: Icons.sms_outlined,
+                              label: _smsAutofilled
+                                  ? 'Filled from SMS'
+                                  : 'Paste Bank / UPI SMS',
+                              accent: AppColors.primary,
+                              emphasized: _smsAutofilled,
+                              onTap: _pasteFromBankSms,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _buildQuickFillButton(
+                              key: const ValueKey('scan_receipt_ocr_chip'),
+                              icon: Icons.document_scanner_outlined,
+                              label: _isScanningReceipt
+                                  ? 'Scanning...'
+                                  : 'Scan Receipt',
+                              accent: AppColors.moduleMoney,
+                              emphasized: false,
+                              onTap: _scanReceiptOcr,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     // Expense / Income Segmented Switcher
                     Container(
                       height: 44,
@@ -688,12 +895,12 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             AppText(
-                              StringConstants.categoryLabel.toUpperCase(),
-                              style: text.labelSmall?.copyWith(
-                                fontSize: 11,
-                                letterSpacing: 1.1,
+                              StringConstants.categoryLabel,
+                              style: text.labelLarge?.copyWith(
+                                fontSize: 12.5,
                                 fontWeight: FontWeight.w700,
-                                color: palette.caption,
+                                letterSpacing: -0.1,
+                                color: palette.body,
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -776,42 +983,36 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                     const SizedBox(height: 18),
 
                     // Details Section Header
-                    AppText(
-                      StringConstants.detailsLabel.toUpperCase(),
-                      style: text.labelSmall?.copyWith(
-                        fontSize: 11,
-                        letterSpacing: 1.1,
-                        fontWeight: FontWeight.w700,
-                        color: palette.caption,
-                      ),
+                    const AppFieldLabel(
+                      StringConstants.detailsLabel,
+                      padding: EdgeInsets.only(bottom: 10),
                     ),
-                    const SizedBox(height: 10),
 
-                    // Details card: Merchant, Date & Mode row, Note
+                    // Details card: Merchant, Date & Mode row
                     Container(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
                         color: palette.card,
                         borderRadius: AppRadius.radiusLg,
                         border: Border.all(color: palette.divider),
-                        boxShadow: isDark
-                            ? null
-                            : [
-                                BoxShadow(
-                                  color: AppColors.black.withValues(
-                                    alpha: 0.03,
-                                  ),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           // Merchant / Payee (with AI smart auto-categorization)
-                          TextFormField(
+                          AppTextField(
                             controller: _titleCtrl,
+                            label: _isIncome
+                                ? StringConstants.incomeSourceLabel
+                                : StringConstants.merchantLabel,
+                            hint: _isIncome
+                                ? StringConstants.incomeSourceHint
+                                : StringConstants.merchantHint,
+                            accentColor: accent,
+                            prefixIcon: const Icon(
+                              Icons.storefront_rounded,
+                              size: 19,
+                            ),
                             onChanged: (val) {
                               final inferred = _inferCategoryFromTitle(
                                 val,
@@ -832,23 +1033,8 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                                   ? StringConstants.incomeSourceLabel
                                   : StringConstants.merchantLabel,
                             ),
-                            style: text.bodyMedium?.copyWith(
-                              color: palette.heading,
-                            ),
-                            decoration: InputDecoration(
-                              labelText: _isIncome
-                                  ? StringConstants.incomeSourceLabel
-                                  : StringConstants.merchantLabel,
-                              hintText: _isIncome
-                                  ? StringConstants.incomeSourceHint
-                                  : StringConstants.merchantHint,
-                              prefixIcon: const Icon(
-                                Icons.storefront_rounded,
-                                size: 20,
-                              ),
-                            ),
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 12),
 
                           // Date & Payment mode side-by-side row
                           Row(
@@ -970,86 +1156,126 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 14),
-
-                          // Optional account link for automatic balance ledger sync
-                          BlocBuilder<MoneyBloc, MoneyState>(
-                            buildWhen: (prev, curr) =>
-                                prev.runtimeType != curr.runtimeType ||
-                                (prev is MoneyLoaded &&
-                                    curr is MoneyLoaded &&
-                                    prev.accounts != curr.accounts),
-                            builder: (context, moneyState) {
-                              if (moneyState is! MoneyLoaded ||
-                                  moneyState.accounts.isEmpty) {
-                                return const SizedBox.shrink();
-                              }
-                              return Padding(
-                                padding: const EdgeInsets.only(bottom: 14),
-                                child: SingleChildScrollView(
-                                  scrollDirection: Axis.horizontal,
-                                  child: Row(
-                                    children: [
-                                      AppText(
-                                        'Account',
-                                        style: text.labelSmall?.copyWith(
-                                          fontWeight: FontWeight.w600,
-                                          color: palette.caption,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      ...moneyState.accounts.map((acc) {
-                                        final selected =
-                                            _selectedAccountId == acc.id;
-                                        return Padding(
-                                          padding: const EdgeInsets.only(
-                                            right: 6,
-                                          ),
-                                          child: ChoiceChip(
-                                            selected: selected,
-                                            onSelected: (val) => setState(
-                                              () => _selectedAccountId = val
-                                                  ? acc.id
-                                                  : null,
-                                            ),
-                                            visualDensity:
-                                                VisualDensity.compact,
-                                            label: AppText(
-                                              acc.name,
-                                              style: text.labelSmall?.copyWith(
-                                                fontWeight: FontWeight.w600,
-                                                color: selected
-                                                    ? accent
-                                                    : palette.body,
-                                              ),
-                                            ),
-                                          ),
-                                        );
-                                      }),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-
-                          // Optional note
-                          TextFormField(
-                            controller: _noteCtrl,
-                            maxLines: 2,
-                            style: text.bodyMedium?.copyWith(
-                              color: palette.heading,
-                            ),
-                            decoration: const InputDecoration(
-                              labelText: StringConstants.noteLabel,
-                              hintText: StringConstants.noteHint,
-                              prefixIcon: Icon(Icons.notes_rounded, size: 20),
-                            ),
-                          ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 12),
+
+                    // Progressive Disclosure: Optional Account & Note
+                    AppInsetGroup(
+                      children: [
+                        AppInsetRow(
+                          key: const ValueKey('tx_optional_details_toggle'),
+                          icon: Icons.tune_rounded,
+                          iconColor: accent,
+                          title: 'Account & note',
+                          subtitle: _noteCtrl.text.trim().isNotEmpty
+                              ? 'Note added'
+                              : (_selectedAccountId != null
+                                    ? 'Linked to account'
+                                    : 'Optional ledger link & memo'),
+                          onTap: () => setState(
+                            () => _showOptionalDetails = !_showOptionalDetails,
+                          ),
+                          trailing: Icon(
+                            _showOptionalDetails
+                                ? Icons.keyboard_arrow_up_rounded
+                                : Icons.keyboard_arrow_down_rounded,
+                            size: 20,
+                            color: palette.caption,
+                          ),
+                        ),
+                        if (_showOptionalDetails)
+                          Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                BlocBuilder<MoneyBloc, MoneyState>(
+                                  buildWhen: (prev, curr) =>
+                                      prev.runtimeType != curr.runtimeType ||
+                                      (prev is MoneyLoaded &&
+                                          curr is MoneyLoaded &&
+                                          prev.accounts != curr.accounts),
+                                  builder: (context, moneyState) {
+                                    if (moneyState is! MoneyLoaded ||
+                                        moneyState.accounts.isEmpty) {
+                                      return const SizedBox.shrink();
+                                    }
+                                    return Padding(
+                                      padding: const EdgeInsets.only(
+                                        bottom: 12,
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const AppFieldLabel(
+                                            'Account',
+                                            padding: EdgeInsets.only(bottom: 6),
+                                          ),
+                                          SingleChildScrollView(
+                                            scrollDirection: Axis.horizontal,
+                                            child: Row(
+                                              children: moneyState.accounts.map((
+                                                acc,
+                                              ) {
+                                                final selected =
+                                                    _selectedAccountId ==
+                                                    acc.id;
+                                                return Padding(
+                                                  padding:
+                                                      const EdgeInsets.only(
+                                                        right: 6,
+                                                      ),
+                                                  child: ChoiceChip(
+                                                    selected: selected,
+                                                    onSelected: (val) => setState(
+                                                      () => _selectedAccountId =
+                                                          val ? acc.id : null,
+                                                    ),
+                                                    visualDensity:
+                                                        VisualDensity.compact,
+                                                    label: AppText(
+                                                      acc.name,
+                                                      style: text.labelSmall
+                                                          ?.copyWith(
+                                                            fontWeight:
+                                                                FontWeight.w600,
+                                                            color: selected
+                                                                ? accent
+                                                                : palette.body,
+                                                          ),
+                                                    ),
+                                                  ),
+                                                );
+                                              }).toList(),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                ),
+                                AppTextField(
+                                  controller: _noteCtrl,
+                                  label: StringConstants.noteLabel,
+                                  hint: StringConstants.noteHint,
+                                  showExternalLabel: true,
+                                  maxLines: 2,
+                                  accentColor: accent,
+                                  prefixIcon: const Icon(
+                                    Icons.notes_rounded,
+                                    size: 19,
+                                  ),
+                                  onChanged: (_) => setState(() {}),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
 
                     // Primary Submit Button
                     SizedBox(
@@ -1100,6 +1326,61 @@ class _AddTransactionSheetState extends State<AddTransactionSheet> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildQuickFillButton({
+    Key? key,
+    required IconData icon,
+    required String label,
+    required Color accent,
+    required bool emphasized,
+    required VoidCallback onTap,
+  }) {
+    final palette = context.palette;
+    return Material(
+      key: key,
+      color: accent.withValues(
+        alpha: emphasized
+            ? (palette.isDark ? 0.24 : 0.14)
+            : (palette.isDark ? 0.14 : 0.08),
+      ),
+      borderRadius: AppRadius.radiusMd,
+      child: InkWell(
+        borderRadius: AppRadius.radiusMd,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        child: Container(
+          height: 38,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            borderRadius: AppRadius.radiusMd,
+            border: Border.all(
+              color: accent.withValues(
+                alpha: emphasized ? 0.50 : (palette.isDark ? 0.26 : 0.18),
+              ),
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 15, color: accent),
+              const SizedBox(width: 6),
+              Flexible(
+                child: AppText.labelSmall(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  fontWeight: FontWeight.w700,
+                  color: accent,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

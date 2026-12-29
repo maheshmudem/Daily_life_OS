@@ -33,6 +33,7 @@ import '../../../../core/utils/currency_utils.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/app_dropdown_menu.dart';
 import '../../../../core/widgets/app_swipe_action_row.dart';
+import '../../../../core/widgets/search_bar_widget.dart';
 import '../../../money/domain/entities/money_category.dart';
 import '../../../money/domain/usecases/manage_transactions_usecase.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
@@ -42,6 +43,7 @@ import '../../data/models/countdown_item_model.dart';
 import '../bloc/planner_bloc.dart';
 
 // Custom Planner Widgets
+import '../widgets/auto_plan_preview_sheet.dart';
 import '../widgets/countdown_card.dart';
 import '../widgets/countdown_sheet.dart';
 import '../widgets/countdown_spotlight_card.dart';
@@ -978,6 +980,15 @@ class _PlannerViewState extends State<_PlannerView>
           onSelectDate: (iso) => setState(() => _selectedDateIso = iso),
           onChangeWeekOffset: (offset) => setState(() => _weekOffset = offset),
           onFocusNext: _startFocusOnTask,
+          onAutoPlan: () => AutoPlanPreviewSheet.show(
+            context,
+            allTasks: allItems,
+            onApplied: () {
+              if (context.mounted) {
+                context.read<PlannerBloc>().add(const LoadPlanner('all'));
+              }
+            },
+          ),
         );
 
         final templatesStrip = SizedBox(
@@ -1112,7 +1123,7 @@ class _PlannerViewState extends State<_PlannerView>
             final headerTitle = _searchQuery.isNotEmpty
                 ? 'Search Results'
                 : (selectedDay != null
-                      ? 'Agenda · $targetDateLabel'
+                      ? 'Agenda ($targetDateLabel)'
                       : (_selectedReminderCategoryFilter != 'All'
                             ? '$_selectedReminderCategoryFilter Reminders'
                             : (_typeFilter != 'all'
@@ -1412,17 +1423,13 @@ class _PlannerViewState extends State<_PlannerView>
     required bool isDark,
   }) {
     final hasActiveFilter =
-        _selectedReminderCategoryFilter != 'All' || _typeFilter != 'all';
+        _selectedReminderCategoryFilter != 'All' ||
+        _typeFilter != 'all' ||
+        _selectedStatusFilter != 'All';
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final sideBySide = constraints.maxWidth >= 580;
-        final statusTrack = _buildStatusTrack(
-          totalCount,
-          pendingCount,
-          completedCount,
-          isDark,
-        );
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1432,15 +1439,23 @@ class _PlannerViewState extends State<_PlannerView>
                 children: [
                   Expanded(flex: 6, child: _buildWorkspaceViewSwitcher(isDark)),
                   const SizedBox(width: AppSpacing.xs),
-                  Expanded(flex: 5, child: statusTrack),
+                  Expanded(
+                    flex: 5,
+                    child: _buildStatusTrack(
+                      totalCount,
+                      pendingCount,
+                      completedCount,
+                      isDark,
+                    ),
+                  ),
                 ],
               )
-            else ...[
+            else
               _buildWorkspaceViewSwitcher(isDark),
-              const SizedBox(height: AppSpacing.xs),
-              statusTrack,
-            ],
-            if (hasActiveFilter) ...[
+            if (hasActiveFilter &&
+                (!sideBySide ||
+                    _selectedReminderCategoryFilter != 'All' ||
+                    _typeFilter != 'all')) ...[
               const SizedBox(height: AppSpacing.xs),
               _buildActiveFilterChip(),
             ],
@@ -1511,7 +1526,7 @@ class _PlannerViewState extends State<_PlannerView>
     );
   }
 
-  /// Square 40px icon button that matches the search field's height/border.
+  /// Square 42px icon button matching [SearchBarWidget]'s height and border.
   Widget _buildControlSquare({
     required IconData icon,
     required bool isDark,
@@ -1519,16 +1534,18 @@ class _PlannerViewState extends State<_PlannerView>
   }) {
     final palette = context.palette;
     return Container(
-      width: 40,
-      height: 40,
+      width: 42,
+      height: 42,
       decoration: BoxDecoration(
         color: isActive
             ? AppColors.moduleTime.withValues(alpha: 0.14)
             : palette.surfaceMuted,
-        borderRadius: AppRadius.radiusSm,
-        border: isActive
-            ? Border.all(color: AppColors.moduleTime.withValues(alpha: 0.45))
-            : null,
+        borderRadius: AppRadius.radiusMd,
+        border: Border.all(
+          color: isActive
+              ? AppColors.moduleTime.withValues(alpha: 0.45)
+              : palette.divider,
+        ),
       ),
       child: Stack(
         alignment: Alignment.center,
@@ -1559,69 +1576,19 @@ class _PlannerViewState extends State<_PlannerView>
   }
 
   Widget _buildControlsBar(bool isDark) {
-    final palette = context.palette;
     final hasActiveFilter =
         _selectedReminderCategoryFilter != 'All' || _typeFilter != 'all';
 
     return Row(
       children: [
         Expanded(
-          child: SizedBox(
-            height: 40,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: palette.surfaceMuted,
-                borderRadius: AppRadius.radiusSm,
-              ),
-              child: TextField(
-                controller: _searchController,
-                onChanged: (query) =>
-                    setState(() => _searchQuery = query.trim()),
-                style: context.text.bodyMedium?.copyWith(
-                  fontSize: 13,
-                  color: palette.heading,
-                ),
-                decoration: InputDecoration(
-                  isDense: true,
-                  filled: false,
-                  hintText: 'Search reminders, checklists, notes...',
-                  hintStyle: context.text.bodyMedium?.copyWith(
-                    color: palette.caption,
-                    fontSize: 12.5,
-                  ),
-                  prefixIcon: Icon(
-                    Icons.search_rounded,
-                    color: palette.icon,
-                    size: 17,
-                  ),
-                  prefixIconConstraints: const BoxConstraints(
-                    minWidth: 36,
-                    minHeight: 38,
-                  ),
-                  suffixIcon: _searchQuery.isNotEmpty
-                      ? GestureDetector(
-                          onTap: () {
-                            _searchController.clear();
-                            setState(() => _searchQuery = '');
-                          },
-                          child: Icon(
-                            Icons.close_rounded,
-                            size: 15,
-                            color: palette.caption,
-                          ),
-                        )
-                      : null,
-                  suffixIconConstraints: const BoxConstraints(
-                    minWidth: 32,
-                    minHeight: 32,
-                  ),
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 9),
-                ),
-              ),
-            ),
+          child: SearchBarWidget(
+            controller: _searchController,
+            hintText: 'Search reminders...',
+            debounceDuration: Duration.zero,
+            height: 42,
+            accentColor: AppColors.moduleTime,
+            onChanged: (query) => setState(() => _searchQuery = query.trim()),
           ),
         ),
         const SizedBox(width: AppSpacing.xs),
@@ -1836,16 +1803,17 @@ class _PlannerViewState extends State<_PlannerView>
   }
 
   Widget _buildActiveFilterChip() {
+    final activeLabel = _selectedReminderCategoryFilter != 'All'
+        ? _selectedReminderCategoryFilter
+        : (_typeFilter == 'habits'
+              ? 'Recurring only'
+              : (_typeFilter == 'overdue'
+                    ? 'Overdue only'
+                    : (_typeFilter == 'one_off'
+                          ? 'One-off only'
+                          : '$_selectedStatusFilter only')));
     return InputChip(
-      label: AppText(
-        _selectedReminderCategoryFilter != 'All'
-            ? _selectedReminderCategoryFilter
-            : (_typeFilter == 'habits'
-                  ? 'Recurring only'
-                  : (_typeFilter == 'overdue'
-                        ? 'Overdue only'
-                        : 'One-off only')),
-      ),
+      label: AppText(activeLabel),
       labelStyle: context.text.labelMedium?.copyWith(
         fontSize: 11.5,
         fontWeight: FontWeight.w600,
@@ -1861,6 +1829,7 @@ class _PlannerViewState extends State<_PlannerView>
       onDeleted: () => setState(() {
         _selectedReminderCategoryFilter = 'All';
         _typeFilter = 'all';
+        _selectedStatusFilter = 'All';
       }),
       backgroundColor: AppColors.moduleTime.withValues(alpha: 0.12),
       side: BorderSide.none,

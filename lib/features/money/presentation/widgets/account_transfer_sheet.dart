@@ -11,6 +11,8 @@ import '../../../../core/constants/string_constants.dart';
 import '../../../../core/utils/currency_utils.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/utils/validators.dart';
+import '../../../../core/widgets/app_select_field.dart';
+import '../../../../core/widgets/app_text_field.dart';
 import '../../domain/entities/money_account_entity.dart';
 import '../bloc/money_bloc.dart';
 
@@ -202,24 +204,23 @@ class _AccountTransferSheetState extends State<AccountTransferSheet> {
                       ),
                     )
                   else ...[
-                    // Source Account
-                    DropdownButtonFormField<int>(
+                    // Source Account (modern thumb-zone bottom-sheet selector)
+                    AppSelectField<int>(
                       key: ValueKey('transfer_from_$_fromAccountId'),
-                      initialValue: _fromAccountId,
-                      decoration: const InputDecoration(
-                        labelText: StringConstants.transferFromLabel,
-                        prefixIcon: Icon(
-                          Icons.call_made_rounded,
-                          color: AppColors.error,
-                        ),
-                      ),
-                      items: accounts
+                      label: StringConstants.transferFromLabel,
+                      sheetTitle: 'Transfer from',
+                      value: _fromAccountId,
+                      prefixIcon: Icons.call_made_rounded,
+                      accentColor: AppColors.error,
+                      options: accounts
                           .map(
-                            (acc) => DropdownMenuItem<int>(
+                            (acc) => AppSelectOption<int>(
                               value: acc.id,
-                              child: AppText(
-                                '${acc.name} (${CurrencyUtils.format(acc.balance)})',
-                              ),
+                              label: acc.name,
+                              subtitle: MoneyAccountType.label(acc.type),
+                              trailingText: CurrencyUtils.format(acc.balance),
+                              icon: Icons.account_balance_wallet_outlined,
+                              tintColor: AppColors.error,
                             ),
                           )
                           .toList(),
@@ -236,49 +237,49 @@ class _AccountTransferSheetState extends State<AccountTransferSheet> {
                     ),
                     AppSpacing.gapH8,
                     // Destination Account
-                    DropdownButtonFormField<int>(
+                    AppSelectField<int>(
                       key: ValueKey('transfer_to_$_toAccountId'),
-                      initialValue: _toAccountId,
-                      decoration: const InputDecoration(
-                        labelText: StringConstants.transferToLabel,
-                        prefixIcon: Icon(
-                          Icons.call_received_rounded,
-                          color: AppColors.moduleMoney,
-                        ),
-                      ),
-                      items: accounts
+                      label: StringConstants.transferToLabel,
+                      sheetTitle: 'Transfer to',
+                      value: _toAccountId,
+                      prefixIcon: Icons.call_received_rounded,
+                      accentColor: AppColors.moduleMoney,
+                      options: accounts
                           .map(
-                            (acc) => DropdownMenuItem<int>(
+                            (acc) => AppSelectOption<int>(
                               value: acc.id,
-                              child: AppText(
-                                '${acc.name} (${CurrencyUtils.format(acc.balance)})',
-                              ),
+                              label: acc.name,
+                              subtitle: MoneyAccountType.label(acc.type),
+                              trailingText: CurrencyUtils.format(acc.balance),
+                              icon: Icons.account_balance_outlined,
+                              tintColor: AppColors.moduleMoney,
                             ),
                           )
                           .toList(),
                       onChanged: (val) => setState(() => _toAccountId = val),
                     ),
                     AppSpacing.gapH12,
-                    TextFormField(
+                    AppTextField(
                       key: const ValueKey('transfer_amount_input'),
                       controller: _amountController,
+                      label: StringConstants.amountLabel,
+                      showExternalLabel: true,
+                      hint: '0.00',
+                      prefixText: '${CurrencyUtils.symbol} ',
+                      accentColor: AppColors.moduleMoney,
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
                       validator: Validators.validateAmount,
-                      decoration: InputDecoration(
-                        labelText: StringConstants.amountLabel,
-                        prefixText: '${CurrencyUtils.symbol} ',
-                      ),
                     ),
                     AppSpacing.gapH12,
-                    TextFormField(
+                    AppTextField(
                       key: const ValueKey('transfer_note_input'),
                       controller: _noteController,
-                      decoration: const InputDecoration(
-                        labelText: StringConstants.noteLabel,
-                        hintText: StringConstants.noteHint,
-                      ),
+                      label: StringConstants.noteLabel,
+                      showExternalLabel: true,
+                      hint: StringConstants.noteHint,
+                      accentColor: AppColors.moduleMoney,
                     ),
                     AppSpacing.gapH20,
                     SizedBox(

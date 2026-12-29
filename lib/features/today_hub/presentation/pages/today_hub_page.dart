@@ -17,6 +17,7 @@ import '../../../../core/utils/currency_utils.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/app_bento_card.dart';
 import '../../../../core/widgets/app_cross_link_chip.dart';
+import '../../../../core/widgets/app_inset_group.dart';
 import '../../../../core/widgets/app_premium_hero_card.dart';
 import '../../../../core/widgets/app_pulse_gauge.dart';
 import '../../../../core/widgets/app_shimmer_loader.dart';
@@ -54,8 +55,10 @@ import '../widgets/evening_wrap_up_sheet.dart';
 import '../widgets/habit_detail_sheet.dart';
 import '../widgets/habit_editor_sheet.dart';
 import '../widgets/manage_habits_sheet.dart';
+import '../widgets/morning_kickoff_sheet.dart';
 import '../widgets/routine_stack_player_sheet.dart';
 import '../widgets/timeline_editor_sheet.dart';
+import '../widgets/weekly_review_sheet.dart';
 
 class TodayHubPage extends StatelessWidget {
   final ValueChanged<int>? onNavigateToTab;
@@ -108,6 +111,7 @@ class _TodayHubViewState extends State<_TodayHubView> {
   static final DateFormat _headerDateFormat = DateFormat('EEEE, d MMMM');
   Future<_CrossModuleSnapshot>? _crossFuture;
   StreamSubscription<WorkspaceSyncEvent>? _syncSub;
+  bool _showSafeSpendDetail = false;
 
   @override
   void initState() {
@@ -462,6 +466,29 @@ class _TodayHubViewState extends State<_TodayHubView> {
                                             ),
                                     ),
                                   ),
+                                  const SizedBox(height: 12),
+
+                                  // 1b. Above-the-Fold Time-Aware Ritual Strip
+                                  _DailyRitualStrip(
+                                    isEvening: DateTime.now().hour >= 17,
+                                    showEveningOption:
+                                        profile.showEveningWrapUpCard,
+                                    onMorningKickoff: () =>
+                                        MorningKickoffSheet.show(
+                                          context,
+                                          safeDailyLimit: safeDailyLimit,
+                                          onCompleted: () =>
+                                              setState(_refreshSpend),
+                                        ),
+                                    onEveningWrapUp: () =>
+                                        EveningWrapUpSheet.show(
+                                          context,
+                                          spentToday: spentToday,
+                                          safeDailyLimit: safeDailyLimit,
+                                        ),
+                                    onWeeklyReview: () =>
+                                        WeeklyReviewSheet.show(context),
+                                  ),
                                   const SizedBox(height: AppSpacing.lg),
 
                                   // 2. Habits & Timeline immediately above the fold
@@ -491,114 +518,83 @@ class _TodayHubViewState extends State<_TodayHubView> {
                                   ],
                                   const SizedBox(height: AppSpacing.lg),
 
-                                  // 3. Life Pulse Summary & Insight
-                                  StaggeredFadeSlide(
-                                    index: 3,
-                                    child: _LifePulseBentoSection(
-                                      pulse: pulse,
-                                      onPlayRoutine: () =>
-                                          RoutineStackPlayerSheet.show(
-                                            context,
-                                            habits: loaded.habits,
-                                            bloc: context.read<TodayHubBloc>(),
-                                            shieldsAvailable:
-                                                pulse.streakShieldsAvailable,
-                                          ),
-                                      onOpenContext: () =>
-                                          ContextBundleSheet.show(context),
-                                      onNavigateTab: (tabIndex) => widget
-                                          .onNavigateToTab
-                                          ?.call(tabIndex),
+                                  // 3. Unified Daily Overview & Briefing Inset Group
+                                  _DailyOverviewInsetGroup(
+                                    pulse: pulse,
+                                    hideDuplicateSignal:
+                                        pulse.crossModuleSignals.isNotEmpty,
+                                    showAudioBrief: profile.showAudioBriefCard,
+                                    showSafeSpend: profile.showSafeSpendCard,
+                                    safeSpendExpanded: _showSafeSpendDetail,
+                                    habitsDone: habitsDone,
+                                    habitsTotal: habitsTotal,
+                                    pendingTasks: pendingTasks,
+                                    spentToday: spentToday,
+                                    safeDailyLimit: safeDailyLimit,
+                                    remainingSafe: remainingSafe,
+                                    daysRemaining: daysRemaining,
+                                    monthlyBudget: monthlyBudget,
+                                    onPlayAudioBrief: () => _playAudioBriefing(
+                                      context,
+                                      profile: profile,
+                                      habits: loaded.habits,
+                                      timelineItems: loaded.timelineItems,
+                                      spendSnapshot: spend,
                                     ),
-                                  ),
-                                  const SizedBox(height: AppSpacing.sm),
-
-                                  // 4. Safe-to-Spend Meter
-                                  if (profile.showSafeSpendCard) ...[
-                                    StaggeredFadeSlide(
-                                      index: 4,
-                                      child: SafeSpendMeterWidget(
-                                        spentToday: spentToday,
-                                        dailySafeLimit: safeDailyLimit,
-                                        daysRemaining: daysRemaining,
-                                        monthlyBudget: monthlyBudget,
-                                      ),
+                                    onToggleSafeSpend: () => setState(
+                                      () => _showSafeSpendDetail =
+                                          !_showSafeSpendDetail,
                                     ),
-                                    const SizedBox(height: AppSpacing.sm),
-                                  ],
-
-                                  // 5. Interactive Today Audio Brief Section
-                                  if (profile.showAudioBriefCard) ...[
-                                    StaggeredFadeSlide(
-                                      index: 5,
-                                      child: _AudioBriefSectionCard(
-                                        habitsDone: habitsDone,
-                                        habitsTotal: habitsTotal,
-                                        pendingTasks: pendingTasks,
-                                        remainingSafe: remainingSafe,
-                                        onTap: () => _playAudioBriefing(
+                                    onPlayRoutine: () =>
+                                        RoutineStackPlayerSheet.show(
                                           context,
-                                          profile: profile,
                                           habits: loaded.habits,
-                                          timelineItems: loaded.timelineItems,
-                                          spendSnapshot: spend,
+                                          bloc: context.read<TodayHubBloc>(),
+                                          shieldsAvailable:
+                                              pulse.streakShieldsAvailable,
                                         ),
-                                      ),
-                                    ),
-                                    const SizedBox(height: AppSpacing.sm),
-                                  ],
+                                    onOpenContext: () =>
+                                        ContextBundleSheet.show(context),
+                                    onNavigateTab: (tabIndex) =>
+                                        widget.onNavigateToTab?.call(tabIndex),
+                                  ),
+                                  const SizedBox(height: AppSpacing.md),
 
-                                  // 6. Cross-Module Quick-Launch OS Dock
-                                  if (profile.showQuickLaunchDock) ...[
-                                    StaggeredFadeSlide(
-                                      index: 5,
-                                      child: OsQuickLaunchDock(
-                                        onOpenSpotlight: () =>
-                                            GlobalCommandPaletteSheet.show(
-                                              context,
-                                              onNavigateTab: (idx) => widget
-                                                  .onNavigateToTab
-                                                  ?.call(idx),
-                                              onOpenQuickCapture: (mode) {
-                                                if (widget.onOpenQuickCapture !=
-                                                    null) {
-                                                  widget.onOpenQuickCapture!(
-                                                    mode,
-                                                  );
-                                                } else {
-                                                  QuickCaptureSheet.show(
-                                                    context,
-                                                    mode: mode,
-                                                  );
-                                                }
-                                              },
-                                            ),
-                                        onNavigateTab: (idx) =>
-                                            widget.onNavigateToTab?.call(idx),
-                                        onQuickCapture: (mode) {
-                                          if (widget.onOpenQuickCapture !=
-                                              null) {
-                                            widget.onOpenQuickCapture!(mode);
-                                          } else {
-                                            QuickCaptureSheet.show(
-                                              context,
-                                              mode: mode,
-                                            );
-                                          }
-                                        },
-                                      ),
-                                    ),
-                                    const SizedBox(height: AppSpacing.sm),
-                                  ],
-
-                                  // 7. Evening Wrap-Up Banner
-                                  if (profile.showEveningWrapUpCard)
-                                    StaggeredFadeSlide(
-                                      index: 6,
-                                      child: _EveningWrapUpCard(
-                                        spentToday: spentToday,
-                                        safeDailyLimit: safeDailyLimit,
-                                      ),
+                                  // 4. Cross-Module Quick-Launch OS Dock
+                                  if (profile.showQuickLaunchDock)
+                                    OsQuickLaunchDock(
+                                      onOpenSpotlight: () =>
+                                          GlobalCommandPaletteSheet.show(
+                                            context,
+                                            onNavigateTab: (idx) => widget
+                                                .onNavigateToTab
+                                                ?.call(idx),
+                                            onOpenQuickCapture: (mode) {
+                                              if (widget.onOpenQuickCapture !=
+                                                  null) {
+                                                widget.onOpenQuickCapture!(
+                                                  mode,
+                                                );
+                                              } else {
+                                                QuickCaptureSheet.show(
+                                                  context,
+                                                  mode: mode,
+                                                );
+                                              }
+                                            },
+                                          ),
+                                      onNavigateTab: (idx) =>
+                                          widget.onNavigateToTab?.call(idx),
+                                      onQuickCapture: (mode) {
+                                        if (widget.onOpenQuickCapture != null) {
+                                          widget.onOpenQuickCapture!(mode);
+                                        } else {
+                                          QuickCaptureSheet.show(
+                                            context,
+                                            mode: mode,
+                                          );
+                                        }
+                                      },
                                     ),
                                 ],
                               ),
@@ -1798,10 +1794,10 @@ class _TimelineRowTile extends StatelessWidget {
                                     ],
                                   ),
                                 ),
-                                TextSpan(text: ' · ${item.category}'),
+                                TextSpan(text: ', ${item.category}'),
                                 if (item.isDone)
                                   TextSpan(
-                                    text: ' · Done',
+                                    text: ', Done',
                                     style: metaStyle?.copyWith(
                                       fontWeight: FontWeight.w600,
                                       color: AppColors.success,
@@ -1872,221 +1868,152 @@ class _TimelineRowTile extends StatelessWidget {
 }
 
 // ============================================================================
-// EVENING WRAP-UP CARD (Opens Interactive Evening Wrap-Up & Reflection Sheet)
+// ABOVE-THE-FOLD TIME-AWARE RITUAL STRIP (Morning / Evening + Weekly Review)
 // ============================================================================
-class _EveningWrapUpCard extends StatelessWidget {
-  final double spentToday;
-  final double safeDailyLimit;
+class _DailyRitualStrip extends StatelessWidget {
+  final bool isEvening;
+  final bool showEveningOption;
+  final VoidCallback onMorningKickoff;
+  final VoidCallback onEveningWrapUp;
+  final VoidCallback onWeeklyReview;
 
-  const _EveningWrapUpCard({
-    required this.spentToday,
-    required this.safeDailyLimit,
+  const _DailyRitualStrip({
+    required this.isEvening,
+    required this.showEveningOption,
+    required this.onMorningKickoff,
+    required this.onEveningWrapUp,
+    required this.onWeeklyReview,
   });
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final text = context.text;
+    final useEveningPrimary = isEvening && showEveningOption;
+    final primaryAccent = useEveningPrimary
+        ? AppColors.primary
+        : AppColors.moduleTime;
 
     return FeatureCard(
-      borderColor: AppColors.primary.withValues(
-        alpha: palette.isDark ? 0.30 : 0.20,
-      ),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: 13,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       onTap: () {
         HapticFeedback.selectionClick();
-        EveningWrapUpSheet.show(
-          context,
-          spentToday: spentToday,
-          safeDailyLimit: safeDailyLimit,
-        );
+        if (useEveningPrimary) {
+          onEveningWrapUp();
+        } else {
+          onMorningKickoff();
+        }
       },
       child: Row(
         children: [
           Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(
-                alpha: palette.isDark ? 0.25 : 0.12,
-              ),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.nights_stay_rounded,
-              color: AppColors.primary,
-              size: 19,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: AppText(
-                    StringConstants.eveningWrapUpTitle,
-                    maxLines: 1,
-                    style: text.titleMedium?.copyWith(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.25,
-                      color: palette.heading,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                AppText(
-                  StringConstants.eveningWrapUpSubtitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.bodySmall?.copyWith(
-                    fontSize: 12,
-                    height: 1.3,
-                    color: palette.caption,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(
-                alpha: palette.isDark ? 0.20 : 0.10,
-              ),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.chevron_right_rounded,
-              color: AppColors.primary,
-              size: 19,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ============================================================================
-// TODAY'S AUDIO BRIEFING SECTION CARD
-// ============================================================================
-class _AudioBriefSectionCard extends StatelessWidget {
-  final int habitsDone;
-  final int habitsTotal;
-  final int pendingTasks;
-  final double remainingSafe;
-  final VoidCallback onTap;
-
-  const _AudioBriefSectionCard({
-    required this.habitsDone,
-    required this.habitsTotal,
-    required this.pendingTasks,
-    required this.remainingSafe,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final text = context.text;
-
-    // Compact "now playing" strip: waveform tile · title + one-line summary ·
-    // round play button. The whole card is the tap target.
-    return FeatureCard(
-      key: const ValueKey('today_audio_brief_section'),
-      borderColor: AppColors.primary.withValues(
-        alpha: palette.isDark ? 0.35 : 0.22,
-      ),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: 12,
-      ),
-      onTap: onTap,
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [AppColors.primary, AppColors.primaryLight],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.graphic_eq_rounded,
-              color: AppColors.textWhite,
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AppText(
-                  StringConstants.audioBriefSectionTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.titleMedium?.copyWith(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.2,
-                    color: palette.heading,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: AppText(
-                    '$habitsDone/$habitsTotal habits · $pendingTasks tasks left · '
-                    '${CurrencyUtils.format(remainingSafe, decimals: 0)} safe',
-                    maxLines: 1,
-                    style: text.bodySmall?.copyWith(
-                      fontSize: 12,
-                      height: 1.3,
-                      color: palette.caption,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Container(
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: AppColors.primary,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.25),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
+              color: primaryAccent.withValues(
+                alpha: palette.isDark ? 0.22 : 0.13,
+              ),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              useEveningPrimary
+                  ? Icons.nights_stay_rounded
+                  : Icons.wb_sunny_outlined,
+              size: 18,
+              color: primaryAccent,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppText.labelLarge(
+                  useEveningPrimary ? 'Evening Wrap-Up' : 'Morning Kickoff',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  color: palette.heading,
+                ),
+                const SizedBox(height: 1),
+                AppText.labelSmall(
+                  useEveningPrimary
+                      ? 'Review day & roll tasks'
+                      : 'Set energy & Top 3',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  color: palette.caption,
                 ),
               ],
             ),
-            child: const Icon(
-              Icons.play_arrow_rounded,
-              color: AppColors.textWhite,
-              size: 21,
+          ),
+          const SizedBox(width: 8),
+          Material(
+            color: AppColors.primary.withValues(
+              alpha: palette.isDark ? 0.20 : 0.10,
+            ),
+            borderRadius: AppRadius.radiusFull,
+            child: InkWell(
+              borderRadius: AppRadius.radiusFull,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                onWeeklyReview();
+              },
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.auto_graph_rounded,
+                      size: 14,
+                      color: AppColors.primary,
+                    ),
+                    SizedBox(width: 4),
+                    AppText.labelSmall(
+                      'Weekly',
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
+          if (showEveningOption) ...[
+            const SizedBox(width: 6),
+            Tooltip(
+              message: useEveningPrimary
+                  ? 'Open Morning Kickoff'
+                  : 'Open Evening Wrap-Up',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  if (useEveningPrimary) {
+                    onMorningKickoff();
+                  } else {
+                    onEveningWrapUp();
+                  }
+                },
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: palette.surfaceMuted,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: palette.divider),
+                  ),
+                  child: Icon(
+                    useEveningPrimary
+                        ? Icons.wb_sunny_outlined
+                        : Icons.nights_stay_outlined,
+                    size: 16,
+                    color: palette.caption,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -2094,16 +2021,44 @@ class _AudioBriefSectionCard extends StatelessWidget {
 }
 
 // ============================================================================
-// LIFE PULSE BENTO COCKPIT & CROSS-MODULE SIGNALS
+// UNIFIED DAILY OVERVIEW & BRIEFING INSET GROUP (Replaces 3 stacked boxes)
 // ============================================================================
-class _LifePulseBentoSection extends StatelessWidget {
+class _DailyOverviewInsetGroup extends StatelessWidget {
   final LifePulseSnapshot pulse;
+  final bool hideDuplicateSignal;
+  final bool showAudioBrief;
+  final bool showSafeSpend;
+  final bool safeSpendExpanded;
+  final int habitsDone;
+  final int habitsTotal;
+  final int pendingTasks;
+  final double spentToday;
+  final double safeDailyLimit;
+  final double remainingSafe;
+  final int daysRemaining;
+  final double monthlyBudget;
+  final VoidCallback onPlayAudioBrief;
+  final VoidCallback onToggleSafeSpend;
   final VoidCallback onPlayRoutine;
   final VoidCallback onOpenContext;
   final ValueChanged<int> onNavigateTab;
 
-  const _LifePulseBentoSection({
+  const _DailyOverviewInsetGroup({
     required this.pulse,
+    required this.hideDuplicateSignal,
+    required this.showAudioBrief,
+    required this.showSafeSpend,
+    required this.safeSpendExpanded,
+    required this.habitsDone,
+    required this.habitsTotal,
+    required this.pendingTasks,
+    required this.spentToday,
+    required this.safeDailyLimit,
+    required this.remainingSafe,
+    required this.daysRemaining,
+    required this.monthlyBudget,
+    required this.onPlayAudioBrief,
+    required this.onToggleSafeSpend,
     required this.onPlayRoutine,
     required this.onOpenContext,
     required this.onNavigateTab,
@@ -2127,119 +2082,225 @@ class _LifePulseBentoSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final text = context.text;
     final primaryInsight = pulse.insights.first;
 
-    return AppBentoCard(
-      key: const ValueKey('life_pulse_bento_card'),
-      title: 'Daily Life Pulse',
-      subtitle: pulse.statusHeadline,
-      leadingIcon: Icons.insights_rounded,
-      accentColor: AppColors.primary,
-      showAccentWash: false,
-      trailing: AppCrossLinkChip(
-        icon: Icons.layers_outlined,
-        label: 'Context',
-        accentColor: AppColors.moduleNotes,
-        onTap: onOpenContext,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          AppPulseGauge(
-            score: pulse.score,
-            segments: pulse.vectors,
-            size: 68,
-            strokeWidth: 6.5,
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Column(
-                  children: [
-                    for (var i = 0; i < pulse.vectors.length; i += 2) ...[
-                      if (i > 0) const SizedBox(height: 5),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _PulseLegendItem(
-                              segment: pulse.vectors[i],
-                              labelColor: palette.caption,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppInsetGroup(
+          key: const ValueKey('life_pulse_bento_card'),
+          children: [
+            // Row 1: Compact Daily Life Pulse
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AppText.titleSmall(
+                              'Daily Life Pulse',
+                              color: palette.heading,
+                              fontWeight: FontWeight.w700,
                             ),
+                            const SizedBox(height: 2),
+                            AppText.labelSmall(
+                              pulse.statusHeadline,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              color: palette.caption,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      AppCrossLinkChip(
+                        icon: Icons.layers_outlined,
+                        label: 'Context',
+                        accentColor: AppColors.moduleNotes,
+                        onTap: onOpenContext,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      AppPulseGauge(
+                        score: pulse.score,
+                        segments: pulse.vectors,
+                        size: 58,
+                        strokeWidth: 5.5,
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (
+                              var i = 0;
+                              i < pulse.vectors.length;
+                              i += 2
+                            ) ...[
+                              if (i > 0) const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _PulseLegendItem(
+                                      segment: pulse.vectors[i],
+                                      labelColor: palette.caption,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: i + 1 < pulse.vectors.length
+                                        ? _PulseLegendItem(
+                                            segment: pulse.vectors[i + 1],
+                                            labelColor: palette.caption,
+                                          )
+                                        : const SizedBox.shrink(),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (!hideDuplicateSignal) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 9,
+                      ),
+                      decoration: BoxDecoration(
+                        color: palette.surfaceMuted.withValues(
+                          alpha: palette.isDark ? 0.55 : 0.78,
+                        ),
+                        borderRadius: AppRadius.radiusMd,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            primaryInsight.icon,
+                            size: 15,
+                            color: primaryInsight.accentColor,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: i + 1 < pulse.vectors.length
-                                ? _PulseLegendItem(
-                                    segment: pulse.vectors[i + 1],
-                                    labelColor: palette.caption,
-                                  )
-                                : const SizedBox.shrink(),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: palette.surfaceMuted.withValues(
-                      alpha: palette.isDark ? 0.55 : 0.78,
-                    ),
-                    borderRadius: AppRadius.radiusMd,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(top: 1),
-                            child: Icon(
-                              primaryInsight.icon,
-                              size: 14,
-                              color: primaryInsight.accentColor,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: AppText.captionBold(
+                            child: AppText.labelSmall(
                               primaryInsight.title,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               color: palette.heading,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          AppCrossLinkChip(
+                            icon: Icons.arrow_forward_rounded,
+                            label: primaryInsight.actionLabel,
+                            accentColor: primaryInsight.accentColor,
+                            emphasized: true,
+                            onTap: () => _triggerInsightAction(
+                              primaryInsight.actionKind,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 3),
-                      AppText.caption(
-                        primaryInsight.subtitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        color: palette.caption,
-                      ),
-                      const SizedBox(height: 7),
-                      AppCrossLinkChip(
-                        icon: Icons.arrow_forward_rounded,
-                        label: primaryInsight.actionLabel,
-                        accentColor: primaryInsight.accentColor,
-                        emphasized: true,
-                        onTap: () =>
-                            _triggerInsightAction(primaryInsight.actionKind),
-                      ),
-                    ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+
+            // Row 2: Today's Audio Brief
+            if (showAudioBrief)
+              AppInsetRow(
+                key: const ValueKey('today_audio_brief_section'),
+                icon: Icons.graphic_eq_rounded,
+                iconColor: AppColors.primary,
+                title: StringConstants.audioBriefSectionTitle,
+                subtitle:
+                    '$habitsDone/$habitsTotal habits, $pendingTasks tasks left, ${CurrencyUtils.format(remainingSafe, decimals: 0)} safe',
+                onTap: onPlayAudioBrief,
+                trailing: Container(
+                  width: 34,
+                  height: 34,
+                  decoration: const BoxDecoration(
+                    color: AppColors.primary,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.play_arrow_rounded,
+                    color: AppColors.textWhite,
+                    size: 20,
                   ),
                 ),
-              ],
-            ),
+              ),
+
+            // Row 3: Compact Safe-to-Spend Toggle Row
+            if (showSafeSpend)
+              AppInsetRow(
+                icon: Icons.shield_outlined,
+                iconColor: AppColors.moduleMoney,
+                title: 'Safe-to-Spend Today',
+                subtitle:
+                    '${CurrencyUtils.format(remainingSafe, decimals: 0)} left, $daysRemaining days remaining',
+                onTap: onToggleSafeSpend,
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.moduleMoney.withValues(
+                          alpha: palette.isDark ? 0.2 : 0.12,
+                        ),
+                        borderRadius: AppRadius.radiusFull,
+                      ),
+                      child: AppText(
+                        safeSpendExpanded ? 'Hide' : 'Details',
+                        style: text.labelSmall?.copyWith(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.moduleMoney,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    Icon(
+                      safeSpendExpanded
+                          ? Icons.keyboard_arrow_up_rounded
+                          : Icons.keyboard_arrow_down_rounded,
+                      size: 18,
+                      color: palette.caption,
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        if (showSafeSpend && safeSpendExpanded) ...[
+          const SizedBox(height: 10),
+          SafeSpendMeterWidget(
+            spentToday: spentToday,
+            dailySafeLimit: safeDailyLimit,
+            daysRemaining: daysRemaining,
+            monthlyBudget: monthlyBudget,
           ),
         ],
-      ),
+      ],
     );
   }
 }
@@ -2385,7 +2446,7 @@ class _CrossModuleSignalsCard extends StatelessWidget {
                           color: palette.heading,
                         ),
                         AppText.caption(
-                          signals[i].subtitle,
+                          signals[i].subtitle.replaceAll(' · ', ', '),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           color: palette.caption,

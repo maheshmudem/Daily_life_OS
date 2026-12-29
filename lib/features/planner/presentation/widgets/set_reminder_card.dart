@@ -146,7 +146,7 @@ class _SetReminderCardState extends State<SetReminderCard> {
     );
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       decoration: BoxDecoration(
         color: palette.card,
         borderRadius: AppRadius.radiusLg,
@@ -167,9 +167,9 @@ class _SetReminderCardState extends State<SetReminderCard> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: textTheme.labelMedium?.copyWith(
-                          fontSize: 12.5,
+                          fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: headingColor,
+                          color: captionColor,
                         ),
                       ),
                     ),
@@ -222,20 +222,20 @@ class _SetReminderCardState extends State<SetReminderCard> {
                 borderRadius: AppRadius.radiusXs,
                 onTap: widget.onOpenFullOptions,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(6, 2, 2, 2),
+                  padding: const EdgeInsets.fromLTRB(6, 1, 2, 1),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const AppText.captionBold(
                         'Full options',
-                        fontSize: 12,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w600,
                         color: AppColors.moduleTime,
                       ),
                       const SizedBox(width: 1),
                       Icon(
                         Icons.chevron_right_rounded,
-                        size: 16,
+                        size: 15,
                         color: AppColors.moduleTime.withValues(alpha: 0.9),
                       ),
                     ],
@@ -244,7 +244,7 @@ class _SetReminderCardState extends State<SetReminderCard> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
 
           // ── Input Row (inline Set Reminder button when collapsed) ────────
           Row(

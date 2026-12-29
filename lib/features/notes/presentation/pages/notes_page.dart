@@ -20,6 +20,7 @@ import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/confirmation_dialog.dart';
 import '../../../../core/widgets/feature_scaffold.dart';
 import '../../../../core/widgets/horizontal_fade_strip.dart';
+import '../../../../core/widgets/search_bar_widget.dart';
 import '../../../../core/widgets/staggered_fade_slide.dart';
 import '../../../../di/injection_container.dart';
 import '../../../money/domain/usecases/manage_transactions_usecase.dart';
@@ -699,67 +700,21 @@ class _NotesViewState extends State<_NotesView> {
     );
   }
 
-  // ── Search + Sort + View Controls (unified 40dp tonal bar) ───────────────
+  // ── Search + Sort + View Controls (unified 42dp tonal bar) ───────────────
   Widget _buildSearchAndControlsBar(BuildContext context) {
     final palette = context.palette;
-    final textTheme = context.text;
     final isNonDefaultSort = _sortOrder != _NoteSortOrder.updatedDesc;
 
     return Row(
       children: [
         Expanded(
-          child: Container(
-            height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: palette.surfaceMuted,
-              borderRadius: AppRadius.radiusSm,
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.search_rounded, size: 17, color: palette.caption),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: (v) => setState(() => _searchQuery = v),
-                    style: textTheme.bodyMedium?.copyWith(
-                      fontSize: 13,
-                      color: palette.heading,
-                    ),
-                    decoration: InputDecoration(
-                      filled: false,
-                      isDense: true,
-                      hintText: 'Search notes, checklists, or @tags...',
-                      hintStyle: textTheme.bodyMedium?.copyWith(
-                        fontSize: 13,
-                        color: palette.caption,
-                      ),
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
-                ),
-                if (_searchQuery.isNotEmpty)
-                  InkWell(
-                    borderRadius: BorderRadius.circular(10),
-                    onTap: () {
-                      _searchController.clear();
-                      setState(() => _searchQuery = '');
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.all(2),
-                      child: Icon(
-                        Icons.close_rounded,
-                        size: 15,
-                        color: palette.caption,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+          child: SearchBarWidget(
+            controller: _searchController,
+            hintText: 'Search notes or @tags...',
+            debounceDuration: Duration.zero,
+            height: 42,
+            accentColor: AppColors.moduleNotes,
+            onChanged: (v) => setState(() => _searchQuery = v),
           ),
         ),
         const SizedBox(width: 8),
@@ -767,18 +722,23 @@ class _NotesViewState extends State<_NotesView> {
           message: 'Sort: $_sortLabel',
           child: InkWell(
             key: const ValueKey('toggle_notes_sort'),
-            borderRadius: AppRadius.radiusSm,
+            borderRadius: AppRadius.radiusMd,
             onTap: _cycleSortOrder,
             child: Container(
-              width: 40,
-              height: 40,
+              width: 42,
+              height: 42,
               decoration: BoxDecoration(
                 color: isNonDefaultSort
                     ? AppColors.moduleNotes.withValues(
                         alpha: palette.isDark ? 0.22 : 0.14,
                       )
                     : palette.surfaceMuted,
-                borderRadius: AppRadius.radiusSm,
+                borderRadius: AppRadius.radiusMd,
+                border: Border.all(
+                  color: isNonDefaultSort
+                      ? AppColors.moduleNotes.withValues(alpha: 0.45)
+                      : palette.divider,
+                ),
               ),
               child: Stack(
                 alignment: Alignment.center,
@@ -817,21 +777,26 @@ class _NotesViewState extends State<_NotesView> {
           message: _isGridView ? 'Switch to List view' : 'Switch to Grid view',
           child: InkWell(
             key: const ValueKey('toggle_notes_view_mode'),
-            borderRadius: AppRadius.radiusSm,
+            borderRadius: AppRadius.radiusMd,
             onTap: () {
               HapticFeedback.selectionClick();
               setState(() => _isGridView = !_isGridView);
             },
             child: Container(
-              width: 40,
-              height: 40,
+              width: 42,
+              height: 42,
               decoration: BoxDecoration(
                 color: _isGridView
                     ? AppColors.moduleNotes.withValues(
                         alpha: palette.isDark ? 0.22 : 0.14,
                       )
                     : palette.surfaceMuted,
-                borderRadius: AppRadius.radiusSm,
+                borderRadius: AppRadius.radiusMd,
+                border: Border.all(
+                  color: _isGridView
+                      ? AppColors.moduleNotes.withValues(alpha: 0.45)
+                      : palette.divider,
+                ),
               ),
               child: Icon(
                 _isGridView

@@ -11,6 +11,8 @@ import '../../../../core/utils/currency_utils.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/utils/validators.dart';
+import '../../../../core/widgets/app_select_field.dart';
+import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/confirmation_dialog.dart';
 import '../../../../di/injection_container.dart';
 import '../../../security/domain/repositories/security_repository.dart';
@@ -1252,38 +1254,44 @@ class MoneyAccountsSheet extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    TextFormField(
+                    AppTextField(
                       controller: nameCtrl,
+                      label: StringConstants.accountName,
+                      hint: 'e.g. HDFC Savings',
+                      showExternalLabel: true,
+                      accentColor: AppColors.moduleMoney,
                       validator: (v) => Validators.validateRequired(
                         v,
                         StringConstants.accountName,
                       ),
-                      decoration: const InputDecoration(
-                        labelText: StringConstants.accountName,
-                        hintText: 'e.g. HDFC Savings',
-                      ),
                     ),
                     const SizedBox(height: 12),
-                    DropdownButtonFormField<String>(
-                      initialValue: type,
-                      decoration: const InputDecoration(
-                        labelText: StringConstants.accountType,
-                      ),
-                      items: MoneyAccountType.values
+                    AppSelectField<String>(
+                      label: StringConstants.accountType,
+                      sheetTitle: 'Choose account type',
+                      value: type,
+                      accentColor: AppColors.moduleMoney,
+                      prefixIcon: Icons.account_balance_outlined,
+                      options: MoneyAccountType.values
                           .map(
-                            (t) => DropdownMenuItem(
+                            (t) => AppSelectOption<String>(
                               value: t,
-                              child: AppText(MoneyAccountType.label(t)),
+                              label: MoneyAccountType.label(t),
+                              icon: Icons.account_balance_wallet_outlined,
+                              tintColor: AppColors.moduleMoney,
                             ),
                           )
                           .toList(),
-                      onChanged: (v) {
-                        if (v != null) setState(() => type = v);
-                      },
+                      onChanged: (v) => setState(() => type = v),
                     ),
                     const SizedBox(height: 12),
-                    TextFormField(
+                    AppTextField(
                       controller: balanceCtrl,
+                      label: StringConstants.balanceLabel,
+                      hint: '0.00',
+                      showExternalLabel: true,
+                      prefixText: '${CurrencyUtils.symbol} ',
+                      accentColor: AppColors.moduleMoney,
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
@@ -1293,10 +1301,6 @@ class MoneyAccountsSheet extends StatelessWidget {
                         ),
                       ],
                       validator: Validators.validateNonNegativeAmount,
-                      decoration: InputDecoration(
-                        labelText: StringConstants.balanceLabel,
-                        prefixText: '${CurrencyUtils.symbol} ',
-                      ),
                     ),
                   ],
                 ),

@@ -43,6 +43,7 @@ class PlannerHeroCard extends StatelessWidget {
   final ValueChanged<String?> onSelectDate;
   final ValueChanged<int> onChangeWeekOffset;
   final ValueChanged<PlannerItemEntity>? onFocusNext;
+  final VoidCallback? onAutoPlan;
 
   const PlannerHeroCard({
     super.key,
@@ -67,6 +68,7 @@ class PlannerHeroCard extends StatelessWidget {
     required this.onSelectDate,
     required this.onChangeWeekOffset,
     this.onFocusNext,
+    this.onAutoPlan,
   });
 
   @override
@@ -156,47 +158,93 @@ class PlannerHeroCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (nextPendingItem != null && onFocusNext != null) ...[
-                  const SizedBox(width: 8),
-                  Material(
-                    color: AppColors.moduleTime.withValues(
-                      alpha: isDark ? 0.18 : 0.11,
-                    ),
-                    borderRadius: AppRadius.radiusFull,
-                    child: InkWell(
+              ],
+            ),
+            if (onAutoPlan != null ||
+                (nextPendingItem != null && onFocusNext != null)) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  if (onAutoPlan != null)
+                    Material(
+                      color: AppColors.primary.withValues(
+                        alpha: isDark ? 0.20 : 0.10,
+                      ),
                       borderRadius: AppRadius.radiusFull,
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        onFocusNext!(nextPendingItem!);
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 5,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.bolt_rounded,
-                              size: 13,
-                              color: AppColors.moduleTime,
-                            ),
-                            const SizedBox(width: 3),
-                            AppText.labelSmall(
-                              'Focus',
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: amberAccent,
-                            ),
-                          ],
+                      child: InkWell(
+                        key: const ValueKey('planner_auto_plan_btn'),
+                        borderRadius: AppRadius.radiusFull,
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          onAutoPlan!();
+                        },
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.auto_fix_high_rounded,
+                                size: 12.5,
+                                color: AppColors.primary,
+                              ),
+                              SizedBox(width: 4),
+                              AppText.labelSmall(
+                                'Auto-Plan',
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primary,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                  if (nextPendingItem != null && onFocusNext != null)
+                    Material(
+                      color: AppColors.moduleTime.withValues(
+                        alpha: isDark ? 0.18 : 0.11,
+                      ),
+                      borderRadius: AppRadius.radiusFull,
+                      child: InkWell(
+                        borderRadius: AppRadius.radiusFull,
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          onFocusNext!(nextPendingItem!);
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.bolt_rounded,
+                                size: 13,
+                                color: AppColors.moduleTime,
+                              ),
+                              const SizedBox(width: 4),
+                              AppText.labelSmall(
+                                'Focus',
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: amberAccent,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
-              ],
-            ),
+              ),
+            ],
 
             const SizedBox(height: 10),
 

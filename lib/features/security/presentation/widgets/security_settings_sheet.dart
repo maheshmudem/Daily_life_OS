@@ -6,6 +6,7 @@ import '../../../../config/theme/app_radius.dart';
 import '../../../../config/theme/app_spacing.dart';
 import '../../../../config/theme/theme_context.dart';
 import '../../../../core/utils/snackbar_utils.dart';
+import '../../../../core/widgets/app_segmented_control.dart';
 import '../../domain/entities/security_config_entity.dart';
 import '../../domain/repositories/security_repository.dart';
 import 'pattern_lock_grid_widget.dart';
@@ -389,28 +390,29 @@ class _SecuritySettingsSheetState extends State<SecuritySettingsSheet> {
                       color: palette.caption,
                     ),
                   ),
-                  trailing: DropdownButton<SecurityLockMode>(
-                    value: _config!.activeMode,
-                    dropdownColor: palette.card,
-                    underline: const SizedBox.shrink(),
-                    items: [
-                      if (_config!.hasPin)
-                        const DropdownMenuItem(
-                          value: SecurityLockMode.pin,
-                          child: AppText('PIN Code'),
-                        ),
-                      if (_config!.hasPattern)
-                        const DropdownMenuItem(
-                          value: SecurityLockMode.pattern,
-                          child: AppText('Pattern'),
-                        ),
-                    ],
-                    onChanged: (mode) async {
-                      if (mode != null) {
+                  trailing: SizedBox(
+                    width: 148,
+                    child: AppSegmentedControl<SecurityLockMode>(
+                      height: 34,
+                      accentColor: AppColors.moduleVault,
+                      selected: _config!.activeMode,
+                      onChanged: (mode) async {
                         await widget.securityRepository.setLockMode(mode);
                         unawaited(_loadConfig());
-                      }
-                    },
+                      },
+                      options: [
+                        if (_config!.hasPin)
+                          const AppSegmentOption(
+                            value: SecurityLockMode.pin,
+                            label: 'PIN',
+                          ),
+                        if (_config!.hasPattern)
+                          const AppSegmentOption(
+                            value: SecurityLockMode.pattern,
+                            label: 'Pattern',
+                          ),
+                      ],
+                    ),
                   ),
                 ),
                 Divider(height: 1, color: palette.divider),

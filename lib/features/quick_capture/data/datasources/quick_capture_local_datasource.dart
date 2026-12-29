@@ -47,6 +47,13 @@ abstract class QuickCaptureLocalDataSource {
     required String tag,
     required bool isPinned,
   });
+
+  Future<void> insertIou({
+    required String person,
+    required double amount,
+    required bool isLent,
+    required String note,
+  });
 }
 
 class QuickCaptureLocalDataSourceImpl implements QuickCaptureLocalDataSource {
@@ -226,6 +233,29 @@ class QuickCaptureLocalDataSourceImpl implements QuickCaptureLocalDataSource {
             ),
           );
       syncBus?.notify(const {WorkspaceDomain.notes}, origin: 'quick_capture');
+    });
+  }
+
+  @override
+  Future<void> insertIou({
+    required String person,
+    required double amount,
+    required bool isLent,
+    required String note,
+  }) {
+    return _write('IOU entry', () async {
+      await _db
+          .into(_db.iouEntries)
+          .insert(
+            IouEntriesCompanion.insert(
+              person: person,
+              amount: amount,
+              type: isLent ? 'lent' : 'borrowed',
+              note: note,
+              date: DateTime.now().toIso8601String(),
+            ),
+          );
+      syncBus?.notify(const {WorkspaceDomain.money}, origin: 'quick_capture');
     });
   }
 }

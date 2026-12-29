@@ -11,6 +11,7 @@ import '../../../../core/utils/date_utils.dart';
 import '../bloc/money_bloc.dart';
 import '../widgets/account_transfer_sheet.dart';
 import '../widgets/cashflow_overview_cards.dart';
+import '../widgets/cashflow_runway_card.dart';
 import '../widgets/category_breakdown_card.dart';
 import '../widgets/money_report_sheet.dart';
 import '../widgets/money_section_header.dart';
@@ -79,6 +80,8 @@ class MoneyInsightsPage extends StatelessWidget {
                           const SizedBox(height: 12),
                           SpentSummaryChartCard(insights: insights),
                           const SizedBox(height: 14),
+                          CashflowRunwayCard(state: state),
+                          const SizedBox(height: 14),
                           const MoneySectionHeader(title: 'Cashflow Overview'),
                           CashflowOverviewCards(insights: insights),
                           const SizedBox(height: 14),
@@ -128,6 +131,8 @@ class MoneyInsightsPage extends StatelessWidget {
                   _buildPeriodHeader(context, state, useShortLabels: false),
                   const SizedBox(height: 12),
                   SpentSummaryChartCard(insights: insights),
+                  const SizedBox(height: 12),
+                  CashflowRunwayCard(state: state),
                   const SizedBox(height: 12),
                   TotalAssetsCard(
                     insights: insights,

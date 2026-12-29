@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="brain_dump"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_capture_short"
+        android:shortcutLongLabel="@string/shortcut_capture_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.dailylifeos.app"
+            android:targetClass="com.dailylifeos.app.MainActivity">
+            <extra android:name="launch_action" android:value="capture" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="log_expense"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_expense_short"
+        android:shortcutLongLabel="@string/shortcut_expense_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.dailylifeos.app"
+            android:targetClass="com.dailylifeos.app.MainActivity">
+            <extra android:name="launch_action" android:value="money" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="focus_sprint"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_focus_short"
+        android:shortcutLongLabel="@string/shortcut_focus_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.dailylifeos.app"
+            android:targetClass="com.dailylifeos.app.MainActivity">
+            <extra android:name="launch_action" android:value="planner" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="open_vault"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_vault_short"
+        android:shortcutLongLabel="@string/shortcut_vault_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.dailylifeos.app"
+            android:targetClass="com.dailylifeos.app.MainActivity">
+            <extra android:name="launch_action" android:value="vault" />
+        </intent>
+    </shortcut>
+</shortcuts>

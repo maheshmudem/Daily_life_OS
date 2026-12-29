@@ -26,6 +26,7 @@ import '../../../planner/presentation/bloc/planner_bloc.dart';
 import '../../../today_hub/presentation/bloc/today_hub_bloc.dart';
 import '../../domain/entities/user_profile_entity.dart';
 import '../bloc/profile_bloc.dart';
+import '../widgets/automations_card.dart';
 import '../widgets/user_avatar_widget.dart';
 
 /// Full-screen Profile & Settings hub modeled on calm grouped OS settings.
@@ -1032,6 +1033,20 @@ class _ProfilePageState extends State<ProfilePage> {
                         ),
                         const SizedBox(height: AppSpacing.lg),
 
+                        // ── 8b. Smart Automations & Optional AI Key ─────────
+                        Padding(
+                          padding: const EdgeInsets.only(left: 4, bottom: 8),
+                          child: AppText(
+                            'Smart Automations & AI',
+                            style: text.labelMedium?.copyWith(
+                              color: palette.caption,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const AutomationsCard(),
+                        const SizedBox(height: AppSpacing.lg),
+
                         // ── 9. Footer Actions & Version ─────────────────────
                         Wrap(
                           alignment: WrapAlignment.center,
@@ -1068,7 +1083,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         const SizedBox(height: 4),
                         Center(
                           child: AppText(
-                            'Daily Life OS v1.0.0',
+                            'Daily Life OS v2.0.0',
                             style: text.caption.copyWith(
                               color: palette.caption,
                             ),

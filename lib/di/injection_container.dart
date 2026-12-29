@@ -2,13 +2,17 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 import 'package:local_auth/local_auth.dart';
 
+import '../core/automation/life_automation_engine.dart';
 import '../core/backup/workspace_backup_service.dart';
 import '../core/database/app_database.dart';
 import '../core/monitoring/app_monitor.dart';
 import '../core/notifications/notification_service.dart';
 import '../core/security/vault_crypto_service.dart';
+import '../core/services/on_device_ocr_service.dart';
+import '../core/services/on_device_voice_service.dart';
 import '../core/services/screen_security_service.dart';
 import '../core/sync/workspace_sync_bus.dart';
+import '../core/widgets_bridge/home_widget_sync_service.dart';
 // Command Palette
 import '../features/command_palette/data/datasources/command_palette_local_datasource.dart';
 import '../features/command_palette/data/repositories/command_palette_repository_impl.dart';
@@ -16,9 +20,13 @@ import '../features/command_palette/domain/repositories/command_palette_reposito
 import '../features/command_palette/domain/usecases/get_command_palette_entries_usecase.dart';
 import '../features/command_palette/presentation/bloc/command_palette_bloc.dart';
 // Money
+import '../features/money/data/datasources/life_goals_service.dart';
+import '../features/money/data/datasources/merchant_rules_service.dart';
 import '../features/money/data/datasources/money_local_datasource.dart';
 import '../features/money/data/repositories/money_repository_impl.dart';
 import '../features/money/domain/repositories/money_repository.dart';
+import '../features/money/domain/services/bank_sms_transaction_parser.dart';
+import '../features/money/domain/services/cashflow_forecast_engine.dart';
 import '../features/money/domain/usecases/get_transactions_and_budget_usecase.dart';
 import '../features/money/domain/usecases/manage_budgets_and_accounts_usecase.dart';
 import '../features/money/domain/usecases/manage_subscriptions_and_ious_usecase.dart';
@@ -37,6 +45,7 @@ import '../features/notes/presentation/bloc/notes_bloc.dart';
 import '../features/planner/data/datasources/planner_local_datasource.dart';
 import '../features/planner/data/repositories/planner_repository_impl.dart';
 import '../features/planner/domain/repositories/planner_repository.dart';
+import '../features/planner/domain/services/smart_day_scheduler.dart';
 import '../features/planner/domain/usecases/get_planner_items_usecase.dart';
 import '../features/planner/domain/usecases/manage_planner_items_usecase.dart';
 import '../features/planner/domain/usecases/reschedule_all_alarms_usecase.dart';
@@ -45,6 +54,7 @@ import '../features/planner/presentation/bloc/planner_bloc.dart';
 import '../features/quick_capture/data/datasources/quick_capture_local_datasource.dart';
 import '../features/quick_capture/data/repositories/quick_capture_repository_impl.dart';
 import '../features/quick_capture/domain/repositories/quick_capture_repository.dart';
+import '../features/quick_capture/domain/services/brain_dump_parser.dart';
 import '../features/quick_capture/domain/services/quick_capture_intent_parser.dart';
 import '../features/quick_capture/domain/usecases/quick_capture_usecases.dart';
 import '../features/quick_capture/presentation/bloc/quick_capture_bloc.dart';
@@ -59,9 +69,11 @@ import '../features/profile/domain/repositories/profile_repository.dart';
 import '../features/profile/domain/usecases/profile_usecases.dart';
 import '../features/profile/presentation/bloc/profile_bloc.dart';
 // Today Hub
+import '../features/today_hub/data/datasources/daily_energy_service.dart';
 import '../features/today_hub/data/datasources/today_hub_local_datasource.dart';
 import '../features/today_hub/data/repositories/today_hub_repository_impl.dart';
 import '../features/today_hub/domain/repositories/today_hub_repository.dart';
+import '../features/today_hub/domain/services/weekly_life_review_engine.dart';
 import '../features/today_hub/domain/usecases/get_habits_usecase.dart';
 import '../features/today_hub/domain/usecases/get_today_timeline_usecase.dart';
 import '../features/today_hub/domain/usecases/manage_habits_usecase.dart';
@@ -112,6 +124,11 @@ Future<void> initDependencies({
 
   // ── Database ─────────────────────────────────────────────────────────────
   sl.registerLazySingleton<AppDatabase>(() => database ?? AppDatabase());
+  sl.registerLazySingleton<LifeAutomationEngine>(
+    () => LifeAutomationEngine(sl<AppDatabase>()),
+  );
+  sl.registerLazySingleton<OnDeviceOcrService>(() => OnDeviceOcrService());
+  sl.registerLazySingleton<OnDeviceVoiceService>(() => OnDeviceVoiceService());
   sl.registerLazySingleton<WorkspaceBackupService>(
     () => WorkspaceBackupService(
       database: sl<AppDatabase>(),
@@ -124,9 +141,30 @@ Future<void> initDependencies({
   sl.registerLazySingleton<TodayHubLocalDataSource>(
     () => TodayHubLocalDataSourceImpl(sl<AppDatabase>()),
   );
+  sl.registerLazySingleton<DailyEnergyService>(
+    () =>
+        DailyEnergyService(sl<AppDatabase>(), syncBus: sl<WorkspaceSyncBus>()),
+  );
+  sl.registerLazySingleton<SmartDayScheduler>(() => const SmartDayScheduler());
+  sl.registerLazySingleton<WeeklyLifeReviewEngine>(
+    () => const WeeklyLifeReviewEngine(),
+  );
   sl.registerLazySingleton<MoneyLocalDataSource>(
     () => MoneyLocalDataSourceImpl(sl<AppDatabase>()),
   );
+  sl.registerLazySingleton<MerchantRulesService>(
+    () => MerchantRulesService(sl<AppDatabase>()),
+  );
+  sl.registerLazySingleton<LifeGoalsService>(
+    () => LifeGoalsService(sl<AppDatabase>(), syncBus: sl<WorkspaceSyncBus>()),
+  );
+  sl.registerLazySingleton<BankSmsTransactionParser>(
+    () => const BankSmsTransactionParser(),
+  );
+  sl.registerLazySingleton<CashflowForecastEngine>(
+    () => const CashflowForecastEngine(),
+  );
+  sl.registerLazySingleton<BrainDumpParser>(() => const BrainDumpParser());
   sl.registerLazySingleton<NotesLocalDataSource>(
     () => NotesLocalDataSourceImpl(sl<AppDatabase>()),
   );
@@ -252,6 +290,14 @@ Future<void> initDependencies({
   );
   sl.registerLazySingleton(
     () => GetTodayTimelineUseCase(sl<TodayHubRepository>()),
+  );
+  sl.registerLazySingleton<HomeWidgetSyncService>(
+    () => HomeWidgetSyncService(
+      getHabits: sl<GetHabitsUseCase>(),
+      getTimeline: sl<GetTodayTimelineUseCase>(),
+      getSpend: sl<GetDailySpendSnapshotUseCase>(),
+      syncBus: sl<WorkspaceSyncBus>(),
+    ),
   );
   sl.registerLazySingleton(
     () => ToggleTimelineItemUseCase(sl<TodayHubRepository>()),

@@ -11125,6 +11125,2027 @@ class SyncOutboxCompanion extends UpdateCompanion<SyncOutboxData> {
   }
 }
 
+class $MerchantRulesTable extends MerchantRules
+    with TableInfo<$MerchantRulesTable, MerchantRule> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MerchantRulesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _normalizedMerchantMeta =
+      const VerificationMeta('normalizedMerchant');
+  @override
+  late final GeneratedColumn<String> normalizedMerchant =
+      GeneratedColumn<String>(
+        'normalized_merchant',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+        defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+      );
+  static const VerificationMeta _displayTitleMeta = const VerificationMeta(
+    'displayTitle',
+  );
+  @override
+  late final GeneratedColumn<String> displayTitle = GeneratedColumn<String>(
+    'display_title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryKeyMeta = const VerificationMeta(
+    'categoryKey',
+  );
+  @override
+  late final GeneratedColumn<String> categoryKey = GeneratedColumn<String>(
+    'category_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _defaultModeMeta = const VerificationMeta(
+    'defaultMode',
+  );
+  @override
+  late final GeneratedColumn<String> defaultMode = GeneratedColumn<String>(
+    'default_mode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('UPI'),
+  );
+  static const VerificationMeta _usageCountMeta = const VerificationMeta(
+    'usageCount',
+  );
+  @override
+  late final GeneratedColumn<int> usageCount = GeneratedColumn<int>(
+    'usage_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _updatedAtMsMeta = const VerificationMeta(
+    'updatedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
+    'updated_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    normalizedMerchant,
+    displayTitle,
+    categoryKey,
+    defaultMode,
+    usageCount,
+    updatedAtMs,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'merchant_rules';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MerchantRule> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('normalized_merchant')) {
+      context.handle(
+        _normalizedMerchantMeta,
+        normalizedMerchant.isAcceptableOrUnknown(
+          data['normalized_merchant']!,
+          _normalizedMerchantMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_normalizedMerchantMeta);
+    }
+    if (data.containsKey('display_title')) {
+      context.handle(
+        _displayTitleMeta,
+        displayTitle.isAcceptableOrUnknown(
+          data['display_title']!,
+          _displayTitleMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_displayTitleMeta);
+    }
+    if (data.containsKey('category_key')) {
+      context.handle(
+        _categoryKeyMeta,
+        categoryKey.isAcceptableOrUnknown(
+          data['category_key']!,
+          _categoryKeyMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryKeyMeta);
+    }
+    if (data.containsKey('default_mode')) {
+      context.handle(
+        _defaultModeMeta,
+        defaultMode.isAcceptableOrUnknown(
+          data['default_mode']!,
+          _defaultModeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('usage_count')) {
+      context.handle(
+        _usageCountMeta,
+        usageCount.isAcceptableOrUnknown(data['usage_count']!, _usageCountMeta),
+      );
+    }
+    if (data.containsKey('updated_at_ms')) {
+      context.handle(
+        _updatedAtMsMeta,
+        updatedAtMs.isAcceptableOrUnknown(
+          data['updated_at_ms']!,
+          _updatedAtMsMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MerchantRule map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MerchantRule(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      normalizedMerchant: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}normalized_merchant'],
+      )!,
+      displayTitle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}display_title'],
+      )!,
+      categoryKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_key'],
+      )!,
+      defaultMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}default_mode'],
+      )!,
+      usageCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}usage_count'],
+      )!,
+      updatedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_ms'],
+      )!,
+    );
+  }
+
+  @override
+  $MerchantRulesTable createAlias(String alias) {
+    return $MerchantRulesTable(attachedDatabase, alias);
+  }
+}
+
+class MerchantRule extends DataClass implements Insertable<MerchantRule> {
+  final int id;
+  final String normalizedMerchant;
+  final String displayTitle;
+  final String categoryKey;
+  final String defaultMode;
+  final int usageCount;
+  final int updatedAtMs;
+  const MerchantRule({
+    required this.id,
+    required this.normalizedMerchant,
+    required this.displayTitle,
+    required this.categoryKey,
+    required this.defaultMode,
+    required this.usageCount,
+    required this.updatedAtMs,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['normalized_merchant'] = Variable<String>(normalizedMerchant);
+    map['display_title'] = Variable<String>(displayTitle);
+    map['category_key'] = Variable<String>(categoryKey);
+    map['default_mode'] = Variable<String>(defaultMode);
+    map['usage_count'] = Variable<int>(usageCount);
+    map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    return map;
+  }
+
+  MerchantRulesCompanion toCompanion(bool nullToAbsent) {
+    return MerchantRulesCompanion(
+      id: Value(id),
+      normalizedMerchant: Value(normalizedMerchant),
+      displayTitle: Value(displayTitle),
+      categoryKey: Value(categoryKey),
+      defaultMode: Value(defaultMode),
+      usageCount: Value(usageCount),
+      updatedAtMs: Value(updatedAtMs),
+    );
+  }
+
+  factory MerchantRule.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MerchantRule(
+      id: serializer.fromJson<int>(json['id']),
+      normalizedMerchant: serializer.fromJson<String>(
+        json['normalizedMerchant'],
+      ),
+      displayTitle: serializer.fromJson<String>(json['displayTitle']),
+      categoryKey: serializer.fromJson<String>(json['categoryKey']),
+      defaultMode: serializer.fromJson<String>(json['defaultMode']),
+      usageCount: serializer.fromJson<int>(json['usageCount']),
+      updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'normalizedMerchant': serializer.toJson<String>(normalizedMerchant),
+      'displayTitle': serializer.toJson<String>(displayTitle),
+      'categoryKey': serializer.toJson<String>(categoryKey),
+      'defaultMode': serializer.toJson<String>(defaultMode),
+      'usageCount': serializer.toJson<int>(usageCount),
+      'updatedAtMs': serializer.toJson<int>(updatedAtMs),
+    };
+  }
+
+  MerchantRule copyWith({
+    int? id,
+    String? normalizedMerchant,
+    String? displayTitle,
+    String? categoryKey,
+    String? defaultMode,
+    int? usageCount,
+    int? updatedAtMs,
+  }) => MerchantRule(
+    id: id ?? this.id,
+    normalizedMerchant: normalizedMerchant ?? this.normalizedMerchant,
+    displayTitle: displayTitle ?? this.displayTitle,
+    categoryKey: categoryKey ?? this.categoryKey,
+    defaultMode: defaultMode ?? this.defaultMode,
+    usageCount: usageCount ?? this.usageCount,
+    updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+  );
+  MerchantRule copyWithCompanion(MerchantRulesCompanion data) {
+    return MerchantRule(
+      id: data.id.present ? data.id.value : this.id,
+      normalizedMerchant: data.normalizedMerchant.present
+          ? data.normalizedMerchant.value
+          : this.normalizedMerchant,
+      displayTitle: data.displayTitle.present
+          ? data.displayTitle.value
+          : this.displayTitle,
+      categoryKey: data.categoryKey.present
+          ? data.categoryKey.value
+          : this.categoryKey,
+      defaultMode: data.defaultMode.present
+          ? data.defaultMode.value
+          : this.defaultMode,
+      usageCount: data.usageCount.present
+          ? data.usageCount.value
+          : this.usageCount,
+      updatedAtMs: data.updatedAtMs.present
+          ? data.updatedAtMs.value
+          : this.updatedAtMs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MerchantRule(')
+          ..write('id: $id, ')
+          ..write('normalizedMerchant: $normalizedMerchant, ')
+          ..write('displayTitle: $displayTitle, ')
+          ..write('categoryKey: $categoryKey, ')
+          ..write('defaultMode: $defaultMode, ')
+          ..write('usageCount: $usageCount, ')
+          ..write('updatedAtMs: $updatedAtMs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    normalizedMerchant,
+    displayTitle,
+    categoryKey,
+    defaultMode,
+    usageCount,
+    updatedAtMs,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MerchantRule &&
+          other.id == this.id &&
+          other.normalizedMerchant == this.normalizedMerchant &&
+          other.displayTitle == this.displayTitle &&
+          other.categoryKey == this.categoryKey &&
+          other.defaultMode == this.defaultMode &&
+          other.usageCount == this.usageCount &&
+          other.updatedAtMs == this.updatedAtMs);
+}
+
+class MerchantRulesCompanion extends UpdateCompanion<MerchantRule> {
+  final Value<int> id;
+  final Value<String> normalizedMerchant;
+  final Value<String> displayTitle;
+  final Value<String> categoryKey;
+  final Value<String> defaultMode;
+  final Value<int> usageCount;
+  final Value<int> updatedAtMs;
+  const MerchantRulesCompanion({
+    this.id = const Value.absent(),
+    this.normalizedMerchant = const Value.absent(),
+    this.displayTitle = const Value.absent(),
+    this.categoryKey = const Value.absent(),
+    this.defaultMode = const Value.absent(),
+    this.usageCount = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+  });
+  MerchantRulesCompanion.insert({
+    this.id = const Value.absent(),
+    required String normalizedMerchant,
+    required String displayTitle,
+    required String categoryKey,
+    this.defaultMode = const Value.absent(),
+    this.usageCount = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+  }) : normalizedMerchant = Value(normalizedMerchant),
+       displayTitle = Value(displayTitle),
+       categoryKey = Value(categoryKey);
+  static Insertable<MerchantRule> custom({
+    Expression<int>? id,
+    Expression<String>? normalizedMerchant,
+    Expression<String>? displayTitle,
+    Expression<String>? categoryKey,
+    Expression<String>? defaultMode,
+    Expression<int>? usageCount,
+    Expression<int>? updatedAtMs,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (normalizedMerchant != null) 'normalized_merchant': normalizedMerchant,
+      if (displayTitle != null) 'display_title': displayTitle,
+      if (categoryKey != null) 'category_key': categoryKey,
+      if (defaultMode != null) 'default_mode': defaultMode,
+      if (usageCount != null) 'usage_count': usageCount,
+      if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
+    });
+  }
+
+  MerchantRulesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? normalizedMerchant,
+    Value<String>? displayTitle,
+    Value<String>? categoryKey,
+    Value<String>? defaultMode,
+    Value<int>? usageCount,
+    Value<int>? updatedAtMs,
+  }) {
+    return MerchantRulesCompanion(
+      id: id ?? this.id,
+      normalizedMerchant: normalizedMerchant ?? this.normalizedMerchant,
+      displayTitle: displayTitle ?? this.displayTitle,
+      categoryKey: categoryKey ?? this.categoryKey,
+      defaultMode: defaultMode ?? this.defaultMode,
+      usageCount: usageCount ?? this.usageCount,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (normalizedMerchant.present) {
+      map['normalized_merchant'] = Variable<String>(normalizedMerchant.value);
+    }
+    if (displayTitle.present) {
+      map['display_title'] = Variable<String>(displayTitle.value);
+    }
+    if (categoryKey.present) {
+      map['category_key'] = Variable<String>(categoryKey.value);
+    }
+    if (defaultMode.present) {
+      map['default_mode'] = Variable<String>(defaultMode.value);
+    }
+    if (usageCount.present) {
+      map['usage_count'] = Variable<int>(usageCount.value);
+    }
+    if (updatedAtMs.present) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MerchantRulesCompanion(')
+          ..write('id: $id, ')
+          ..write('normalizedMerchant: $normalizedMerchant, ')
+          ..write('displayTitle: $displayTitle, ')
+          ..write('categoryKey: $categoryKey, ')
+          ..write('defaultMode: $defaultMode, ')
+          ..write('usageCount: $usageCount, ')
+          ..write('updatedAtMs: $updatedAtMs')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LifeGoalsTable extends LifeGoals
+    with TableInfo<$LifeGoalsTable, LifeGoal> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LifeGoalsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _targetAmountMeta = const VerificationMeta(
+    'targetAmount',
+  );
+  @override
+  late final GeneratedColumn<double> targetAmount = GeneratedColumn<double>(
+    'target_amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _savedAmountMeta = const VerificationMeta(
+    'savedAmount',
+  );
+  @override
+  late final GeneratedColumn<double> savedAmount = GeneratedColumn<double>(
+    'saved_amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _monthlyContributionMeta =
+      const VerificationMeta('monthlyContribution');
+  @override
+  late final GeneratedColumn<double> monthlyContribution =
+      GeneratedColumn<double>(
+        'monthly_contribution',
+        aliasedName,
+        false,
+        type: DriftSqlType.double,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(0),
+      );
+  static const VerificationMeta _targetDateIsoMeta = const VerificationMeta(
+    'targetDateIso',
+  );
+  @override
+  late final GeneratedColumn<String> targetDateIso = GeneratedColumn<String>(
+    'target_date_iso',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _linkedHabitIdMeta = const VerificationMeta(
+    'linkedHabitId',
+  );
+  @override
+  late final GeneratedColumn<int> linkedHabitId = GeneratedColumn<int>(
+    'linked_habit_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _roundUpEnabledMeta = const VerificationMeta(
+    'roundUpEnabled',
+  );
+  @override
+  late final GeneratedColumn<bool> roundUpEnabled = GeneratedColumn<bool>(
+    'round_up_enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("round_up_enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _colorValueMeta = const VerificationMeta(
+    'colorValue',
+  );
+  @override
+  late final GeneratedColumn<int> colorValue = GeneratedColumn<int>(
+    'color_value',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _iconCodePointMeta = const VerificationMeta(
+    'iconCodePoint',
+  );
+  @override
+  late final GeneratedColumn<int> iconCodePoint = GeneratedColumn<int>(
+    'icon_code_point',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _syncUuidMeta = const VerificationMeta(
+    'syncUuid',
+  );
+  @override
+  late final GeneratedColumn<String> syncUuid = GeneratedColumn<String>(
+    'sync_uuid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMsMeta = const VerificationMeta(
+    'updatedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
+    'updated_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _deletedAtMsMeta = const VerificationMeta(
+    'deletedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> deletedAtMs = GeneratedColumn<int>(
+    'deleted_at_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncDirtyMeta = const VerificationMeta(
+    'syncDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> syncDirty = GeneratedColumn<bool>(
+    'sync_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("sync_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    title,
+    kind,
+    targetAmount,
+    savedAmount,
+    monthlyContribution,
+    targetDateIso,
+    linkedHabitId,
+    roundUpEnabled,
+    colorValue,
+    iconCodePoint,
+    syncUuid,
+    updatedAtMs,
+    deletedAtMs,
+    syncDirty,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'life_goals';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LifeGoal> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('target_amount')) {
+      context.handle(
+        _targetAmountMeta,
+        targetAmount.isAcceptableOrUnknown(
+          data['target_amount']!,
+          _targetAmountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('saved_amount')) {
+      context.handle(
+        _savedAmountMeta,
+        savedAmount.isAcceptableOrUnknown(
+          data['saved_amount']!,
+          _savedAmountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('monthly_contribution')) {
+      context.handle(
+        _monthlyContributionMeta,
+        monthlyContribution.isAcceptableOrUnknown(
+          data['monthly_contribution']!,
+          _monthlyContributionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('target_date_iso')) {
+      context.handle(
+        _targetDateIsoMeta,
+        targetDateIso.isAcceptableOrUnknown(
+          data['target_date_iso']!,
+          _targetDateIsoMeta,
+        ),
+      );
+    }
+    if (data.containsKey('linked_habit_id')) {
+      context.handle(
+        _linkedHabitIdMeta,
+        linkedHabitId.isAcceptableOrUnknown(
+          data['linked_habit_id']!,
+          _linkedHabitIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('round_up_enabled')) {
+      context.handle(
+        _roundUpEnabledMeta,
+        roundUpEnabled.isAcceptableOrUnknown(
+          data['round_up_enabled']!,
+          _roundUpEnabledMeta,
+        ),
+      );
+    }
+    if (data.containsKey('color_value')) {
+      context.handle(
+        _colorValueMeta,
+        colorValue.isAcceptableOrUnknown(data['color_value']!, _colorValueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_colorValueMeta);
+    }
+    if (data.containsKey('icon_code_point')) {
+      context.handle(
+        _iconCodePointMeta,
+        iconCodePoint.isAcceptableOrUnknown(
+          data['icon_code_point']!,
+          _iconCodePointMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_iconCodePointMeta);
+    }
+    if (data.containsKey('sync_uuid')) {
+      context.handle(
+        _syncUuidMeta,
+        syncUuid.isAcceptableOrUnknown(data['sync_uuid']!, _syncUuidMeta),
+      );
+    }
+    if (data.containsKey('updated_at_ms')) {
+      context.handle(
+        _updatedAtMsMeta,
+        updatedAtMs.isAcceptableOrUnknown(
+          data['updated_at_ms']!,
+          _updatedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deleted_at_ms')) {
+      context.handle(
+        _deletedAtMsMeta,
+        deletedAtMs.isAcceptableOrUnknown(
+          data['deleted_at_ms']!,
+          _deletedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sync_dirty')) {
+      context.handle(
+        _syncDirtyMeta,
+        syncDirty.isAcceptableOrUnknown(data['sync_dirty']!, _syncDirtyMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LifeGoal map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LifeGoal(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      targetAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}target_amount'],
+      )!,
+      savedAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}saved_amount'],
+      )!,
+      monthlyContribution: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}monthly_contribution'],
+      )!,
+      targetDateIso: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target_date_iso'],
+      ),
+      linkedHabitId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}linked_habit_id'],
+      ),
+      roundUpEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}round_up_enabled'],
+      )!,
+      colorValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}color_value'],
+      )!,
+      iconCodePoint: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}icon_code_point'],
+      )!,
+      syncUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_uuid'],
+      ),
+      updatedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_ms'],
+      )!,
+      deletedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}deleted_at_ms'],
+      ),
+      syncDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}sync_dirty'],
+      )!,
+    );
+  }
+
+  @override
+  $LifeGoalsTable createAlias(String alias) {
+    return $LifeGoalsTable(attachedDatabase, alias);
+  }
+}
+
+class LifeGoal extends DataClass implements Insertable<LifeGoal> {
+  final int id;
+  final String title;
+  final String kind;
+  final double targetAmount;
+  final double savedAmount;
+  final double monthlyContribution;
+  final String? targetDateIso;
+  final int? linkedHabitId;
+  final bool roundUpEnabled;
+  final int colorValue;
+  final int iconCodePoint;
+  final String? syncUuid;
+  final int updatedAtMs;
+  final int? deletedAtMs;
+  final bool syncDirty;
+  const LifeGoal({
+    required this.id,
+    required this.title,
+    required this.kind,
+    required this.targetAmount,
+    required this.savedAmount,
+    required this.monthlyContribution,
+    this.targetDateIso,
+    this.linkedHabitId,
+    required this.roundUpEnabled,
+    required this.colorValue,
+    required this.iconCodePoint,
+    this.syncUuid,
+    required this.updatedAtMs,
+    this.deletedAtMs,
+    required this.syncDirty,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['title'] = Variable<String>(title);
+    map['kind'] = Variable<String>(kind);
+    map['target_amount'] = Variable<double>(targetAmount);
+    map['saved_amount'] = Variable<double>(savedAmount);
+    map['monthly_contribution'] = Variable<double>(monthlyContribution);
+    if (!nullToAbsent || targetDateIso != null) {
+      map['target_date_iso'] = Variable<String>(targetDateIso);
+    }
+    if (!nullToAbsent || linkedHabitId != null) {
+      map['linked_habit_id'] = Variable<int>(linkedHabitId);
+    }
+    map['round_up_enabled'] = Variable<bool>(roundUpEnabled);
+    map['color_value'] = Variable<int>(colorValue);
+    map['icon_code_point'] = Variable<int>(iconCodePoint);
+    if (!nullToAbsent || syncUuid != null) {
+      map['sync_uuid'] = Variable<String>(syncUuid);
+    }
+    map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    if (!nullToAbsent || deletedAtMs != null) {
+      map['deleted_at_ms'] = Variable<int>(deletedAtMs);
+    }
+    map['sync_dirty'] = Variable<bool>(syncDirty);
+    return map;
+  }
+
+  LifeGoalsCompanion toCompanion(bool nullToAbsent) {
+    return LifeGoalsCompanion(
+      id: Value(id),
+      title: Value(title),
+      kind: Value(kind),
+      targetAmount: Value(targetAmount),
+      savedAmount: Value(savedAmount),
+      monthlyContribution: Value(monthlyContribution),
+      targetDateIso: targetDateIso == null && nullToAbsent
+          ? const Value.absent()
+          : Value(targetDateIso),
+      linkedHabitId: linkedHabitId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(linkedHabitId),
+      roundUpEnabled: Value(roundUpEnabled),
+      colorValue: Value(colorValue),
+      iconCodePoint: Value(iconCodePoint),
+      syncUuid: syncUuid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(syncUuid),
+      updatedAtMs: Value(updatedAtMs),
+      deletedAtMs: deletedAtMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAtMs),
+      syncDirty: Value(syncDirty),
+    );
+  }
+
+  factory LifeGoal.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LifeGoal(
+      id: serializer.fromJson<int>(json['id']),
+      title: serializer.fromJson<String>(json['title']),
+      kind: serializer.fromJson<String>(json['kind']),
+      targetAmount: serializer.fromJson<double>(json['targetAmount']),
+      savedAmount: serializer.fromJson<double>(json['savedAmount']),
+      monthlyContribution: serializer.fromJson<double>(
+        json['monthlyContribution'],
+      ),
+      targetDateIso: serializer.fromJson<String?>(json['targetDateIso']),
+      linkedHabitId: serializer.fromJson<int?>(json['linkedHabitId']),
+      roundUpEnabled: serializer.fromJson<bool>(json['roundUpEnabled']),
+      colorValue: serializer.fromJson<int>(json['colorValue']),
+      iconCodePoint: serializer.fromJson<int>(json['iconCodePoint']),
+      syncUuid: serializer.fromJson<String?>(json['syncUuid']),
+      updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
+      deletedAtMs: serializer.fromJson<int?>(json['deletedAtMs']),
+      syncDirty: serializer.fromJson<bool>(json['syncDirty']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'title': serializer.toJson<String>(title),
+      'kind': serializer.toJson<String>(kind),
+      'targetAmount': serializer.toJson<double>(targetAmount),
+      'savedAmount': serializer.toJson<double>(savedAmount),
+      'monthlyContribution': serializer.toJson<double>(monthlyContribution),
+      'targetDateIso': serializer.toJson<String?>(targetDateIso),
+      'linkedHabitId': serializer.toJson<int?>(linkedHabitId),
+      'roundUpEnabled': serializer.toJson<bool>(roundUpEnabled),
+      'colorValue': serializer.toJson<int>(colorValue),
+      'iconCodePoint': serializer.toJson<int>(iconCodePoint),
+      'syncUuid': serializer.toJson<String?>(syncUuid),
+      'updatedAtMs': serializer.toJson<int>(updatedAtMs),
+      'deletedAtMs': serializer.toJson<int?>(deletedAtMs),
+      'syncDirty': serializer.toJson<bool>(syncDirty),
+    };
+  }
+
+  LifeGoal copyWith({
+    int? id,
+    String? title,
+    String? kind,
+    double? targetAmount,
+    double? savedAmount,
+    double? monthlyContribution,
+    Value<String?> targetDateIso = const Value.absent(),
+    Value<int?> linkedHabitId = const Value.absent(),
+    bool? roundUpEnabled,
+    int? colorValue,
+    int? iconCodePoint,
+    Value<String?> syncUuid = const Value.absent(),
+    int? updatedAtMs,
+    Value<int?> deletedAtMs = const Value.absent(),
+    bool? syncDirty,
+  }) => LifeGoal(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    kind: kind ?? this.kind,
+    targetAmount: targetAmount ?? this.targetAmount,
+    savedAmount: savedAmount ?? this.savedAmount,
+    monthlyContribution: monthlyContribution ?? this.monthlyContribution,
+    targetDateIso: targetDateIso.present
+        ? targetDateIso.value
+        : this.targetDateIso,
+    linkedHabitId: linkedHabitId.present
+        ? linkedHabitId.value
+        : this.linkedHabitId,
+    roundUpEnabled: roundUpEnabled ?? this.roundUpEnabled,
+    colorValue: colorValue ?? this.colorValue,
+    iconCodePoint: iconCodePoint ?? this.iconCodePoint,
+    syncUuid: syncUuid.present ? syncUuid.value : this.syncUuid,
+    updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+    deletedAtMs: deletedAtMs.present ? deletedAtMs.value : this.deletedAtMs,
+    syncDirty: syncDirty ?? this.syncDirty,
+  );
+  LifeGoal copyWithCompanion(LifeGoalsCompanion data) {
+    return LifeGoal(
+      id: data.id.present ? data.id.value : this.id,
+      title: data.title.present ? data.title.value : this.title,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      targetAmount: data.targetAmount.present
+          ? data.targetAmount.value
+          : this.targetAmount,
+      savedAmount: data.savedAmount.present
+          ? data.savedAmount.value
+          : this.savedAmount,
+      monthlyContribution: data.monthlyContribution.present
+          ? data.monthlyContribution.value
+          : this.monthlyContribution,
+      targetDateIso: data.targetDateIso.present
+          ? data.targetDateIso.value
+          : this.targetDateIso,
+      linkedHabitId: data.linkedHabitId.present
+          ? data.linkedHabitId.value
+          : this.linkedHabitId,
+      roundUpEnabled: data.roundUpEnabled.present
+          ? data.roundUpEnabled.value
+          : this.roundUpEnabled,
+      colorValue: data.colorValue.present
+          ? data.colorValue.value
+          : this.colorValue,
+      iconCodePoint: data.iconCodePoint.present
+          ? data.iconCodePoint.value
+          : this.iconCodePoint,
+      syncUuid: data.syncUuid.present ? data.syncUuid.value : this.syncUuid,
+      updatedAtMs: data.updatedAtMs.present
+          ? data.updatedAtMs.value
+          : this.updatedAtMs,
+      deletedAtMs: data.deletedAtMs.present
+          ? data.deletedAtMs.value
+          : this.deletedAtMs,
+      syncDirty: data.syncDirty.present ? data.syncDirty.value : this.syncDirty,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LifeGoal(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('kind: $kind, ')
+          ..write('targetAmount: $targetAmount, ')
+          ..write('savedAmount: $savedAmount, ')
+          ..write('monthlyContribution: $monthlyContribution, ')
+          ..write('targetDateIso: $targetDateIso, ')
+          ..write('linkedHabitId: $linkedHabitId, ')
+          ..write('roundUpEnabled: $roundUpEnabled, ')
+          ..write('colorValue: $colorValue, ')
+          ..write('iconCodePoint: $iconCodePoint, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('deletedAtMs: $deletedAtMs, ')
+          ..write('syncDirty: $syncDirty')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    title,
+    kind,
+    targetAmount,
+    savedAmount,
+    monthlyContribution,
+    targetDateIso,
+    linkedHabitId,
+    roundUpEnabled,
+    colorValue,
+    iconCodePoint,
+    syncUuid,
+    updatedAtMs,
+    deletedAtMs,
+    syncDirty,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LifeGoal &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.kind == this.kind &&
+          other.targetAmount == this.targetAmount &&
+          other.savedAmount == this.savedAmount &&
+          other.monthlyContribution == this.monthlyContribution &&
+          other.targetDateIso == this.targetDateIso &&
+          other.linkedHabitId == this.linkedHabitId &&
+          other.roundUpEnabled == this.roundUpEnabled &&
+          other.colorValue == this.colorValue &&
+          other.iconCodePoint == this.iconCodePoint &&
+          other.syncUuid == this.syncUuid &&
+          other.updatedAtMs == this.updatedAtMs &&
+          other.deletedAtMs == this.deletedAtMs &&
+          other.syncDirty == this.syncDirty);
+}
+
+class LifeGoalsCompanion extends UpdateCompanion<LifeGoal> {
+  final Value<int> id;
+  final Value<String> title;
+  final Value<String> kind;
+  final Value<double> targetAmount;
+  final Value<double> savedAmount;
+  final Value<double> monthlyContribution;
+  final Value<String?> targetDateIso;
+  final Value<int?> linkedHabitId;
+  final Value<bool> roundUpEnabled;
+  final Value<int> colorValue;
+  final Value<int> iconCodePoint;
+  final Value<String?> syncUuid;
+  final Value<int> updatedAtMs;
+  final Value<int?> deletedAtMs;
+  final Value<bool> syncDirty;
+  const LifeGoalsCompanion({
+    this.id = const Value.absent(),
+    this.title = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.targetAmount = const Value.absent(),
+    this.savedAmount = const Value.absent(),
+    this.monthlyContribution = const Value.absent(),
+    this.targetDateIso = const Value.absent(),
+    this.linkedHabitId = const Value.absent(),
+    this.roundUpEnabled = const Value.absent(),
+    this.colorValue = const Value.absent(),
+    this.iconCodePoint = const Value.absent(),
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.deletedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
+  });
+  LifeGoalsCompanion.insert({
+    this.id = const Value.absent(),
+    required String title,
+    required String kind,
+    this.targetAmount = const Value.absent(),
+    this.savedAmount = const Value.absent(),
+    this.monthlyContribution = const Value.absent(),
+    this.targetDateIso = const Value.absent(),
+    this.linkedHabitId = const Value.absent(),
+    this.roundUpEnabled = const Value.absent(),
+    required int colorValue,
+    required int iconCodePoint,
+    this.syncUuid = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.deletedAtMs = const Value.absent(),
+    this.syncDirty = const Value.absent(),
+  }) : title = Value(title),
+       kind = Value(kind),
+       colorValue = Value(colorValue),
+       iconCodePoint = Value(iconCodePoint);
+  static Insertable<LifeGoal> custom({
+    Expression<int>? id,
+    Expression<String>? title,
+    Expression<String>? kind,
+    Expression<double>? targetAmount,
+    Expression<double>? savedAmount,
+    Expression<double>? monthlyContribution,
+    Expression<String>? targetDateIso,
+    Expression<int>? linkedHabitId,
+    Expression<bool>? roundUpEnabled,
+    Expression<int>? colorValue,
+    Expression<int>? iconCodePoint,
+    Expression<String>? syncUuid,
+    Expression<int>? updatedAtMs,
+    Expression<int>? deletedAtMs,
+    Expression<bool>? syncDirty,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (title != null) 'title': title,
+      if (kind != null) 'kind': kind,
+      if (targetAmount != null) 'target_amount': targetAmount,
+      if (savedAmount != null) 'saved_amount': savedAmount,
+      if (monthlyContribution != null)
+        'monthly_contribution': monthlyContribution,
+      if (targetDateIso != null) 'target_date_iso': targetDateIso,
+      if (linkedHabitId != null) 'linked_habit_id': linkedHabitId,
+      if (roundUpEnabled != null) 'round_up_enabled': roundUpEnabled,
+      if (colorValue != null) 'color_value': colorValue,
+      if (iconCodePoint != null) 'icon_code_point': iconCodePoint,
+      if (syncUuid != null) 'sync_uuid': syncUuid,
+      if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
+      if (deletedAtMs != null) 'deleted_at_ms': deletedAtMs,
+      if (syncDirty != null) 'sync_dirty': syncDirty,
+    });
+  }
+
+  LifeGoalsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? title,
+    Value<String>? kind,
+    Value<double>? targetAmount,
+    Value<double>? savedAmount,
+    Value<double>? monthlyContribution,
+    Value<String?>? targetDateIso,
+    Value<int?>? linkedHabitId,
+    Value<bool>? roundUpEnabled,
+    Value<int>? colorValue,
+    Value<int>? iconCodePoint,
+    Value<String?>? syncUuid,
+    Value<int>? updatedAtMs,
+    Value<int?>? deletedAtMs,
+    Value<bool>? syncDirty,
+  }) {
+    return LifeGoalsCompanion(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      kind: kind ?? this.kind,
+      targetAmount: targetAmount ?? this.targetAmount,
+      savedAmount: savedAmount ?? this.savedAmount,
+      monthlyContribution: monthlyContribution ?? this.monthlyContribution,
+      targetDateIso: targetDateIso ?? this.targetDateIso,
+      linkedHabitId: linkedHabitId ?? this.linkedHabitId,
+      roundUpEnabled: roundUpEnabled ?? this.roundUpEnabled,
+      colorValue: colorValue ?? this.colorValue,
+      iconCodePoint: iconCodePoint ?? this.iconCodePoint,
+      syncUuid: syncUuid ?? this.syncUuid,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      deletedAtMs: deletedAtMs ?? this.deletedAtMs,
+      syncDirty: syncDirty ?? this.syncDirty,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (targetAmount.present) {
+      map['target_amount'] = Variable<double>(targetAmount.value);
+    }
+    if (savedAmount.present) {
+      map['saved_amount'] = Variable<double>(savedAmount.value);
+    }
+    if (monthlyContribution.present) {
+      map['monthly_contribution'] = Variable<double>(monthlyContribution.value);
+    }
+    if (targetDateIso.present) {
+      map['target_date_iso'] = Variable<String>(targetDateIso.value);
+    }
+    if (linkedHabitId.present) {
+      map['linked_habit_id'] = Variable<int>(linkedHabitId.value);
+    }
+    if (roundUpEnabled.present) {
+      map['round_up_enabled'] = Variable<bool>(roundUpEnabled.value);
+    }
+    if (colorValue.present) {
+      map['color_value'] = Variable<int>(colorValue.value);
+    }
+    if (iconCodePoint.present) {
+      map['icon_code_point'] = Variable<int>(iconCodePoint.value);
+    }
+    if (syncUuid.present) {
+      map['sync_uuid'] = Variable<String>(syncUuid.value);
+    }
+    if (updatedAtMs.present) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
+    }
+    if (deletedAtMs.present) {
+      map['deleted_at_ms'] = Variable<int>(deletedAtMs.value);
+    }
+    if (syncDirty.present) {
+      map['sync_dirty'] = Variable<bool>(syncDirty.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LifeGoalsCompanion(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('kind: $kind, ')
+          ..write('targetAmount: $targetAmount, ')
+          ..write('savedAmount: $savedAmount, ')
+          ..write('monthlyContribution: $monthlyContribution, ')
+          ..write('targetDateIso: $targetDateIso, ')
+          ..write('linkedHabitId: $linkedHabitId, ')
+          ..write('roundUpEnabled: $roundUpEnabled, ')
+          ..write('colorValue: $colorValue, ')
+          ..write('iconCodePoint: $iconCodePoint, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('deletedAtMs: $deletedAtMs, ')
+          ..write('syncDirty: $syncDirty')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DailyEnergyLogsTable extends DailyEnergyLogs
+    with TableInfo<$DailyEnergyLogsTable, DailyEnergyLog> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DailyEnergyLogsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _dateIsoMeta = const VerificationMeta(
+    'dateIso',
+  );
+  @override
+  late final GeneratedColumn<String> dateIso = GeneratedColumn<String>(
+    'date_iso',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _energyLevelMeta = const VerificationMeta(
+    'energyLevel',
+  );
+  @override
+  late final GeneratedColumn<int> energyLevel = GeneratedColumn<int>(
+    'energy_level',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _focusIntentionMeta = const VerificationMeta(
+    'focusIntention',
+  );
+  @override
+  late final GeneratedColumn<String> focusIntention = GeneratedColumn<String>(
+    'focus_intention',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _updatedAtMsMeta = const VerificationMeta(
+    'updatedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
+    'updated_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    dateIso,
+    energyLevel,
+    focusIntention,
+    updatedAtMs,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'daily_energy_logs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DailyEnergyLog> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('date_iso')) {
+      context.handle(
+        _dateIsoMeta,
+        dateIso.isAcceptableOrUnknown(data['date_iso']!, _dateIsoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateIsoMeta);
+    }
+    if (data.containsKey('energy_level')) {
+      context.handle(
+        _energyLevelMeta,
+        energyLevel.isAcceptableOrUnknown(
+          data['energy_level']!,
+          _energyLevelMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_energyLevelMeta);
+    }
+    if (data.containsKey('focus_intention')) {
+      context.handle(
+        _focusIntentionMeta,
+        focusIntention.isAcceptableOrUnknown(
+          data['focus_intention']!,
+          _focusIntentionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('updated_at_ms')) {
+      context.handle(
+        _updatedAtMsMeta,
+        updatedAtMs.isAcceptableOrUnknown(
+          data['updated_at_ms']!,
+          _updatedAtMsMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {dateIso};
+  @override
+  DailyEnergyLog map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DailyEnergyLog(
+      dateIso: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date_iso'],
+      )!,
+      energyLevel: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}energy_level'],
+      )!,
+      focusIntention: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}focus_intention'],
+      )!,
+      updatedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_ms'],
+      )!,
+    );
+  }
+
+  @override
+  $DailyEnergyLogsTable createAlias(String alias) {
+    return $DailyEnergyLogsTable(attachedDatabase, alias);
+  }
+}
+
+class DailyEnergyLog extends DataClass implements Insertable<DailyEnergyLog> {
+  final String dateIso;
+  final int energyLevel;
+  final String focusIntention;
+  final int updatedAtMs;
+  const DailyEnergyLog({
+    required this.dateIso,
+    required this.energyLevel,
+    required this.focusIntention,
+    required this.updatedAtMs,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['date_iso'] = Variable<String>(dateIso);
+    map['energy_level'] = Variable<int>(energyLevel);
+    map['focus_intention'] = Variable<String>(focusIntention);
+    map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    return map;
+  }
+
+  DailyEnergyLogsCompanion toCompanion(bool nullToAbsent) {
+    return DailyEnergyLogsCompanion(
+      dateIso: Value(dateIso),
+      energyLevel: Value(energyLevel),
+      focusIntention: Value(focusIntention),
+      updatedAtMs: Value(updatedAtMs),
+    );
+  }
+
+  factory DailyEnergyLog.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DailyEnergyLog(
+      dateIso: serializer.fromJson<String>(json['dateIso']),
+      energyLevel: serializer.fromJson<int>(json['energyLevel']),
+      focusIntention: serializer.fromJson<String>(json['focusIntention']),
+      updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'dateIso': serializer.toJson<String>(dateIso),
+      'energyLevel': serializer.toJson<int>(energyLevel),
+      'focusIntention': serializer.toJson<String>(focusIntention),
+      'updatedAtMs': serializer.toJson<int>(updatedAtMs),
+    };
+  }
+
+  DailyEnergyLog copyWith({
+    String? dateIso,
+    int? energyLevel,
+    String? focusIntention,
+    int? updatedAtMs,
+  }) => DailyEnergyLog(
+    dateIso: dateIso ?? this.dateIso,
+    energyLevel: energyLevel ?? this.energyLevel,
+    focusIntention: focusIntention ?? this.focusIntention,
+    updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+  );
+  DailyEnergyLog copyWithCompanion(DailyEnergyLogsCompanion data) {
+    return DailyEnergyLog(
+      dateIso: data.dateIso.present ? data.dateIso.value : this.dateIso,
+      energyLevel: data.energyLevel.present
+          ? data.energyLevel.value
+          : this.energyLevel,
+      focusIntention: data.focusIntention.present
+          ? data.focusIntention.value
+          : this.focusIntention,
+      updatedAtMs: data.updatedAtMs.present
+          ? data.updatedAtMs.value
+          : this.updatedAtMs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DailyEnergyLog(')
+          ..write('dateIso: $dateIso, ')
+          ..write('energyLevel: $energyLevel, ')
+          ..write('focusIntention: $focusIntention, ')
+          ..write('updatedAtMs: $updatedAtMs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(dateIso, energyLevel, focusIntention, updatedAtMs);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DailyEnergyLog &&
+          other.dateIso == this.dateIso &&
+          other.energyLevel == this.energyLevel &&
+          other.focusIntention == this.focusIntention &&
+          other.updatedAtMs == this.updatedAtMs);
+}
+
+class DailyEnergyLogsCompanion extends UpdateCompanion<DailyEnergyLog> {
+  final Value<String> dateIso;
+  final Value<int> energyLevel;
+  final Value<String> focusIntention;
+  final Value<int> updatedAtMs;
+  final Value<int> rowid;
+  const DailyEnergyLogsCompanion({
+    this.dateIso = const Value.absent(),
+    this.energyLevel = const Value.absent(),
+    this.focusIntention = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DailyEnergyLogsCompanion.insert({
+    required String dateIso,
+    required int energyLevel,
+    this.focusIntention = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : dateIso = Value(dateIso),
+       energyLevel = Value(energyLevel);
+  static Insertable<DailyEnergyLog> custom({
+    Expression<String>? dateIso,
+    Expression<int>? energyLevel,
+    Expression<String>? focusIntention,
+    Expression<int>? updatedAtMs,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (dateIso != null) 'date_iso': dateIso,
+      if (energyLevel != null) 'energy_level': energyLevel,
+      if (focusIntention != null) 'focus_intention': focusIntention,
+      if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DailyEnergyLogsCompanion copyWith({
+    Value<String>? dateIso,
+    Value<int>? energyLevel,
+    Value<String>? focusIntention,
+    Value<int>? updatedAtMs,
+    Value<int>? rowid,
+  }) {
+    return DailyEnergyLogsCompanion(
+      dateIso: dateIso ?? this.dateIso,
+      energyLevel: energyLevel ?? this.energyLevel,
+      focusIntention: focusIntention ?? this.focusIntention,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (dateIso.present) {
+      map['date_iso'] = Variable<String>(dateIso.value);
+    }
+    if (energyLevel.present) {
+      map['energy_level'] = Variable<int>(energyLevel.value);
+    }
+    if (focusIntention.present) {
+      map['focus_intention'] = Variable<String>(focusIntention.value);
+    }
+    if (updatedAtMs.present) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DailyEnergyLogsCompanion(')
+          ..write('dateIso: $dateIso, ')
+          ..write('energyLevel: $energyLevel, ')
+          ..write('focusIntention: $focusIntention, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AutomationRulesTable extends AutomationRules
+    with TableInfo<$AutomationRulesTable, AutomationRule> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AutomationRulesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _ruleKeyMeta = const VerificationMeta(
+    'ruleKey',
+  );
+  @override
+  late final GeneratedColumn<String> ruleKey = GeneratedColumn<String>(
+    'rule_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isEnabledMeta = const VerificationMeta(
+    'isEnabled',
+  );
+  @override
+  late final GeneratedColumn<bool> isEnabled = GeneratedColumn<bool>(
+    'is_enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _configJsonMeta = const VerificationMeta(
+    'configJson',
+  );
+  @override
+  late final GeneratedColumn<String> configJson = GeneratedColumn<String>(
+    'config_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _lastTriggeredAtMsMeta = const VerificationMeta(
+    'lastTriggeredAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> lastTriggeredAtMs = GeneratedColumn<int>(
+    'last_triggered_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    ruleKey,
+    isEnabled,
+    configJson,
+    lastTriggeredAtMs,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'automation_rules';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AutomationRule> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('rule_key')) {
+      context.handle(
+        _ruleKeyMeta,
+        ruleKey.isAcceptableOrUnknown(data['rule_key']!, _ruleKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ruleKeyMeta);
+    }
+    if (data.containsKey('is_enabled')) {
+      context.handle(
+        _isEnabledMeta,
+        isEnabled.isAcceptableOrUnknown(data['is_enabled']!, _isEnabledMeta),
+      );
+    }
+    if (data.containsKey('config_json')) {
+      context.handle(
+        _configJsonMeta,
+        configJson.isAcceptableOrUnknown(data['config_json']!, _configJsonMeta),
+      );
+    }
+    if (data.containsKey('last_triggered_at_ms')) {
+      context.handle(
+        _lastTriggeredAtMsMeta,
+        lastTriggeredAtMs.isAcceptableOrUnknown(
+          data['last_triggered_at_ms']!,
+          _lastTriggeredAtMsMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {ruleKey};
+  @override
+  AutomationRule map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AutomationRule(
+      ruleKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rule_key'],
+      )!,
+      isEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_enabled'],
+      )!,
+      configJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}config_json'],
+      )!,
+      lastTriggeredAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_triggered_at_ms'],
+      )!,
+    );
+  }
+
+  @override
+  $AutomationRulesTable createAlias(String alias) {
+    return $AutomationRulesTable(attachedDatabase, alias);
+  }
+}
+
+class AutomationRule extends DataClass implements Insertable<AutomationRule> {
+  final String ruleKey;
+  final bool isEnabled;
+  final String configJson;
+  final int lastTriggeredAtMs;
+  const AutomationRule({
+    required this.ruleKey,
+    required this.isEnabled,
+    required this.configJson,
+    required this.lastTriggeredAtMs,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['rule_key'] = Variable<String>(ruleKey);
+    map['is_enabled'] = Variable<bool>(isEnabled);
+    map['config_json'] = Variable<String>(configJson);
+    map['last_triggered_at_ms'] = Variable<int>(lastTriggeredAtMs);
+    return map;
+  }
+
+  AutomationRulesCompanion toCompanion(bool nullToAbsent) {
+    return AutomationRulesCompanion(
+      ruleKey: Value(ruleKey),
+      isEnabled: Value(isEnabled),
+      configJson: Value(configJson),
+      lastTriggeredAtMs: Value(lastTriggeredAtMs),
+    );
+  }
+
+  factory AutomationRule.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AutomationRule(
+      ruleKey: serializer.fromJson<String>(json['ruleKey']),
+      isEnabled: serializer.fromJson<bool>(json['isEnabled']),
+      configJson: serializer.fromJson<String>(json['configJson']),
+      lastTriggeredAtMs: serializer.fromJson<int>(json['lastTriggeredAtMs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'ruleKey': serializer.toJson<String>(ruleKey),
+      'isEnabled': serializer.toJson<bool>(isEnabled),
+      'configJson': serializer.toJson<String>(configJson),
+      'lastTriggeredAtMs': serializer.toJson<int>(lastTriggeredAtMs),
+    };
+  }
+
+  AutomationRule copyWith({
+    String? ruleKey,
+    bool? isEnabled,
+    String? configJson,
+    int? lastTriggeredAtMs,
+  }) => AutomationRule(
+    ruleKey: ruleKey ?? this.ruleKey,
+    isEnabled: isEnabled ?? this.isEnabled,
+    configJson: configJson ?? this.configJson,
+    lastTriggeredAtMs: lastTriggeredAtMs ?? this.lastTriggeredAtMs,
+  );
+  AutomationRule copyWithCompanion(AutomationRulesCompanion data) {
+    return AutomationRule(
+      ruleKey: data.ruleKey.present ? data.ruleKey.value : this.ruleKey,
+      isEnabled: data.isEnabled.present ? data.isEnabled.value : this.isEnabled,
+      configJson: data.configJson.present
+          ? data.configJson.value
+          : this.configJson,
+      lastTriggeredAtMs: data.lastTriggeredAtMs.present
+          ? data.lastTriggeredAtMs.value
+          : this.lastTriggeredAtMs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AutomationRule(')
+          ..write('ruleKey: $ruleKey, ')
+          ..write('isEnabled: $isEnabled, ')
+          ..write('configJson: $configJson, ')
+          ..write('lastTriggeredAtMs: $lastTriggeredAtMs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(ruleKey, isEnabled, configJson, lastTriggeredAtMs);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AutomationRule &&
+          other.ruleKey == this.ruleKey &&
+          other.isEnabled == this.isEnabled &&
+          other.configJson == this.configJson &&
+          other.lastTriggeredAtMs == this.lastTriggeredAtMs);
+}
+
+class AutomationRulesCompanion extends UpdateCompanion<AutomationRule> {
+  final Value<String> ruleKey;
+  final Value<bool> isEnabled;
+  final Value<String> configJson;
+  final Value<int> lastTriggeredAtMs;
+  final Value<int> rowid;
+  const AutomationRulesCompanion({
+    this.ruleKey = const Value.absent(),
+    this.isEnabled = const Value.absent(),
+    this.configJson = const Value.absent(),
+    this.lastTriggeredAtMs = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AutomationRulesCompanion.insert({
+    required String ruleKey,
+    this.isEnabled = const Value.absent(),
+    this.configJson = const Value.absent(),
+    this.lastTriggeredAtMs = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : ruleKey = Value(ruleKey);
+  static Insertable<AutomationRule> custom({
+    Expression<String>? ruleKey,
+    Expression<bool>? isEnabled,
+    Expression<String>? configJson,
+    Expression<int>? lastTriggeredAtMs,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (ruleKey != null) 'rule_key': ruleKey,
+      if (isEnabled != null) 'is_enabled': isEnabled,
+      if (configJson != null) 'config_json': configJson,
+      if (lastTriggeredAtMs != null) 'last_triggered_at_ms': lastTriggeredAtMs,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AutomationRulesCompanion copyWith({
+    Value<String>? ruleKey,
+    Value<bool>? isEnabled,
+    Value<String>? configJson,
+    Value<int>? lastTriggeredAtMs,
+    Value<int>? rowid,
+  }) {
+    return AutomationRulesCompanion(
+      ruleKey: ruleKey ?? this.ruleKey,
+      isEnabled: isEnabled ?? this.isEnabled,
+      configJson: configJson ?? this.configJson,
+      lastTriggeredAtMs: lastTriggeredAtMs ?? this.lastTriggeredAtMs,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (ruleKey.present) {
+      map['rule_key'] = Variable<String>(ruleKey.value);
+    }
+    if (isEnabled.present) {
+      map['is_enabled'] = Variable<bool>(isEnabled.value);
+    }
+    if (configJson.present) {
+      map['config_json'] = Variable<String>(configJson.value);
+    }
+    if (lastTriggeredAtMs.present) {
+      map['last_triggered_at_ms'] = Variable<int>(lastTriggeredAtMs.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AutomationRulesCompanion(')
+          ..write('ruleKey: $ruleKey, ')
+          ..write('isEnabled: $isEnabled, ')
+          ..write('configJson: $configJson, ')
+          ..write('lastTriggeredAtMs: $lastTriggeredAtMs, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -11150,6 +13171,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $SyncOutboxTable syncOutbox = $SyncOutboxTable(this);
+  late final $MerchantRulesTable merchantRules = $MerchantRulesTable(this);
+  late final $LifeGoalsTable lifeGoals = $LifeGoalsTable(this);
+  late final $DailyEnergyLogsTable dailyEnergyLogs = $DailyEnergyLogsTable(
+    this,
+  );
+  late final $AutomationRulesTable automationRules = $AutomationRulesTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -11171,6 +13200,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     vaultItems,
     vaultAttachments,
     syncOutbox,
+    merchantRules,
+    lifeGoals,
+    dailyEnergyLogs,
+    automationRules,
   ];
 }
 
@@ -16453,6 +18486,1032 @@ typedef $$SyncOutboxTableProcessedTableManager =
       SyncOutboxData,
       PrefetchHooks Function()
     >;
+typedef $$MerchantRulesTableCreateCompanionBuilder =
+    MerchantRulesCompanion Function({
+      Value<int> id,
+      required String normalizedMerchant,
+      required String displayTitle,
+      required String categoryKey,
+      Value<String> defaultMode,
+      Value<int> usageCount,
+      Value<int> updatedAtMs,
+    });
+typedef $$MerchantRulesTableUpdateCompanionBuilder =
+    MerchantRulesCompanion Function({
+      Value<int> id,
+      Value<String> normalizedMerchant,
+      Value<String> displayTitle,
+      Value<String> categoryKey,
+      Value<String> defaultMode,
+      Value<int> usageCount,
+      Value<int> updatedAtMs,
+    });
+
+class $$MerchantRulesTableFilterComposer
+    extends Composer<_$AppDatabase, $MerchantRulesTable> {
+  $$MerchantRulesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get normalizedMerchant => $composableBuilder(
+    column: $table.normalizedMerchant,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get displayTitle => $composableBuilder(
+    column: $table.displayTitle,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryKey => $composableBuilder(
+    column: $table.categoryKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get defaultMode => $composableBuilder(
+    column: $table.defaultMode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get usageCount => $composableBuilder(
+    column: $table.usageCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MerchantRulesTableOrderingComposer
+    extends Composer<_$AppDatabase, $MerchantRulesTable> {
+  $$MerchantRulesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get normalizedMerchant => $composableBuilder(
+    column: $table.normalizedMerchant,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get displayTitle => $composableBuilder(
+    column: $table.displayTitle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryKey => $composableBuilder(
+    column: $table.categoryKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get defaultMode => $composableBuilder(
+    column: $table.defaultMode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get usageCount => $composableBuilder(
+    column: $table.usageCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MerchantRulesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MerchantRulesTable> {
+  $$MerchantRulesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get normalizedMerchant => $composableBuilder(
+    column: $table.normalizedMerchant,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get displayTitle => $composableBuilder(
+    column: $table.displayTitle,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get categoryKey => $composableBuilder(
+    column: $table.categoryKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get defaultMode => $composableBuilder(
+    column: $table.defaultMode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get usageCount => $composableBuilder(
+    column: $table.usageCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => column,
+  );
+}
+
+class $$MerchantRulesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MerchantRulesTable,
+          MerchantRule,
+          $$MerchantRulesTableFilterComposer,
+          $$MerchantRulesTableOrderingComposer,
+          $$MerchantRulesTableAnnotationComposer,
+          $$MerchantRulesTableCreateCompanionBuilder,
+          $$MerchantRulesTableUpdateCompanionBuilder,
+          (
+            MerchantRule,
+            BaseReferences<_$AppDatabase, $MerchantRulesTable, MerchantRule>,
+          ),
+          MerchantRule,
+          PrefetchHooks Function()
+        > {
+  $$MerchantRulesTableTableManager(_$AppDatabase db, $MerchantRulesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MerchantRulesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MerchantRulesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MerchantRulesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> normalizedMerchant = const Value.absent(),
+                Value<String> displayTitle = const Value.absent(),
+                Value<String> categoryKey = const Value.absent(),
+                Value<String> defaultMode = const Value.absent(),
+                Value<int> usageCount = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+              }) => MerchantRulesCompanion(
+                id: id,
+                normalizedMerchant: normalizedMerchant,
+                displayTitle: displayTitle,
+                categoryKey: categoryKey,
+                defaultMode: defaultMode,
+                usageCount: usageCount,
+                updatedAtMs: updatedAtMs,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String normalizedMerchant,
+                required String displayTitle,
+                required String categoryKey,
+                Value<String> defaultMode = const Value.absent(),
+                Value<int> usageCount = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+              }) => MerchantRulesCompanion.insert(
+                id: id,
+                normalizedMerchant: normalizedMerchant,
+                displayTitle: displayTitle,
+                categoryKey: categoryKey,
+                defaultMode: defaultMode,
+                usageCount: usageCount,
+                updatedAtMs: updatedAtMs,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MerchantRulesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MerchantRulesTable,
+      MerchantRule,
+      $$MerchantRulesTableFilterComposer,
+      $$MerchantRulesTableOrderingComposer,
+      $$MerchantRulesTableAnnotationComposer,
+      $$MerchantRulesTableCreateCompanionBuilder,
+      $$MerchantRulesTableUpdateCompanionBuilder,
+      (
+        MerchantRule,
+        BaseReferences<_$AppDatabase, $MerchantRulesTable, MerchantRule>,
+      ),
+      MerchantRule,
+      PrefetchHooks Function()
+    >;
+typedef $$LifeGoalsTableCreateCompanionBuilder =
+    LifeGoalsCompanion Function({
+      Value<int> id,
+      required String title,
+      required String kind,
+      Value<double> targetAmount,
+      Value<double> savedAmount,
+      Value<double> monthlyContribution,
+      Value<String?> targetDateIso,
+      Value<int?> linkedHabitId,
+      Value<bool> roundUpEnabled,
+      required int colorValue,
+      required int iconCodePoint,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<int?> deletedAtMs,
+      Value<bool> syncDirty,
+    });
+typedef $$LifeGoalsTableUpdateCompanionBuilder =
+    LifeGoalsCompanion Function({
+      Value<int> id,
+      Value<String> title,
+      Value<String> kind,
+      Value<double> targetAmount,
+      Value<double> savedAmount,
+      Value<double> monthlyContribution,
+      Value<String?> targetDateIso,
+      Value<int?> linkedHabitId,
+      Value<bool> roundUpEnabled,
+      Value<int> colorValue,
+      Value<int> iconCodePoint,
+      Value<String?> syncUuid,
+      Value<int> updatedAtMs,
+      Value<int?> deletedAtMs,
+      Value<bool> syncDirty,
+    });
+
+class $$LifeGoalsTableFilterComposer
+    extends Composer<_$AppDatabase, $LifeGoalsTable> {
+  $$LifeGoalsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get targetAmount => $composableBuilder(
+    column: $table.targetAmount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get savedAmount => $composableBuilder(
+    column: $table.savedAmount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get monthlyContribution => $composableBuilder(
+    column: $table.monthlyContribution,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get targetDateIso => $composableBuilder(
+    column: $table.targetDateIso,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get linkedHabitId => $composableBuilder(
+    column: $table.linkedHabitId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get roundUpEnabled => $composableBuilder(
+    column: $table.roundUpEnabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get colorValue => $composableBuilder(
+    column: $table.colorValue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get iconCodePoint => $composableBuilder(
+    column: $table.iconCodePoint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LifeGoalsTableOrderingComposer
+    extends Composer<_$AppDatabase, $LifeGoalsTable> {
+  $$LifeGoalsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get targetAmount => $composableBuilder(
+    column: $table.targetAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get savedAmount => $composableBuilder(
+    column: $table.savedAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get monthlyContribution => $composableBuilder(
+    column: $table.monthlyContribution,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get targetDateIso => $composableBuilder(
+    column: $table.targetDateIso,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get linkedHabitId => $composableBuilder(
+    column: $table.linkedHabitId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get roundUpEnabled => $composableBuilder(
+    column: $table.roundUpEnabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get colorValue => $composableBuilder(
+    column: $table.colorValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get iconCodePoint => $composableBuilder(
+    column: $table.iconCodePoint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncUuid => $composableBuilder(
+    column: $table.syncUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get syncDirty => $composableBuilder(
+    column: $table.syncDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LifeGoalsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LifeGoalsTable> {
+  $$LifeGoalsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<double> get targetAmount => $composableBuilder(
+    column: $table.targetAmount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get savedAmount => $composableBuilder(
+    column: $table.savedAmount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get monthlyContribution => $composableBuilder(
+    column: $table.monthlyContribution,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get targetDateIso => $composableBuilder(
+    column: $table.targetDateIso,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get linkedHabitId => $composableBuilder(
+    column: $table.linkedHabitId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get roundUpEnabled => $composableBuilder(
+    column: $table.roundUpEnabled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get colorValue => $composableBuilder(
+    column: $table.colorValue,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get iconCodePoint => $composableBuilder(
+    column: $table.iconCodePoint,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get syncUuid =>
+      $composableBuilder(column: $table.syncUuid, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get deletedAtMs => $composableBuilder(
+    column: $table.deletedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get syncDirty =>
+      $composableBuilder(column: $table.syncDirty, builder: (column) => column);
+}
+
+class $$LifeGoalsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LifeGoalsTable,
+          LifeGoal,
+          $$LifeGoalsTableFilterComposer,
+          $$LifeGoalsTableOrderingComposer,
+          $$LifeGoalsTableAnnotationComposer,
+          $$LifeGoalsTableCreateCompanionBuilder,
+          $$LifeGoalsTableUpdateCompanionBuilder,
+          (LifeGoal, BaseReferences<_$AppDatabase, $LifeGoalsTable, LifeGoal>),
+          LifeGoal,
+          PrefetchHooks Function()
+        > {
+  $$LifeGoalsTableTableManager(_$AppDatabase db, $LifeGoalsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LifeGoalsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LifeGoalsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LifeGoalsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<double> targetAmount = const Value.absent(),
+                Value<double> savedAmount = const Value.absent(),
+                Value<double> monthlyContribution = const Value.absent(),
+                Value<String?> targetDateIso = const Value.absent(),
+                Value<int?> linkedHabitId = const Value.absent(),
+                Value<bool> roundUpEnabled = const Value.absent(),
+                Value<int> colorValue = const Value.absent(),
+                Value<int> iconCodePoint = const Value.absent(),
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int?> deletedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
+              }) => LifeGoalsCompanion(
+                id: id,
+                title: title,
+                kind: kind,
+                targetAmount: targetAmount,
+                savedAmount: savedAmount,
+                monthlyContribution: monthlyContribution,
+                targetDateIso: targetDateIso,
+                linkedHabitId: linkedHabitId,
+                roundUpEnabled: roundUpEnabled,
+                colorValue: colorValue,
+                iconCodePoint: iconCodePoint,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                deletedAtMs: deletedAtMs,
+                syncDirty: syncDirty,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String title,
+                required String kind,
+                Value<double> targetAmount = const Value.absent(),
+                Value<double> savedAmount = const Value.absent(),
+                Value<double> monthlyContribution = const Value.absent(),
+                Value<String?> targetDateIso = const Value.absent(),
+                Value<int?> linkedHabitId = const Value.absent(),
+                Value<bool> roundUpEnabled = const Value.absent(),
+                required int colorValue,
+                required int iconCodePoint,
+                Value<String?> syncUuid = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int?> deletedAtMs = const Value.absent(),
+                Value<bool> syncDirty = const Value.absent(),
+              }) => LifeGoalsCompanion.insert(
+                id: id,
+                title: title,
+                kind: kind,
+                targetAmount: targetAmount,
+                savedAmount: savedAmount,
+                monthlyContribution: monthlyContribution,
+                targetDateIso: targetDateIso,
+                linkedHabitId: linkedHabitId,
+                roundUpEnabled: roundUpEnabled,
+                colorValue: colorValue,
+                iconCodePoint: iconCodePoint,
+                syncUuid: syncUuid,
+                updatedAtMs: updatedAtMs,
+                deletedAtMs: deletedAtMs,
+                syncDirty: syncDirty,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LifeGoalsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LifeGoalsTable,
+      LifeGoal,
+      $$LifeGoalsTableFilterComposer,
+      $$LifeGoalsTableOrderingComposer,
+      $$LifeGoalsTableAnnotationComposer,
+      $$LifeGoalsTableCreateCompanionBuilder,
+      $$LifeGoalsTableUpdateCompanionBuilder,
+      (LifeGoal, BaseReferences<_$AppDatabase, $LifeGoalsTable, LifeGoal>),
+      LifeGoal,
+      PrefetchHooks Function()
+    >;
+typedef $$DailyEnergyLogsTableCreateCompanionBuilder =
+    DailyEnergyLogsCompanion Function({
+      required String dateIso,
+      required int energyLevel,
+      Value<String> focusIntention,
+      Value<int> updatedAtMs,
+      Value<int> rowid,
+    });
+typedef $$DailyEnergyLogsTableUpdateCompanionBuilder =
+    DailyEnergyLogsCompanion Function({
+      Value<String> dateIso,
+      Value<int> energyLevel,
+      Value<String> focusIntention,
+      Value<int> updatedAtMs,
+      Value<int> rowid,
+    });
+
+class $$DailyEnergyLogsTableFilterComposer
+    extends Composer<_$AppDatabase, $DailyEnergyLogsTable> {
+  $$DailyEnergyLogsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get dateIso => $composableBuilder(
+    column: $table.dateIso,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get energyLevel => $composableBuilder(
+    column: $table.energyLevel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get focusIntention => $composableBuilder(
+    column: $table.focusIntention,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DailyEnergyLogsTableOrderingComposer
+    extends Composer<_$AppDatabase, $DailyEnergyLogsTable> {
+  $$DailyEnergyLogsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get dateIso => $composableBuilder(
+    column: $table.dateIso,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get energyLevel => $composableBuilder(
+    column: $table.energyLevel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get focusIntention => $composableBuilder(
+    column: $table.focusIntention,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DailyEnergyLogsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DailyEnergyLogsTable> {
+  $$DailyEnergyLogsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get dateIso =>
+      $composableBuilder(column: $table.dateIso, builder: (column) => column);
+
+  GeneratedColumn<int> get energyLevel => $composableBuilder(
+    column: $table.energyLevel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get focusIntention => $composableBuilder(
+    column: $table.focusIntention,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => column,
+  );
+}
+
+class $$DailyEnergyLogsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DailyEnergyLogsTable,
+          DailyEnergyLog,
+          $$DailyEnergyLogsTableFilterComposer,
+          $$DailyEnergyLogsTableOrderingComposer,
+          $$DailyEnergyLogsTableAnnotationComposer,
+          $$DailyEnergyLogsTableCreateCompanionBuilder,
+          $$DailyEnergyLogsTableUpdateCompanionBuilder,
+          (
+            DailyEnergyLog,
+            BaseReferences<
+              _$AppDatabase,
+              $DailyEnergyLogsTable,
+              DailyEnergyLog
+            >,
+          ),
+          DailyEnergyLog,
+          PrefetchHooks Function()
+        > {
+  $$DailyEnergyLogsTableTableManager(
+    _$AppDatabase db,
+    $DailyEnergyLogsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DailyEnergyLogsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DailyEnergyLogsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DailyEnergyLogsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> dateIso = const Value.absent(),
+                Value<int> energyLevel = const Value.absent(),
+                Value<String> focusIntention = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DailyEnergyLogsCompanion(
+                dateIso: dateIso,
+                energyLevel: energyLevel,
+                focusIntention: focusIntention,
+                updatedAtMs: updatedAtMs,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String dateIso,
+                required int energyLevel,
+                Value<String> focusIntention = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DailyEnergyLogsCompanion.insert(
+                dateIso: dateIso,
+                energyLevel: energyLevel,
+                focusIntention: focusIntention,
+                updatedAtMs: updatedAtMs,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DailyEnergyLogsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DailyEnergyLogsTable,
+      DailyEnergyLog,
+      $$DailyEnergyLogsTableFilterComposer,
+      $$DailyEnergyLogsTableOrderingComposer,
+      $$DailyEnergyLogsTableAnnotationComposer,
+      $$DailyEnergyLogsTableCreateCompanionBuilder,
+      $$DailyEnergyLogsTableUpdateCompanionBuilder,
+      (
+        DailyEnergyLog,
+        BaseReferences<_$AppDatabase, $DailyEnergyLogsTable, DailyEnergyLog>,
+      ),
+      DailyEnergyLog,
+      PrefetchHooks Function()
+    >;
+typedef $$AutomationRulesTableCreateCompanionBuilder =
+    AutomationRulesCompanion Function({
+      required String ruleKey,
+      Value<bool> isEnabled,
+      Value<String> configJson,
+      Value<int> lastTriggeredAtMs,
+      Value<int> rowid,
+    });
+typedef $$AutomationRulesTableUpdateCompanionBuilder =
+    AutomationRulesCompanion Function({
+      Value<String> ruleKey,
+      Value<bool> isEnabled,
+      Value<String> configJson,
+      Value<int> lastTriggeredAtMs,
+      Value<int> rowid,
+    });
+
+class $$AutomationRulesTableFilterComposer
+    extends Composer<_$AppDatabase, $AutomationRulesTable> {
+  $$AutomationRulesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get ruleKey => $composableBuilder(
+    column: $table.ruleKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isEnabled => $composableBuilder(
+    column: $table.isEnabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get configJson => $composableBuilder(
+    column: $table.configJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastTriggeredAtMs => $composableBuilder(
+    column: $table.lastTriggeredAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AutomationRulesTableOrderingComposer
+    extends Composer<_$AppDatabase, $AutomationRulesTable> {
+  $$AutomationRulesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get ruleKey => $composableBuilder(
+    column: $table.ruleKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isEnabled => $composableBuilder(
+    column: $table.isEnabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get configJson => $composableBuilder(
+    column: $table.configJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastTriggeredAtMs => $composableBuilder(
+    column: $table.lastTriggeredAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AutomationRulesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AutomationRulesTable> {
+  $$AutomationRulesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get ruleKey =>
+      $composableBuilder(column: $table.ruleKey, builder: (column) => column);
+
+  GeneratedColumn<bool> get isEnabled =>
+      $composableBuilder(column: $table.isEnabled, builder: (column) => column);
+
+  GeneratedColumn<String> get configJson => $composableBuilder(
+    column: $table.configJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get lastTriggeredAtMs => $composableBuilder(
+    column: $table.lastTriggeredAtMs,
+    builder: (column) => column,
+  );
+}
+
+class $$AutomationRulesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AutomationRulesTable,
+          AutomationRule,
+          $$AutomationRulesTableFilterComposer,
+          $$AutomationRulesTableOrderingComposer,
+          $$AutomationRulesTableAnnotationComposer,
+          $$AutomationRulesTableCreateCompanionBuilder,
+          $$AutomationRulesTableUpdateCompanionBuilder,
+          (
+            AutomationRule,
+            BaseReferences<
+              _$AppDatabase,
+              $AutomationRulesTable,
+              AutomationRule
+            >,
+          ),
+          AutomationRule,
+          PrefetchHooks Function()
+        > {
+  $$AutomationRulesTableTableManager(
+    _$AppDatabase db,
+    $AutomationRulesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AutomationRulesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AutomationRulesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AutomationRulesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> ruleKey = const Value.absent(),
+                Value<bool> isEnabled = const Value.absent(),
+                Value<String> configJson = const Value.absent(),
+                Value<int> lastTriggeredAtMs = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AutomationRulesCompanion(
+                ruleKey: ruleKey,
+                isEnabled: isEnabled,
+                configJson: configJson,
+                lastTriggeredAtMs: lastTriggeredAtMs,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String ruleKey,
+                Value<bool> isEnabled = const Value.absent(),
+                Value<String> configJson = const Value.absent(),
+                Value<int> lastTriggeredAtMs = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AutomationRulesCompanion.insert(
+                ruleKey: ruleKey,
+                isEnabled: isEnabled,
+                configJson: configJson,
+                lastTriggeredAtMs: lastTriggeredAtMs,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AutomationRulesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AutomationRulesTable,
+      AutomationRule,
+      $$AutomationRulesTableFilterComposer,
+      $$AutomationRulesTableOrderingComposer,
+      $$AutomationRulesTableAnnotationComposer,
+      $$AutomationRulesTableCreateCompanionBuilder,
+      $$AutomationRulesTableUpdateCompanionBuilder,
+      (
+        AutomationRule,
+        BaseReferences<_$AppDatabase, $AutomationRulesTable, AutomationRule>,
+      ),
+      AutomationRule,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -16489,4 +19548,12 @@ class $AppDatabaseManager {
       $$VaultAttachmentsTableTableManager(_db, _db.vaultAttachments);
   $$SyncOutboxTableTableManager get syncOutbox =>
       $$SyncOutboxTableTableManager(_db, _db.syncOutbox);
+  $$MerchantRulesTableTableManager get merchantRules =>
+      $$MerchantRulesTableTableManager(_db, _db.merchantRules);
+  $$LifeGoalsTableTableManager get lifeGoals =>
+      $$LifeGoalsTableTableManager(_db, _db.lifeGoals);
+  $$DailyEnergyLogsTableTableManager get dailyEnergyLogs =>
+      $$DailyEnergyLogsTableTableManager(_db, _db.dailyEnergyLogs);
+  $$AutomationRulesTableTableManager get automationRules =>
+      $$AutomationRulesTableTableManager(_db, _db.automationRules);
 }

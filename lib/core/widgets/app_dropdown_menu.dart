@@ -27,9 +27,9 @@ class AppDropdownItem<T> extends PopupMenuItem<T> {
     this.isDestructive = false,
     this.trailing,
   }) : super(
-         height: subtitle != null ? 44 : 34,
+         height: subtitle != null ? 48 : 40,
          padding: const EdgeInsets.symmetric(
-           horizontal: AppSpacing.sm,
+           horizontal: AppSpacing.sm + 2,
            vertical: 0,
          ),
          child: _AppDropdownItemContent(
@@ -70,8 +70,16 @@ class _AppDropdownItemContent extends StatelessWidget {
 
     return Row(
       children: [
-        Icon(icon, size: 16, color: effectiveColor),
-        AppSpacing.gapW8,
+        Container(
+          width: 26,
+          height: 26,
+          decoration: BoxDecoration(
+            color: effectiveColor.withValues(alpha: p.isDark ? 0.18 : 0.10),
+            borderRadius: BorderRadius.circular(7),
+          ),
+          child: Icon(icon, size: 14.5, color: effectiveColor),
+        ),
+        const SizedBox(width: 10),
 
         Expanded(
           child: Column(
@@ -81,7 +89,10 @@ class _AppDropdownItemContent extends StatelessWidget {
             children: [
               AppText(
                 label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: text.bodySmall?.copyWith(
+                  fontSize: 13.5,
                   fontWeight: FontWeight.w600,
                   color: effectiveColor,
                   letterSpacing: -0.1,
@@ -91,8 +102,10 @@ class _AppDropdownItemContent extends StatelessWidget {
                 const SizedBox(height: 1),
                 AppText(
                   subtitle!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: text.labelSmall?.copyWith(
-                    fontSize: 10,
+                    fontSize: 10.5,
                     color: p.caption,
                   ),
                 ),
@@ -254,10 +267,10 @@ class AppDropdownMenu<T> extends StatelessWidget {
       surfaceTintColor: AppColors.transparent,
       color: p.card,
       constraints:
-          constraints ?? const BoxConstraints(minWidth: 155, maxWidth: 195),
+          constraints ?? const BoxConstraints(minWidth: 184, maxWidth: 236),
       menuPadding: const EdgeInsets.symmetric(
-        vertical: AppSpacing.xxs,
-        horizontal: 2,
+        vertical: AppSpacing.xs,
+        horizontal: 4,
       ),
       shape: RoundedRectangleBorder(
         borderRadius: AppRadius.radiusMd,
@@ -301,10 +314,10 @@ class AppDropdownMenu<T> extends StatelessWidget {
         color: p.card,
         constraints:
             menuConstraints ??
-            const BoxConstraints(minWidth: 155, maxWidth: 195),
+            const BoxConstraints(minWidth: 184, maxWidth: 236),
         menuPadding: const EdgeInsets.symmetric(
-          vertical: AppSpacing.xxs,
-          horizontal: 2,
+          vertical: AppSpacing.xs,
+          horizontal: 4,
         ),
         shape: RoundedRectangleBorder(
           borderRadius: AppRadius.radiusMd,
